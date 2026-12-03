@@ -213,7 +213,7 @@ jobs:
   # mado is PUBLIC → free GitHub-hosted macOS runners.
   autobump-macos:
     needs: [ci, release-tests]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: ${{ vars.PLEME_RUNNER_CARGO == 'on' && (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     runs-on: macos-latest
     permissions:
       contents: write
