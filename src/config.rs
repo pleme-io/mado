@@ -2452,7 +2452,7 @@ impl MotionConfig {
 #[serde(default, deny_unknown_fields)]
 pub struct PickerConfig {
     #[schemars(
-        description = "vim: the picker opens in insert mode (typing filters), Esc goes to normal mode (j/k, gg/G, counts, dd, cw, yy, marks), Esc or q in normal mode closes. plain: the previous keys, one Esc closes."
+        description = "vim: the picker opens in insert mode (typing filters), Esc goes to normal mode (j/k, gg/G, counts, dd, cw, yy, marks), i or a filters again, / and ? search without filtering (incremental, smartcase, n/N, * and #), Esc or q in normal mode closes. plain: the previous keys, one Esc closes."
     )]
     pub keys: PickerKeys,
     #[schemars(

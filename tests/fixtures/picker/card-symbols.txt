@@ -7,7 +7,7 @@ T|▶ █                                       2/6  ⟨I⟩
  |  ○ 🐕 api p99 over budget    datadog:acme ▲ ×3 2h
  |  ◉ 🎫 PLEME-12 parser panics blue 3w
 -|  ⚠ grafana-alerts✗ 2◌
--|  ⎋ ⟨N⟩  ⏎ →  ⌃n/⌃p ↕  ⌃w ⌫  ⌃u ∅
+-|  ⌃j/⌃k ↕  ⏎ →  ⎋ ⟨N⟩  ⌃w ⌫  ⌃u ∅
 
 ## board scrolled, normal
 T|▶                                                                                       2/6  ⟨N⟩
@@ -17,7 +17,7 @@ T|▶                                                                           
  |  ○ 🌲 pine          nix
 -|                                                                                            +2 ↓
 -|  ⚠ grafana-alerts✗ 2◌
--|  ⎋/q ✕  j/k ↕  gg/G ↥↧  ⌃d/⌃u ½  ⌃f/⌃b ⇞⇟  l/⏎ →  i/a// ⟨I⟩  dd ⌦  cw/r ≔  yy ⊡  . ↪  m{a-z} ◈  '{a-z}/`{a-z} ↗
+-|  j/k ↕  l/⏎ →  / ?   n/N   q/⎋ ✕  i/a ⟨I⟩  G/gg ↥↧  J/K/⌃d/⌃u ½  ␣/⌃f/⌃b ⇞⇟  */#   dd ⌦  r/cw ≔  yy ⊡  . ↪  m{a-z} ◈  '{a-z}/`{a-z} ↗
 
 ## board filtered, plain keys
 T|▶ ti█              1/1
@@ -28,13 +28,13 @@ T|▶ ti█              1/1
 T|▶ billing█               1/1  ⟨I⟩
  |  ⊕ billing
 -|  ⚠ grafana-alerts✗ 2◌
--|  ⎋ ⟨N⟩  ⏎ →  ⌃n/⌃p ↕  ⌃w ⌫  ⌃u ∅
+-|  ⌃j/⌃k ↕  ⏎ →  ⎋ ⟨N⟩  ⌃w ⌫  ⌃u ∅
 
 ## empty
 T|▶ █                           ⟨I⟩
 -|  ∅  type a name, ⏎ ⊕
 -|  ⚠ grafana-alerts✗ 2◌
--|  ⎋ ⟨N⟩  ⏎ →  ⌃n/⌃p ↕  ⌃w ⌫  ⌃u ∅
+-|  ⌃j/⌃k ↕  ⏎ →  ⎋ ⟨N⟩  ⌃w ⌫  ⌃u ∅
 
 ## disabled with notice
 T|▶ █
@@ -47,9 +47,44 @@ T|⌂ █                      1/4  ⟨I⟩
  |  ~/code/github/pleme-io/tear
  |  ~
  |  /etc/nix
--|  ⎋ ⟨N⟩  ⏎ →  ⌃n/⌃p ↕  ⌃w ⌫  ⌃u ∅
+-|  ⌃j/⌃k ↕  ⏎ →  ⎋ ⟨N⟩  ⌃w ⌫  ⌃u ∅
 
 ## dirs, no match
 T|⌂ zzz█                        ⟨I⟩
 -|  ∅  “zzz”
--|  ⎋ ⟨N⟩  ⏎ →  ⌃n/⌃p ↕  ⌃w ⌫  ⌃u ∅
+-|  ⌃j/⌃k ↕  ⏎ →  ⎋ ⟨N⟩  ⌃w ⌫  ⌃u ∅
+
+## search prompt, every row kept
+T|▶ /ti█                      1/4  ⟨/⟩
+*|› ● 🌊 tide          mado
+/|       ^^
+ |  ● 🦊 fox           tear
+ |  ● 🐙 octo-billing  billing-service
+ |  ○ 🌲 pine          nix
+-|  ⏎ ✓  ⎋ ✕  ⌃p/⌃n   ⌃w ⌫  ⌃u ∅
+
+## search confirmed, smartcase finds nothing, wrapped
+T|▶ /Mado                                                                              1/4  ↩  ⟨N⟩
+*|› ● 🌊 tide          mado
+ |  ● 🦊 fox           tear
+ |  ● 🐙 octo-billing  billing-service
+ |  ○ 🌲 pine          nix
+-|  j/k ↕  l/⏎ →  / ?   n/N   q/⎋ ✕  i/a ⟨I⟩  G/gg ↥↧  J/K/⌃d/⌃u ½  ␣/⌃f/⌃b ⇞⇟  */#   dd ⌦  r/cw ≔  yy ⊡  . ↪  m{a-z} ◈  '{a-z}/`{a-z} ↗
+
+## search confirmed, hlsearch
+T|▶ /mado                                                                                 1/4  ⟨N⟩
+*|› ● 🌊 tide          mado
+/|                     ^^^^
+ |  ● 🦊 fox           tear
+ |  ● 🐙 octo-billing  billing-service
+ |  ○ 🌲 pine          nix
+-|  j/k ↕  l/⏎ →  / ?   n/N   q/⎋ ✕  i/a ⟨I⟩  G/gg ↥↧  J/K/⌃d/⌃u ½  ␣/⌃f/⌃b ⇞⇟  */#   dd ⌦  r/cw ≔  yy ⊡  . ↪  m{a-z} ◈  '{a-z}/`{a-z} ↗
+
+## dirs searched, normal
+T|⌂ /mado                                                                      1/4  ⟨N⟩
+*|› ~/code/github/pleme-io/mado
+/|                         ^^^^
+ |  ~/code/github/pleme-io/tear
+ |  ~
+ |  /etc/nix
+-|  j/k ↕  l/⏎ →  / ?   n/N   q/⎋ ✕  i/a ⟨I⟩  G/gg ↥↧  J/K/⌃d/⌃u ½  ␣/⌃f/⌃b ⇞⇟  */# 

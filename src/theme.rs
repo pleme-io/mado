@@ -170,6 +170,7 @@ pub fn overlay_style(theme: &Theme) -> crate::picker::component::OverlayStyle {
         selected_bg: blend(theme.background, blue, 0.32),
         matched: theme.ansi[6],
         secondary: blend(row, theme.ansi[8], 0.5),
+        found: theme.search_current,
     }
 }
 

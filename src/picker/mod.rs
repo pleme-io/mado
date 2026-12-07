@@ -31,5 +31,6 @@ pub mod jump;
 pub mod keys;
 pub mod motion;
 pub mod pointer;
+pub mod search;
 pub mod spring;
 pub use tear_picker::{reconcile, state};

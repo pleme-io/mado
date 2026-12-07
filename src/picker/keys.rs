@@ -1,10 +1,13 @@
 use madori::event::{KeyCode, Modifiers};
 
+pub use crate::picker::search::{Direction, Search};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Mode {
     #[default]
     Insert,
     Normal,
+    Search,
 }
 
 impl Mode {
@@ -13,7 +16,13 @@ impl Mode {
         match self {
             Self::Insert => "INSERT",
             Self::Normal => "NORMAL",
+            Self::Search => "SEARCH",
         }
+    }
+
+    #[must_use]
+    pub fn types(self) -> bool {
+        matches!(self, Self::Insert | Self::Search)
     }
 }
 
@@ -49,6 +58,13 @@ pub enum Verb {
     DeleteWord,
     ClearQuery,
     Push(String),
+    SearchOpen(Direction),
+    SearchEdit,
+    SearchConfirm,
+    SearchCancel,
+    NextMatch,
+    PrevMatch,
+    SearchName(Direction),
 }
 
 impl Verb {
@@ -82,9 +98,45 @@ pub enum Kind {
     Backspace,
     DeleteWord,
     ClearQuery,
+    Search,
+    SearchBack,
+    Next,
+    Prev,
+    Star,
+    Hash,
+    Confirm,
+    Cancel,
+    Older,
+    Newer,
 }
 
 impl Kind {
+    #[must_use]
+    pub fn rank(self) -> u8 {
+        match self {
+            Self::Down | Self::Up => 0,
+            Self::Accept | Self::Confirm => 1,
+            Self::Search | Self::SearchBack => 2,
+            Self::Next | Self::Prev => 3,
+            Self::Close | Self::Normal | Self::Cancel => 4,
+            Self::Insert => 5,
+            Self::First | Self::Last | Self::Older | Self::Newer => 6,
+            Self::HalfDown | Self::HalfUp => 7,
+            Self::PageDown | Self::PageUp => 8,
+            Self::Star | Self::Hash => 9,
+            Self::Delete => 10,
+            Self::Rename => 11,
+            Self::Yank => 12,
+            Self::Repeat => 13,
+            Self::Mark => 14,
+            Self::Jump => 15,
+            Self::DeleteWord => 16,
+            Self::ClearQuery => 17,
+            Self::Reattach => 18,
+            Self::Backspace => 19,
+        }
+    }
+
     #[must_use]
     pub fn glyph(self) -> &'static str {
         match self {
@@ -105,6 +157,12 @@ impl Kind {
             Self::Jump => "\u{2197}",
             Self::Backspace | Self::DeleteWord => "\u{232b}",
             Self::ClearQuery => "\u{2205}",
+            Self::Search | Self::SearchBack => "\u{f002}",
+            Self::Next | Self::Prev => "\u{f0dc}",
+            Self::Star | Self::Hash => "\u{f002}",
+            Self::Confirm => "\u{2713}",
+            Self::Cancel => "\u{2715}",
+            Self::Older | Self::Newer => "\u{f1da}",
         }
     }
 
@@ -132,6 +190,15 @@ impl Kind {
             Self::Backspace => Verb::Backspace,
             Self::DeleteWord => Verb::DeleteWord,
             Self::ClearQuery => Verb::ClearQuery,
+            Self::Search => Verb::SearchOpen(Direction::Forward),
+            Self::SearchBack => Verb::SearchOpen(Direction::Backward),
+            Self::Next => Verb::NextMatch,
+            Self::Prev => Verb::PrevMatch,
+            Self::Star => Verb::SearchName(Direction::Forward),
+            Self::Hash => Verb::SearchName(Direction::Backward),
+            Self::Confirm => Verb::SearchConfirm,
+            Self::Cancel => Verb::SearchCancel,
+            Self::Older | Self::Newer => Verb::SearchEdit,
         }
     }
 }
@@ -166,16 +233,31 @@ const fn session(mode: Mode, keys: &'static str, kind: Kind, help: &'static str)
 }
 
 const ARG: &str = "{a-z}";
+pub const SPACE: &str = "<Space>";
+const SHIFTED: &str = "~!@#$%^&*()_+{}|:\"<>?";
+
+fn typed(token: &str) -> Option<&str> {
+    if token == SPACE {
+        Some(" ")
+    } else if token.starts_with('<') {
+        None
+    } else {
+        Some(token)
+    }
+}
 
 use Kind as K;
-use Mode::{Insert as I, Normal as N};
+use Mode::{Insert as I, Normal as N, Search as S};
 
 pub const BINDINGS: &[Binding] = &[
     bind(I, "<Esc>", K::Normal, "normal"),
+    bind(I, "<C-[>", K::Normal, ""),
     bind(I, "<CR>", K::Accept, "open"),
-    bind(I, "<C-n>", K::Down, "move"),
+    bind(I, "<C-j>", K::Down, "move"),
+    bind(I, "<C-k>", K::Up, "move"),
+    bind(I, "<C-n>", K::Down, ""),
     bind(I, "<Down>", K::Down, ""),
-    bind(I, "<C-p>", K::Up, "move"),
+    bind(I, "<C-p>", K::Up, ""),
     bind(I, "<Up>", K::Up, ""),
     bind(I, "<BS>", K::Backspace, ""),
     bind(I, "<C-w>", K::DeleteWord, "word"),
@@ -190,6 +272,7 @@ pub const BINDINGS: &[Binding] = &[
     session(I, "<C-r>", K::Reattach, ""),
     bind(N, "<Esc>", K::Close, "close"),
     bind(N, "q", K::Close, "close"),
+    bind(N, "<C-[>", K::Close, ""),
     bind(N, "<C-s>", K::Close, ""),
     bind(N, "j", K::Down, "move"),
     bind(N, "k", K::Up, "move"),
@@ -201,8 +284,11 @@ pub const BINDINGS: &[Binding] = &[
     bind(N, "G", K::Last, "first/last"),
     bind(N, "<Home>", K::First, ""),
     bind(N, "<End>", K::Last, ""),
+    bind(N, "J", K::HalfDown, "half page"),
+    bind(N, "K", K::HalfUp, "half page"),
     bind(N, "<C-d>", K::HalfDown, "half page"),
     bind(N, "<C-u>", K::HalfUp, "half page"),
+    bind(N, "<Space>", K::PageDown, "page"),
     bind(N, "<C-f>", K::PageDown, "page"),
     bind(N, "<C-b>", K::PageUp, "page"),
     bind(N, "<PageDown>", K::PageDown, ""),
@@ -211,7 +297,12 @@ pub const BINDINGS: &[Binding] = &[
     bind(N, "<CR>", K::Accept, "open"),
     bind(N, "i", K::Insert, "filter"),
     bind(N, "a", K::Insert, "filter"),
-    bind(N, "/", K::Insert, "filter"),
+    bind(N, "/", K::Search, "search"),
+    bind(N, "?", K::SearchBack, "search"),
+    bind(N, "n", K::Next, "match"),
+    bind(N, "N", K::Prev, "match"),
+    bind(N, "*", K::Star, "name"),
+    bind(N, "#", K::Hash, "name"),
     session(N, "dd", K::Delete, "delete"),
     session(N, "cw", K::Rename, "rename"),
     session(N, "r", K::Rename, "rename"),
@@ -221,6 +312,18 @@ pub const BINDINGS: &[Binding] = &[
     session(N, "'{a-z}", K::Jump, "jump"),
     session(N, "`{a-z}", K::Jump, "jump"),
     session(N, "<C-r>", K::Reattach, ""),
+    bind(S, "<CR>", K::Confirm, "find"),
+    bind(S, "<Esc>", K::Cancel, "cancel"),
+    bind(S, "<C-[>", K::Cancel, ""),
+    bind(S, "<C-c>", K::Cancel, ""),
+    bind(S, "<C-p>", K::Older, "history"),
+    bind(S, "<C-n>", K::Newer, "history"),
+    bind(S, "<Up>", K::Older, ""),
+    bind(S, "<Down>", K::Newer, ""),
+    bind(S, "<BS>", K::Backspace, ""),
+    bind(S, "<C-w>", K::DeleteWord, "word"),
+    bind(S, "<C-u>", K::ClearQuery, "clear"),
+    bind(S, "<C-s>", K::Close, ""),
 ];
 
 pub const RENAME_BINDINGS: &[Binding] = &[
@@ -232,6 +335,7 @@ pub const RENAME_BINDINGS: &[Binding] = &[
 pub fn token(key: KeyCode, text: Option<&str>, mods: Modifiers) -> Option<String> {
     let ctrl = mods.ctrl && !mods.meta && !mods.alt;
     let named = match key {
+        KeyCode::Space | KeyCode::Char(' ') if !ctrl && !mods.meta && !mods.alt => Some(SPACE),
         KeyCode::Escape => Some("<Esc>"),
         KeyCode::Enter => Some("<CR>"),
         KeyCode::Backspace => Some("<BS>"),
@@ -333,6 +437,7 @@ pub struct VimState {
     pending: Vec<String>,
     count: Option<usize>,
     last_change: Option<(Verb, usize)>,
+    pub search: Search,
 }
 
 impl VimState {
@@ -342,13 +447,68 @@ impl VimState {
     }
 
     #[must_use]
+    pub fn reopened(&self) -> Self {
+        Self {
+            search: self.search.reopened(),
+            ..Self::default()
+        }
+    }
+
+    fn prompt(&mut self, kind: Kind, token: &str) -> Vec<(Verb, usize)> {
+        let edit = |s: &mut Search, f: &dyn Fn(&mut String)| {
+            s.edit(|t| f(t));
+            vec![(Verb::SearchEdit, 1)]
+        };
+        match kind {
+            Kind::Confirm => {
+                self.mode = Mode::Normal;
+                self.search.confirm();
+                vec![(Verb::SearchConfirm, 1)]
+            }
+            Kind::Cancel => {
+                self.mode = Mode::Normal;
+                self.search.cancel();
+                vec![(Verb::SearchCancel, 1)]
+            }
+            Kind::Close => {
+                let mut out = self.prompt(Kind::Cancel, token);
+                out.push((Verb::Close, 1));
+                out
+            }
+            Kind::Older | Kind::Newer => {
+                self.search.recall(kind == Kind::Older);
+                vec![(Verb::SearchEdit, 1)]
+            }
+            Kind::Backspace => {
+                if self
+                    .search
+                    .prompt
+                    .as_ref()
+                    .is_some_and(|p| p.text.is_empty())
+                {
+                    return self.prompt(Kind::Cancel, token);
+                }
+                edit(&mut self.search, &|t| {
+                    t.pop();
+                })
+            }
+            Kind::DeleteWord => edit(&mut self.search, &|t| {
+                let keep = t.chars().count() - word_cut(t);
+                *t = t.chars().take(keep).collect();
+            }),
+            Kind::ClearQuery => edit(&mut self.search, &String::clear),
+            _ => Vec::new(),
+        }
+    }
+
+    #[must_use]
     pub fn pending(&self) -> String {
         let count = self.count.map(|c| c.to_string()).unwrap_or_default();
         format!("{count}{}", self.pending.concat())
     }
 
     pub fn feed(&mut self, token: &str, surface: Surface) -> Vec<(Verb, usize)> {
-        let mode = if surface == Surface::Recovery {
+        let mode = if surface == Surface::Recovery && self.mode == Mode::Insert {
             Mode::Normal
         } else {
             self.mode
@@ -374,8 +534,16 @@ impl VimState {
             Match::Full(kind, arg) => {
                 let n = self.count.take().unwrap_or(1);
                 self.pending.clear();
+                if mode == Mode::Search {
+                    return self.prompt(kind, token);
+                }
                 let verb = kind.verb(arg);
                 match verb {
+                    Verb::SearchOpen(dir) => {
+                        self.mode = Mode::Search;
+                        self.search.open(dir);
+                        vec![(verb, 1)]
+                    }
                     Verb::Insert => {
                         self.mode = Mode::Insert;
                         vec![(Verb::Insert, 1)]
@@ -396,10 +564,13 @@ impl VimState {
             Match::None => {
                 self.pending.clear();
                 self.count = None;
-                if mode == Mode::Insert && !token.starts_with('<') {
-                    vec![(Verb::Push(token.to_owned()), 1)]
-                } else {
-                    Vec::new()
+                match (mode, typed(token)) {
+                    (Mode::Insert, Some(text)) => vec![(Verb::Push(text.to_owned()), 1)],
+                    (Mode::Search, Some(text)) => {
+                        self.search.edit(|t| t.push_str(text));
+                        vec![(Verb::SearchEdit, 1)]
+                    }
+                    _ => Vec::new(),
                 }
             }
         }
@@ -415,6 +586,17 @@ pub fn rename_verb(token: &str) -> Option<Verb> {
     }
 }
 
+#[must_use]
+pub fn reach(keys: &str) -> (usize, bool, usize) {
+    let tokens = split(keys);
+    let chord = tokens.iter().any(|t| {
+        let mut cs = t.chars();
+        t.starts_with("<C-")
+            || matches!((cs.next(), cs.next()), (Some(c), None) if c.is_uppercase() || SHIFTED.contains(c))
+    });
+    (tokens.len(), chord, keys.len())
+}
+
 fn help_groups(mode: Mode, surface: Surface) -> Vec<(&'static str, Kind, Vec<&'static str>)> {
     let mut groups: Vec<(&'static str, Kind, Vec<&'static str>)> = Vec::new();
     for b in BINDINGS {
@@ -422,11 +604,29 @@ fn help_groups(mode: Mode, surface: Surface) -> Vec<(&'static str, Kind, Vec<&'s
             continue;
         }
         match groups.iter_mut().find(|(h, _, _)| *h == b.help) {
-            Some((_, _, keys)) => keys.push(b.keys),
+            Some((_, kind, keys)) => {
+                keys.push(b.keys);
+                if b.kind.rank() < kind.rank() {
+                    *kind = b.kind;
+                }
+            }
             None => groups.push((b.help, b.kind, vec![b.keys])),
         }
     }
+    for (_, _, keys) in &mut groups {
+        keys.sort_by_key(|k| reach(k));
+    }
+    groups.sort_by_key(|(_, kind, _)| kind.rank());
     groups
+}
+
+fn joined(keys: &[String]) -> String {
+    let sep = if keys.iter().any(|k| k.contains('/')) {
+        " "
+    } else {
+        "/"
+    };
+    keys.join(sep)
 }
 
 #[must_use]
@@ -439,13 +639,18 @@ pub fn help_in(mode: Mode, surface: Surface, labels: crate::config::PickerLabels
     help_groups(mode, surface)
         .iter()
         .map(|(h, kind, keys)| match labels {
-            crate::config::PickerLabels::Words => format!("{} {h}", keys.join("/")),
+            crate::config::PickerLabels::Words => format!(
+                "{} {h}",
+                joined(&keys.iter().map(|k| (*k).to_owned()).collect::<Vec<_>>())
+            ),
             crate::config::PickerLabels::Symbols => format!(
                 "{} {}",
-                keys.iter()
-                    .map(|k| crate::picker::card::key(k))
-                    .collect::<Vec<_>>()
-                    .join("/"),
+                joined(
+                    &keys
+                        .iter()
+                        .map(|k| crate::picker::card::key(k))
+                        .collect::<Vec<_>>()
+                ),
                 kind.glyph()
             ),
         })
@@ -489,7 +694,7 @@ mod tests {
 
     #[test]
     fn every_binding_in_the_table_produces_its_verb() {
-        for b in BINDINGS {
+        for b in BINDINGS.iter().filter(|b| b.mode != Mode::Search) {
             let surface = Surface::Session;
             let mut s = in_mode(b.mode);
             let got = feed_all(&mut s, b.keys, surface);
@@ -554,12 +759,220 @@ mod tests {
     }
 
     #[test]
-    fn i_a_and_slash_return_to_insert() {
-        for k in ["i", "a", "/"] {
+    fn i_and_a_return_to_insert() {
+        for k in ["i", "a"] {
             let mut s = in_mode(Mode::Normal);
             assert_eq!(s.feed(k, Surface::Session), vec![(Verb::Insert, 1)]);
             assert_eq!(s.mode, Mode::Insert, "{k}");
         }
+    }
+
+    #[test]
+    fn slash_and_question_open_a_search_prompt_not_insert() {
+        for (k, dir) in [("/", Direction::Forward), ("?", Direction::Backward)] {
+            for surface in [Surface::Session, Surface::Dir, Surface::Recovery] {
+                let mut s = in_mode(Mode::Normal);
+                assert_eq!(s.feed(k, surface), vec![(Verb::SearchOpen(dir), 1)]);
+                assert_eq!(s.mode, Mode::Search, "{k} {surface:?}");
+                assert_eq!(
+                    feed_all(&mut s, "jk", surface),
+                    vec![(Verb::SearchEdit, 1), (Verb::SearchEdit, 1)],
+                    "letters type into the prompt"
+                );
+                assert_eq!(s.search.pattern(), Some("jk"));
+                assert!(
+                    s.feed("<Space>", surface)
+                        .iter()
+                        .all(|(v, _)| *v == Verb::SearchEdit)
+                );
+                assert_eq!(s.search.pattern(), Some("jk "));
+            }
+        }
+    }
+
+    #[test]
+    fn the_prompt_edits_and_enter_confirms_into_normal() {
+        let mut s = in_mode(Mode::Normal);
+        feed_all(&mut s, "/alpha beta", Surface::Session);
+        s.feed("<C-w>", Surface::Session);
+        assert_eq!(s.search.pattern(), Some("alpha "));
+        s.feed("<BS>", Surface::Session);
+        assert_eq!(s.search.pattern(), Some("alpha"));
+        assert_eq!(
+            s.feed("<CR>", Surface::Session),
+            vec![(Verb::SearchConfirm, 1)]
+        );
+        assert_eq!(s.mode, Mode::Normal);
+        assert_eq!(s.search.last, Some((Direction::Forward, "alpha".into())));
+        assert_eq!(s.feed("n", Surface::Session), vec![(Verb::NextMatch, 1)]);
+        assert_eq!(
+            feed_all(&mut s, "3N", Surface::Session),
+            vec![(Verb::PrevMatch, 3)]
+        );
+        assert_eq!(
+            s.feed("*", Surface::Session),
+            vec![(Verb::SearchName(Direction::Forward), 1)]
+        );
+        assert_eq!(
+            s.feed("#", Surface::Session),
+            vec![(Verb::SearchName(Direction::Backward), 1)]
+        );
+    }
+
+    #[test]
+    fn esc_cancels_the_prompt_into_normal_and_ctrl_u_clears_it() {
+        let mut s = in_mode(Mode::Normal);
+        feed_all(&mut s, "/abc", Surface::Dir);
+        s.feed("<C-u>", Surface::Dir);
+        assert_eq!(s.search.pattern(), Some(""));
+        assert_eq!(s.feed("<Esc>", Surface::Dir), vec![(Verb::SearchCancel, 1)]);
+        assert_eq!(s.mode, Mode::Normal);
+        assert_eq!(s.search.pattern(), None);
+        feed_all(&mut s, "/x", Surface::Dir);
+        s.feed("<BS>", Surface::Dir);
+        assert_eq!(
+            s.feed("<BS>", Surface::Dir),
+            vec![(Verb::SearchCancel, 1)],
+            "backspace on an empty prompt leaves it, as in vim"
+        );
+        feed_all(&mut s, "/x", Surface::Dir);
+        assert_eq!(
+            s.feed("<C-s>", Surface::Dir),
+            vec![(Verb::SearchCancel, 1), (Verb::Close, 1)]
+        );
+    }
+
+    #[test]
+    fn ctrl_p_and_ctrl_n_walk_the_search_history() {
+        let mut s = in_mode(Mode::Normal);
+        for w in ["/one<CR>", "/two<CR>"] {
+            feed_all(&mut s, w, Surface::Session);
+        }
+        feed_all(&mut s, "/", Surface::Session);
+        s.feed("<C-p>", Surface::Session);
+        assert_eq!(s.search.pattern(), Some("two"));
+        s.feed("<Up>", Surface::Session);
+        assert_eq!(s.search.pattern(), Some("one"));
+        s.feed("<C-n>", Surface::Session);
+        assert_eq!(s.search.pattern(), Some("two"));
+        let mut again = s.reopened();
+        assert_eq!(
+            again.mode,
+            Mode::Insert,
+            "a reopened picker starts in insert"
+        );
+        feed_all(&mut again, "<Esc>/", Surface::Session);
+        again.feed("<C-p>", Surface::Session);
+        assert_eq!(
+            again.search.pattern(),
+            Some("two"),
+            "history survives a reopen"
+        );
+    }
+
+    fn overlaps(a: &Binding, b: &Binding) -> bool {
+        a.mode == b.mode
+    }
+
+    fn covers(short: &[String], long: &[String]) -> bool {
+        short.len() <= long.len()
+            && short.iter().zip(long).all(|(x, y)| {
+                x == y
+                    || (x == ARG
+                        && y.chars().count() == 1
+                        && y.chars().all(|c| c.is_ascii_lowercase()))
+                    || (y == ARG
+                        && x.chars().count() == 1
+                        && x.chars().all(|c| c.is_ascii_lowercase()))
+            })
+    }
+
+    #[test]
+    fn no_binding_is_duplicated_or_shadowed_in_any_mode() {
+        let mut faults = Vec::new();
+        for (i, a) in BINDINGS.iter().enumerate() {
+            for b in &BINDINGS[i + 1..] {
+                if !overlaps(a, b) {
+                    continue;
+                }
+                let (x, y) = (split(a.keys), split(b.keys));
+                if covers(&x, &y) || covers(&y, &x) {
+                    faults.push(format!("{:?}: {} vs {}", a.mode, a.keys, b.keys));
+                }
+            }
+        }
+        assert!(faults.is_empty(), "duplicate or shadowed: {faults:?}");
+    }
+
+    #[test]
+    fn the_shadow_check_can_say_no() {
+        let x = split("g");
+        let y = split("gg");
+        assert!(covers(&x, &y));
+        assert!(covers(&split("m{a-z}"), &split("mq")));
+        assert!(!covers(&split("dd"), &split("cw")));
+    }
+
+    #[test]
+    fn typing_modes_bind_no_printable_key_and_normal_binds_no_count_digit() {
+        for b in BINDINGS {
+            let first = split(b.keys).remove(0);
+            if b.mode.types() {
+                assert!(
+                    typed(&first).is_none(),
+                    "{:?} {} would swallow a typed key",
+                    b.mode,
+                    b.keys
+                );
+            } else {
+                assert!(
+                    !first.starts_with(|c: char| c.is_ascii_digit()),
+                    "{} is shadowed by the count prefix",
+                    b.keys
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_common_loop_needs_no_chord_in_normal_mode() {
+        let best = |kind: Kind| {
+            BINDINGS
+                .iter()
+                .filter(|b| b.mode == Mode::Normal && b.kind == kind)
+                .map(|b| reach(b.keys))
+                .min()
+                .unwrap_or_else(|| panic!("{kind:?} is unbound"))
+        };
+        for kind in [
+            Kind::Down,
+            Kind::Up,
+            Kind::Accept,
+            Kind::Close,
+            Kind::Search,
+            Kind::Next,
+            Kind::HalfDown,
+            Kind::HalfUp,
+            Kind::PageDown,
+        ] {
+            let (tokens, _, _) = best(kind);
+            assert_eq!(tokens, 1, "{kind:?} takes one key");
+        }
+        for kind in [
+            Kind::Down,
+            Kind::Up,
+            Kind::Accept,
+            Kind::Close,
+            Kind::Search,
+            Kind::Next,
+        ] {
+            assert!(!best(kind).1, "{kind:?} needs a chord");
+        }
+        let confirm = BINDINGS
+            .iter()
+            .find(|b| b.mode == Mode::Search && b.kind == Kind::Confirm)
+            .map(|b| b.keys);
+        assert_eq!(confirm, Some("<CR>"));
     }
 
     #[test]
@@ -641,6 +1054,20 @@ mod tests {
             assert!(normal.contains(b.help), "{} missing from {normal}", b.help);
         }
         assert!(normal.contains("j/k move"), "{normal}");
+        assert!(normal.contains("/ ? search"), "{normal}");
+        assert!(normal.contains("n/N match"), "{normal}");
+        assert!(normal.contains("q/<Esc> close"), "{normal}");
+        assert!(normal.contains("l/<CR> open"), "{normal}");
+        assert!(normal.contains("i/a filter"), "{normal}");
+        assert!(!normal.contains("/ filter"), "{normal}");
+        assert!(
+            normal.starts_with("j/k move  l/<CR> open  / ? search  n/N match"),
+            "{normal}"
+        );
+        let search = help(Mode::Search, Surface::Session);
+        assert!(search.starts_with("<CR> find"), "{search}");
+        assert!(search.contains("<Esc> cancel"), "{search}");
+        assert!(search.contains("<C-p>/<C-n> history"), "{search}");
         assert!(
             !help(Mode::Normal, Surface::Dir).contains("dd"),
             "no delete on dirs"
@@ -670,14 +1097,20 @@ mod tests {
             );
         }
         assert!(normal.contains("j/k \u{2195}"), "{normal}");
-        assert!(normal.contains("\u{238b}/q \u{2715}"), "{normal}");
+        assert!(normal.contains("q/\u{238b} \u{2715}"), "{normal}");
+        assert!(normal.contains("/ ? \u{f002}"), "{normal}");
         assert!(
             !normal.contains('<'),
             "no <Key> spelling in symbols: {normal}"
         );
         let insert = help_in(Mode::Insert, Surface::Session, PickerLabels::Symbols);
-        assert!(insert.starts_with("\u{238b} \u{27e8}N\u{27e9}"), "{insert}");
-        assert!(insert.contains("\u{2303}n/\u{2303}p \u{2195}"), "{insert}");
+        assert!(insert.contains("\u{238b} \u{27e8}N\u{27e9}"), "{insert}");
+        assert!(
+            insert.starts_with(
+                "\u{2303}j/\u{2303}k \u{2195}  \u{23ce} \u{2192}  \u{238b} \u{27e8}N\u{27e9}"
+            ),
+            "{insert}"
+        );
         assert_eq!(
             help_in(Mode::Normal, Surface::Session, PickerLabels::Words),
             help(Mode::Normal, Surface::Session),

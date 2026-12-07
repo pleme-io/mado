@@ -101,6 +101,7 @@ pub(crate) struct OverlaySnapshot {
     dir: crate::dir_picker::DirPickerState,
     recovery: crate::recovery::RecoveryMenuState,
     mode: Option<crate::picker::keys::Mode>,
+    search: crate::picker::search::View,
 }
 
 use bytemuck::{Pod, Zeroable};
@@ -431,6 +432,8 @@ struct OverlayShapeKey {
     text: String,
     highlights: Vec<usize>,
     accent: [u8; 4],
+    found: Vec<usize>,
+    found_color: [u8; 4],
     dim: Option<std::ops::Range<usize>>,
     secondary: [u8; 4],
     family: String,
@@ -442,13 +445,19 @@ impl OverlayShapeKey {
     fn new(
         line: &crate::picker::component::OverlayLine,
         max_chars: usize,
-        (accent, secondary): (Color, Color),
+        (accent, secondary, found_color): (Color, Color, Color),
         accent_alpha: u8,
         family: &str,
         size: f32,
         line_h: f32,
     ) -> Self {
         let (text, highlights) = truncate_overlay_text(&line.text, &line.highlights, max_chars);
+        let (_, found) = truncate_overlay_text(&line.text, &line.found, max_chars);
+        let found_color = if found.is_empty() {
+            [0; 4]
+        } else {
+            [found_color.r, found_color.g, found_color.b, accent_alpha]
+        };
         let kept = text.chars().count();
         let dim = line
             .dim
@@ -469,6 +478,8 @@ impl OverlayShapeKey {
             text,
             highlights,
             accent,
+            found,
+            found_color,
             dim,
             secondary,
             family: family.to_owned(),
@@ -496,11 +507,25 @@ fn card_text_bounds(px: f32, py: f32, pw: f32, ph: f32) -> glyphon::TextBounds {
 fn recovery_spec(
     menu: &crate::recovery::RecoveryMenuState,
     help: Option<crate::picker::component::OverlayLine>,
+    search: Option<&crate::picker::search::View>,
 ) -> crate::picker::component::OverlaySpec {
     use crate::picker::component::{LineRole, OverlayLine, OverlaySpec};
     let mut lines = Vec::with_capacity(menu.results.len() + 2);
     let mut title = String::from("\u{26a0} ");
     title.push_str(menu.notice.as_deref().unwrap_or("pane fault"));
+    if let Some(shown) = search.filter(|_| help.is_some()).and_then(|v| {
+        v.shown().map(|s| {
+            let cursor = if v.prompt.is_some() {
+                crate::picker::card::CURSOR
+            } else {
+                ""
+            };
+            format!("{s}{cursor}")
+        })
+    }) {
+        title.push_str("  ");
+        title.push_str(&shown);
+    }
     lines.push(OverlayLine::new(title, LineRole::Title));
     for (i, action) in menu.results.iter().enumerate() {
         let (marker, role) = if i == menu.selected {
@@ -508,7 +533,13 @@ fn recovery_spec(
         } else {
             ("  ", LineRole::Row)
         };
-        lines.push(OverlayLine::new(format!("{marker}{action}"), role).with_row(i));
+        let text = action.to_string();
+        let hl = crate::picker::card::found(search, &text, marker.chars().count());
+        lines.push(
+            OverlayLine::new(format!("{marker}{text}"), role)
+                .with_found(hl)
+                .with_row(i),
+        );
     }
     lines.push(
         help.unwrap_or_else(|| OverlayLine::new("  enter: choose  esc: dismiss", LineRole::Hint)),
@@ -1633,6 +1664,7 @@ pub struct TerminalRenderer {
     overlay_focus: Arc<Mutex<crate::ux::modes::Overlay>>,
     overlay_hits: Arc<Mutex<crate::picker::pointer::OverlayHits>>,
     picker_mode: Arc<Mutex<Option<crate::picker::keys::Mode>>>,
+    picker_search: Arc<Mutex<crate::picker::search::View>>,
     picker_labels: crate::config::PickerLabels,
     recovery: Arc<Mutex<crate::recovery::RecoveryMenuState>>,
     /// Floating browser panels to composite this frame (engine-written mirror,
@@ -2556,6 +2588,7 @@ impl TerminalRenderer {
             overlay_focus: Arc::new(Mutex::new(crate::ux::modes::Overlay::None)),
             overlay_hits: Arc::new(Mutex::new(crate::picker::pointer::OverlayHits::default())),
             picker_mode: Arc::new(Mutex::new(None)),
+            picker_search: Arc::new(Mutex::new(crate::picker::search::View::default())),
             picker_labels: crate::config::PickerLabels::default(),
             recovery: Arc::new(Mutex::new(crate::recovery::RecoveryMenuState::new())),
             float_panels: Arc::new(Mutex::new(Vec::new())),
@@ -3719,6 +3752,7 @@ impl TerminalRenderer {
                 .unwrap_or_default(),
             recovery: self.recovery.lock().map(|g| g.clone()).unwrap_or_default(),
             mode: self.picker_mode.lock().ok().and_then(|g| *g),
+            search: self.picker_search(),
         }
     }
 
@@ -3762,6 +3796,17 @@ impl TerminalRenderer {
 
     pub fn set_picker_mode(&mut self, mode: Arc<Mutex<Option<crate::picker::keys::Mode>>>) {
         self.picker_mode = mode;
+    }
+
+    pub fn set_picker_search(&mut self, search: Arc<Mutex<crate::picker::search::View>>) {
+        self.picker_search = search;
+    }
+
+    fn picker_search(&self) -> crate::picker::search::View {
+        self.picker_search
+            .lock()
+            .map(|g| g.clone())
+            .unwrap_or_default()
     }
 
     /// `true` while any visible suggestion row's shade-in is still ramping.
@@ -3901,7 +3946,11 @@ impl TerminalRenderer {
                 OverlayShapeKey::new(
                     line,
                     max_chars,
-                    (self.overlay_style.matched, self.overlay_style.secondary),
+                    (
+                        self.overlay_style.matched,
+                        self.overlay_style.secondary,
+                        self.overlay_style.found,
+                    ),
                     ((f32::from(line.alpha)) * progress) as u8,
                     &self.font_family,
                     fs,
@@ -3919,7 +3968,8 @@ impl TerminalRenderer {
                 }
                 let (text, highlights) = (&key.text, &key.highlights);
                 let base = Attrs::new().family(Family::Name(&self.font_family));
-                let mut buf = if highlights.is_empty() && key.dim.is_none() {
+                let mut buf = if highlights.is_empty() && key.found.is_empty() && key.dim.is_none()
+                {
                     // Common path (no query / no match): one run, unchanged. The
                     // line's colour comes from the TextArea default_color below.
                     frame.create_rich_buffer(&[(text.as_str(), base)], fs, line_h)
@@ -3933,14 +3983,21 @@ impl TerminalRenderer {
                     let accent = GlyphonColor::rgba(r, g, b, a);
                     let [r, g, b, a] = key.secondary;
                     let secondary = GlyphonColor::rgba(r, g, b, a);
-                    let runs =
-                        crate::picker::component::style_runs(text, highlights, key.dim.as_ref());
+                    let [r, g, b, a] = key.found_color;
+                    let found = GlyphonColor::rgba(r, g, b, a);
+                    let runs = crate::picker::component::style_runs(
+                        text,
+                        highlights,
+                        &key.found,
+                        key.dim.as_ref(),
+                    );
                     let spans: Vec<(&str, Attrs)> = runs
                         .iter()
                         .map(|(r, run)| {
                             let seg = &text[r.clone()];
                             match run {
                                 Run::Matched => (seg, base.clone().color(accent)),
+                                Run::Found => (seg, base.clone().color(found)),
                                 Run::Dim => (seg, base.clone().color(secondary)),
                                 Run::Plain => (seg, base.clone()),
                             }
@@ -4213,6 +4270,7 @@ impl TerminalRenderer {
     ) {
         use crate::picker::component::OverlaySpec;
         let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+        let search = self.picker_search();
         let mut lines = crate::picker::card::DirCard {
             labels: self.picker_labels,
             mode: self.picker_mode.lock().ok().and_then(|g| *g),
@@ -4221,6 +4279,7 @@ impl TerminalRenderer {
             selected,
             home: home.as_deref(),
             max_cols: self.overlay_max_cols(width),
+            search: Some(&search),
         }
         .lines();
         self.tint_title(&mut lines);
@@ -4251,6 +4310,7 @@ impl TerminalRenderer {
             &recovery_spec(
                 menu,
                 self.picker_help(crate::picker::keys::Surface::Recovery),
+                Some(&self.picker_search()),
             ),
             frame,
             gpu,
@@ -4330,6 +4390,7 @@ impl TerminalRenderer {
             }
             _ => (255, None),
         };
+        let search = self.picker_search();
         let mut lines = crate::picker::card::SessionCard {
             labels: self.picker_labels,
             mode,
@@ -4342,6 +4403,7 @@ impl TerminalRenderer {
             notice,
             footer,
             max_cols: self.overlay_max_cols(width),
+            search: Some(&search),
         }
         .lines(&mut shade);
         drop(fade);
@@ -9202,6 +9264,7 @@ mod render_invariants {
                 (
                     crate::picker::component::OverlayStyle::nord_default().matched,
                     crate::picker::component::OverlayStyle::nord_default().secondary,
+                    crate::picker::component::OverlayStyle::nord_default().found,
                 ),
                 alpha,
                 "mono",
@@ -9242,7 +9305,11 @@ mod render_invariants {
         let key = OverlayShapeKey::new(
             &line,
             80,
-            (r.overlay_style.matched, r.overlay_style.secondary),
+            (
+                r.overlay_style.matched,
+                r.overlay_style.secondary,
+                r.overlay_style.found,
+            ),
             200,
             "mono",
             14.0,
@@ -9255,6 +9322,7 @@ mod render_invariants {
             (
                 crate::picker::component::OverlayStyle::nord_default().matched,
                 crate::picker::component::OverlayStyle::nord_default().secondary,
+                crate::picker::component::OverlayStyle::nord_default().found,
             ),
             200,
             "mono",
@@ -9262,6 +9330,63 @@ mod render_invariants {
             16.8,
         );
         assert_ne!(key, other, "a theme swap re-shapes the matched spans");
+    }
+
+    #[test]
+    fn search_hits_paint_with_the_theme_search_token_and_reshape_on_a_new_pattern() {
+        use crate::picker::component::{LineRole, OverlayLine};
+        let (mut r, t) = harness(20, 3);
+        crate::theme::apply_config_theme(&mut r, &t, "vellum", 1.0);
+        let token = crate::theme::Theme::by_name("vellum")
+            .expect("vellum is a built-in theme")
+            .search_current;
+        assert_eq!(r.overlay_style.found, token);
+        assert_ne!(r.overlay_style.found, r.overlay_style.matched);
+        let colours = (
+            r.overlay_style.matched,
+            r.overlay_style.secondary,
+            r.overlay_style.found,
+        );
+        let hit = OverlayLine::new("  alpha", LineRole::Row).with_found(vec![2, 3]);
+        let key = OverlayShapeKey::new(&hit, 80, colours, 255, "mono", 14.0, 16.8);
+        assert_eq!(key.found_color, [token.r, token.g, token.b, 255]);
+        let plain = OverlayLine::new("  alpha", LineRole::Row);
+        assert_ne!(
+            key,
+            OverlayShapeKey::new(&plain, 80, colours, 255, "mono", 14.0, 16.8)
+        );
+    }
+
+    #[test]
+    fn a_search_view_change_repaints_the_overlay() {
+        let (mut r, _t) = harness(20, 3);
+        let before = r.overlay_snapshot();
+        let shared = Arc::new(Mutex::new(crate::picker::search::View::default()));
+        r.set_picker_search(Arc::clone(&shared));
+        shared.lock().unwrap().prompt = Some("/ti".into());
+        assert!(r.overlay_snapshot() != before);
+    }
+
+    #[test]
+    fn the_recovery_menu_highlights_search_hits_and_shows_the_prompt() {
+        use crate::picker::component::LineRole;
+        let mut menu = crate::recovery::RecoveryMenuState::new();
+        menu.notice = Some("fault".into());
+        let view = crate::picker::search::View {
+            prompt: Some("/re".into()),
+            pattern: Some("re".into()),
+            wrapped: false,
+        };
+        let help = Some(crate::picker::component::OverlayLine::new(
+            "  help",
+            LineRole::Hint,
+        ));
+        let spec = recovery_spec(&menu, help, Some(&view));
+        assert!(
+            spec.lines[0].text.ends_with("/re\u{2588}"),
+            "{}",
+            spec.lines[0].text
+        );
     }
 
     #[test]

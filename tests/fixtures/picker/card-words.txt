@@ -7,7 +7,7 @@ T|▶ session  █   INSERT
  |  ○ 🐕 api p99 over budget    datadog:acme ▲ ×3 2h
  |  ◉ 🎫 PLEME-12 parser panics blue 3w
 -|  ⚠ grafana-alerts✗ 2◌
--|  <Esc> normal  <CR> open  <C-n>/<C-p> move  <C-w> word  <C-u> clear
+-|  <C-j>/<C-k> move  <CR> open  <Esc> normal  <C-w> word  <C-u> clear
 
 ## board scrolled, normal
 T|▶ session     NORMAL
@@ -17,7 +17,7 @@ T|▶ session     NORMAL
  |  ○ 🌲 pine  nix
 -|  … +2 more
 -|  ⚠ grafana-alerts✗ 2◌
--|  <Esc>/q close  j/k move  gg/G first/last  <C-d>/<C-u> half page  <C-f>/<C-b> page  l/<CR> open  i/a// filter  dd delete  cw/r rename  yy yank  . repeat  m{a-z} mark  '{a-z}/`{a-z} jump
+-|  j/k move  l/<CR> open  / ? search  n/N match  q/<Esc> close  i/a filter  G/gg first/last  J/K/<C-d>/<C-u> half page  <Space>/<C-f>/<C-b> page  */# name  dd delete  r/cw rename  yy yank  . repeat  m{a-z} mark  '{a-z}/`{a-z} jump
 
 ## board filtered, plain keys
 T|▶ session  ti█
@@ -28,13 +28,13 @@ T|▶ session  ti█
 T|▶ session  billing█   INSERT
  |  ＋ create billing
 -|  ⚠ grafana-alerts✗ 2◌
--|  <Esc> normal  <CR> open  <C-n>/<C-p> move  <C-w> word  <C-u> clear
+-|  <C-j>/<C-k> move  <CR> open  <Esc> normal  <C-w> word  <C-u> clear
 
 ## empty
 T|▶ session  █   INSERT
 -|  (type a name to create a session)
 -|  ⚠ grafana-alerts✗ 2◌
--|  <Esc> normal  <CR> open  <C-n>/<C-p> move  <C-w> word  <C-u> clear
+-|  <C-j>/<C-k> move  <CR> open  <Esc> normal  <C-w> word  <C-u> clear
 
 ## disabled with notice
 T|▶ session  █
@@ -47,9 +47,44 @@ T|▶ cd  █   INSERT
  |  /home/op/code/github/pleme-io/tear
  |  /home/op
  |  /etc/nix
--|  <Esc> normal  <CR> open  <C-n>/<C-p> move  <C-w> word  <C-u> clear
+-|  <C-j>/<C-k> move  <CR> open  <Esc> normal  <C-w> word  <C-u> clear
 
 ## dirs, no match
 T|▶ cd  zzz█   INSERT
 -|  (no matching directories)
--|  <Esc> normal  <CR> open  <C-n>/<C-p> move  <C-w> word  <C-u> clear
+-|  <C-j>/<C-k> move  <CR> open  <Esc> normal  <C-w> word  <C-u> clear
+
+## search prompt, every row kept
+T|▶ session  /ti█   SEARCH
+*|› ● 🌊 tide  mado
+/|       ^^
+ |  ● 🦊 fox  tear
+ |  ● 🐙 octo-billing  billing-service
+ |  ○ 🌲 pine  nix
+-|  <CR> find  <Esc> cancel  <C-p>/<C-n> history  <C-w> word  <C-u> clear
+
+## search confirmed, smartcase finds nothing, wrapped
+T|▶ session  /Mado   NORMAL  wrapped
+*|› ● 🌊 tide  mado
+ |  ● 🦊 fox  tear
+ |  ● 🐙 octo-billing  billing-service
+ |  ○ 🌲 pine  nix
+-|  j/k move  l/<CR> open  / ? search  n/N match  q/<Esc> close  i/a filter  G/gg first/last  J/K/<C-d>/<C-u> half page  <Space>/<C-f>/<C-b> page  */# name  dd delete  r/cw rename  yy yank  . repeat  m{a-z} mark  '{a-z}/`{a-z} jump
+
+## search confirmed, hlsearch
+T|▶ session  /mado   NORMAL
+*|› ● 🌊 tide  mado
+/|             ^^^^
+ |  ● 🦊 fox  tear
+ |  ● 🐙 octo-billing  billing-service
+ |  ○ 🌲 pine  nix
+-|  j/k move  l/<CR> open  / ? search  n/N match  q/<Esc> close  i/a filter  G/gg first/last  J/K/<C-d>/<C-u> half page  <Space>/<C-f>/<C-b> page  */# name  dd delete  r/cw rename  yy yank  . repeat  m{a-z} mark  '{a-z}/`{a-z} jump
+
+## dirs searched, normal
+T|▶ cd  /mado   NORMAL
+*|› /home/op/code/github/pleme-io/mado
+/|                                ^^^^
+ |  /home/op/code/github/pleme-io/tear
+ |  /home/op
+ |  /etc/nix
+-|  j/k move  l/<CR> open  / ? search  n/N match  q/<Esc> close  i/a filter  G/gg first/last  J/K/<C-d>/<C-u> half page  <Space>/<C-f>/<C-b> page  */# name
