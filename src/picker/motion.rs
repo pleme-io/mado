@@ -1,7 +1,7 @@
 use std::cell::{Cell, RefCell};
 
 use crate::config::{PickerMotionConfig, SpringConfig};
-use crate::picker::component::OverlaySpec;
+use crate::picker::component::{OverlaySpec, ScrollWindow, keep_in_view};
 use crate::picker::spring::{Spring, SpringParams};
 
 const ROW_REST: f32 = 1e-3;
@@ -13,6 +13,7 @@ pub struct PickerSprings {
     pub selection: SpringParams,
     pub resize: SpringParams,
     pub reveal: SpringParams,
+    pub scroll: SpringParams,
 }
 
 impl PickerSprings {
@@ -23,6 +24,7 @@ impl PickerSprings {
             selection: p(&c.selection, ROW_REST),
             resize: p(&c.resize, PIXEL_REST),
             reveal: p(&c.reveal, UNIT_REST),
+            scroll: p(&c.scroll, ROW_REST),
         }
     }
 }
@@ -64,6 +66,7 @@ pub struct OverlayMotion {
     card_w: Cell<Spring>,
     card_h: Cell<Spring>,
     reveal: Cell<Spring>,
+    scroll: Cell<Spring>,
     closing: Cell<bool>,
     ghost: RefCell<Option<OverlaySpec>>,
 }
@@ -91,6 +94,7 @@ impl OverlayMotion {
             card_w: Cell::new(Spring::new(0.0, springs.resize)),
             card_h: Cell::new(Spring::new(0.0, springs.resize)),
             reveal: Cell::new(Spring::new(0.0, springs.reveal)),
+            scroll: Cell::new(Spring::new(0.0, springs.scroll)),
             closing: Cell::new(false),
             ghost: RefCell::new(None),
         }
@@ -102,6 +106,7 @@ impl OverlayMotion {
             (&self.card_w, springs.resize),
             (&self.card_h, springs.resize),
             (&self.reveal, springs.reveal),
+            (&self.scroll, springs.scroll),
         ] {
             let mut s = cell.get();
             s.set_params(params);
@@ -115,6 +120,7 @@ impl OverlayMotion {
             selection: self.bar.get().params(),
             resize: self.card_w.get().params(),
             reveal: self.reveal.get().params(),
+            scroll: self.scroll.get().params(),
         }
     }
 
@@ -190,9 +196,25 @@ impl OverlayMotion {
         let moving = |c: &Cell<Spring>| !c.get().at_rest();
         moving(&self.reveal)
             || (self.open.get()
-                && [&self.bar, &self.card_w, &self.card_h]
+                && [&self.bar, &self.card_w, &self.card_h, &self.scroll]
                     .into_iter()
                     .any(moving))
+    }
+
+    #[must_use]
+    pub fn scroll_window(&self, selected: usize, total: usize, capacity: usize) -> ScrollWindow {
+        let capacity = capacity.clamp(1, total.max(1));
+        let prev = if self.settled.get() {
+            self.scroll.get().target().max(0.0).round() as usize
+        } else {
+            0
+        };
+        let start = keep_in_view(prev, selected, total, capacity);
+        ScrollWindow {
+            offset: self.follow(&self.scroll, start as f32),
+            capacity,
+            start,
+        }
     }
 
     fn follow(&self, cell: &Cell<Spring>, target: f32) -> f32 {
@@ -500,6 +522,149 @@ mod tests {
             "the ramp leads, so a fresh row reads at once"
         );
         assert_eq!(shade_alpha(f64::NAN, 600), 255);
+    }
+
+    fn scroll_frame(m: &OverlayMotion, now: f64, selected: usize) -> ScrollWindow {
+        m.begin_frame(now, true, true);
+        let w = m.scroll_window(selected, 40, 6);
+        let _ = m.bar_row(selected as f32);
+        m.end_frame();
+        w
+    }
+
+    #[test]
+    fn the_list_glides_past_the_window_edge_and_settles_on_whole_rows() {
+        let m = OverlayMotion::new();
+        assert_eq!(scroll_frame(&m, 1.0, 5).offset, 0.0);
+        let first = scroll_frame(&m, 1.0, 6);
+        assert_eq!(first.start, 1);
+        assert_eq!(first.offset, 0.0, "the list starts where it was");
+        let mut now = 1.0;
+        let mut xs = Vec::new();
+        for _ in 0..30 {
+            now += FRAME;
+            xs.push(scroll_frame(&m, now, 6).offset);
+        }
+        assert!(xs[0] > 0.0 && xs[0] < 1.0, "{xs:?}");
+        for w in xs.windows(2) {
+            assert!(w[1] >= w[0], "{xs:?}");
+        }
+        assert_eq!(*xs.last().unwrap(), 1.0);
+        assert!(!m.in_flight());
+    }
+
+    #[test]
+    fn a_held_key_retargets_the_scroll_mid_flight_and_never_snaps() {
+        let m = OverlayMotion::new();
+        scroll_frame(&m, 1.0, 5);
+        let mut now = 1.0;
+        let mut sel = 5;
+        let mut prev = 0.0_f32;
+        let mut speeds = Vec::new();
+        for k in 0..24 {
+            if k % 2 == 0 {
+                sel += 1;
+            }
+            let before = m.scroll.get();
+            let w = scroll_frame(&m, now, sel);
+            let after = m.scroll.get();
+            assert_eq!(
+                after.velocity(),
+                before.velocity(),
+                "a retarget keeps velocity"
+            );
+            assert_eq!(w.offset, before.value(), "a retarget never moves the list");
+            now += FRAME;
+            let x = scroll_frame(&m, now, sel).offset;
+            assert!(x >= prev, "frame {k}: {prev} -> {x}");
+            speeds.push(x - prev);
+            prev = x;
+        }
+        for w in speeds.windows(2).skip(2) {
+            assert!(w[1] <= w[0] * 2.5 + 1e-3, "no kick: {speeds:?}");
+        }
+    }
+
+    #[test]
+    fn at_rest_the_selected_row_is_always_fully_inside_the_window() {
+        for total in [1, 5, 6, 7, 40] {
+            for capacity in [1, 3, 6] {
+                let m = OverlayMotion::new();
+                let mut now = 1.0;
+                for selected in (0..total).chain((0..total).rev()) {
+                    for _ in 0..40 {
+                        m.begin_frame(now, true, true);
+                        let _ = m.scroll_window(selected, total, capacity);
+                        m.end_frame();
+                        now += FRAME;
+                    }
+                    m.begin_frame(now, true, true);
+                    let w = m.scroll_window(selected, total, capacity);
+                    m.end_frame();
+                    assert_eq!(w.offset, w.start as f32, "rests on a whole row");
+                    let rows = w.rows(total);
+                    assert!(
+                        rows.contains(&selected) && selected < w.start + w.capacity,
+                        "total {total} cap {capacity} sel {selected}: {w:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_bar_and_its_marks_stay_on_the_moving_row() {
+        use crate::picker::component::{Layout, LineRole, OverlayLine, lit_by_bar, marked_row};
+        let m = OverlayMotion::new();
+        scroll_frame(&m, 1.0, 5);
+        scroll_frame(&m, 1.0, 6);
+        let line_h = 20.0;
+        let mut now = 1.0;
+        for _ in 0..20 {
+            now += FRAME;
+            m.begin_frame(now, true, true);
+            let w = m.scroll_window(6, 40, 6);
+            let bar = m.bar_row(6.0);
+            m.end_frame();
+            let mut lines = vec![OverlayLine::new("title", LineRole::Title)];
+            for r in w.rows(40) {
+                lines.push(OverlayLine::new("  row", LineRole::Row).with_row(r));
+            }
+            let spec = OverlaySpec::new(crate::config::PickerAnchor::Center, lines).with_scroll(w);
+            let layout = Layout::of(&spec, Some(w), line_h);
+            let bar_y = layout.row_y(bar, line_h).unwrap();
+            let marked = marked_row(bar);
+            let slot = layout
+                .slots
+                .iter()
+                .find(|s| spec.lines[s.line].row == Some(marked))
+                .expect("the marked row is laid out");
+            assert!(
+                (slot.y - bar_y).abs() <= line_h / 2.0,
+                "the bar at {bar_y} sits on its marked row at {}",
+                slot.y
+            );
+            let brightest = (0..40)
+                .max_by(|a, b| lit_by_bar(bar, *a).total_cmp(&lit_by_bar(bar, *b)))
+                .unwrap();
+            assert_eq!(brightest, marked, "the lit text is the marked row");
+            let (top, bottom) = layout.band.unwrap();
+            assert!(
+                bar_y + line_h > top && bar_y < bottom,
+                "the bar stays in the list"
+            );
+        }
+    }
+
+    #[test]
+    fn reduced_motion_snaps_the_scroll() {
+        let m = OverlayMotion::new();
+        scroll_frame(&m, 1.0, 0);
+        m.begin_frame(1.0, true, false);
+        let w = m.scroll_window(20, 40, 6);
+        m.end_frame();
+        assert_eq!(w.offset, 15.0);
+        assert!(!m.in_flight());
     }
 
     #[test]

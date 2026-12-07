@@ -2375,6 +2375,10 @@ pub struct PickerMotionConfig {
     pub resize: SpringConfig,
     #[schemars(description = "The card fading and lifting in on open and out on close.")]
     pub reveal: SpringConfig,
+    #[schemars(
+        description = "The row list gliding to keep the selection in view when it passes the top or bottom visible row."
+    )]
+    pub scroll: SpringConfig,
 }
 
 impl Default for PickerMotionConfig {
@@ -2384,6 +2388,7 @@ impl Default for PickerMotionConfig {
             selection: SpringConfig::critical(d.fast_ms),
             resize: SpringConfig::critical(d.base_ms),
             reveal: SpringConfig::critical(d.base_ms),
+            scroll: SpringConfig::critical(d.fast_ms),
         }
     }
 }
@@ -8325,6 +8330,8 @@ mod coverage {
         "motion.picker.resize.response_ms",
         "motion.picker.reveal.damping",
         "motion.picker.reveal.response_ms",
+        "motion.picker.scroll.damping",
+        "motion.picker.scroll.response_ms",
         "motion.picker.selection.damping",
         "motion.picker.selection.response_ms",
         "motion.picker_animate",

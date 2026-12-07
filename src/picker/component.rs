@@ -237,7 +237,7 @@ pub fn highlight_runs(text: &str, positions: &[usize]) -> Vec<(std::ops::Range<u
 /// A complete overlay to draw: where it anchors + its typed lines. The
 /// renderer owns the geometry (line height, centring, the panel) and the
 /// [`OverlayStyle`]; this is purely *what* to draw.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct OverlaySpec {
     /// Where the block sits: [`PickerAnchor::Center`] floats it in the
     /// middle (with a backing panel), `Bottom` rises from the bottom edge
@@ -245,13 +245,170 @@ pub struct OverlaySpec {
     pub anchor: PickerAnchor,
     /// The lines, top to bottom: a title line then the rows (or a hint).
     pub lines: Vec<OverlayLine>,
+    pub scroll: Option<ScrollWindow>,
 }
 
 impl OverlaySpec {
     #[must_use]
     pub fn new(anchor: PickerAnchor, lines: Vec<OverlayLine>) -> Self {
-        Self { anchor, lines }
+        Self {
+            anchor,
+            lines,
+            scroll: None,
+        }
     }
+
+    #[must_use]
+    pub fn with_scroll(mut self, scroll: ScrollWindow) -> Self {
+        self.scroll = Some(scroll);
+        self
+    }
+
+    #[must_use]
+    pub fn body(&self) -> std::ops::Range<usize> {
+        let first = self.lines.iter().position(|l| l.row.is_some());
+        let last = self.lines.iter().rposition(|l| l.row.is_some());
+        match (first, last) {
+            (Some(a), Some(b)) => a..b + 1,
+            _ => self.lines.len()..self.lines.len(),
+        }
+    }
+
+    #[must_use]
+    pub fn selected_row(&self) -> Option<usize> {
+        self.lines
+            .iter()
+            .find(|l| l.role == LineRole::Selected)
+            .and_then(|l| l.row)
+    }
+
+    #[must_use]
+    pub fn row_count(&self) -> usize {
+        self.body().len()
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ScrollWindow {
+    pub offset: f32,
+    pub capacity: usize,
+    pub start: usize,
+}
+
+impl ScrollWindow {
+    #[must_use]
+    pub fn still(start: usize, capacity: usize) -> Self {
+        Self {
+            offset: start as f32,
+            capacity,
+            start,
+        }
+    }
+
+    #[must_use]
+    pub fn rows(&self, total: usize) -> std::ops::Range<usize> {
+        let lo = (self.offset.floor().max(0.0) as usize).min(total);
+        let hi = (self.offset.ceil().max(0.0) as usize + self.capacity).min(total);
+        lo..hi.max(lo)
+    }
+}
+
+#[must_use]
+pub fn keep_in_view(prev: usize, selected: usize, total: usize, capacity: usize) -> usize {
+    if capacity == 0 || total <= capacity {
+        return 0;
+    }
+    let selected = selected.min(total - 1);
+    prev.clamp((selected + 1).saturating_sub(capacity), selected)
+        .min(total - capacity)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Slot {
+    pub line: usize,
+    pub y: f32,
+    pub clip: Option<(f32, f32)>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Layout {
+    pub slots: Vec<Slot>,
+    pub band: Option<(f32, f32)>,
+    pub offset: f32,
+    pub rows: usize,
+}
+
+impl Layout {
+    #[must_use]
+    pub fn of(spec: &OverlaySpec, window: Option<ScrollWindow>, line_h: f32) -> Self {
+        let body = spec.body();
+        let header = body.start;
+        if body.is_empty() {
+            let slots = (0..spec.lines.len())
+                .map(|i| Slot {
+                    line: i,
+                    y: i as f32 * line_h,
+                    clip: None,
+                })
+                .collect();
+            return Self {
+                slots,
+                band: None,
+                offset: 0.0,
+                rows: spec.lines.len(),
+            };
+        }
+        let first_row = spec.lines[body.start].row.unwrap_or(0);
+        let window = window.unwrap_or_else(|| ScrollWindow::still(first_row, body.len()));
+        let band_top = header as f32 * line_h;
+        let band_bottom = band_top + window.capacity as f32 * line_h;
+        let mut slots = Vec::with_capacity(spec.lines.len());
+        for i in 0..header {
+            slots.push(Slot {
+                line: i,
+                y: i as f32 * line_h,
+                clip: None,
+            });
+        }
+        for i in body.clone() {
+            let Some(row) = spec.lines[i].row else {
+                continue;
+            };
+            let y = band_top + (row as f32 - window.offset) * line_h;
+            if y + line_h > band_top && y < band_bottom {
+                slots.push(Slot {
+                    line: i,
+                    y,
+                    clip: Some((band_top, band_bottom)),
+                });
+            }
+        }
+        for (k, i) in (body.end..spec.lines.len()).enumerate() {
+            slots.push(Slot {
+                line: i,
+                y: band_bottom + k as f32 * line_h,
+                clip: None,
+            });
+        }
+        Self {
+            slots,
+            band: Some((band_top, band_bottom)),
+            offset: window.offset,
+            rows: header + window.capacity + (spec.lines.len() - body.end),
+        }
+    }
+
+    #[must_use]
+    pub fn row_y(&self, row: f32, line_h: f32) -> Option<f32> {
+        self.band.map(|(top, _)| top + (row - self.offset) * line_h)
+    }
+}
+
+#[must_use]
+pub fn clip_span(top: f32, height: f32, clip: (f32, f32)) -> Option<(f32, f32)> {
+    let a = top.max(clip.0);
+    let b = (top + height).min(clip.1);
+    (b > a).then_some((a, b - a))
 }
 
 #[cfg(test)]
@@ -323,6 +480,56 @@ mod tests {
         assert_eq!(lit_by_bar(bar, 3), 0.0);
         let title = OverlayLine::new("x", LineRole::Title);
         assert_eq!(title.marked(true), title, "only rows carry the mark");
+    }
+
+    #[test]
+    fn keep_in_view_moves_the_window_only_when_the_selection_leaves_it() {
+        assert_eq!(keep_in_view(0, 3, 10, 5), 0, "inside: no move");
+        assert_eq!(keep_in_view(0, 5, 10, 5), 1, "one past the bottom: one row");
+        assert_eq!(keep_in_view(4, 2, 10, 5), 2, "above the top: up to it");
+        assert_eq!(keep_in_view(9, 9, 10, 5), 5, "never past the last page");
+        assert_eq!(
+            keep_in_view(3, 1, 4, 5),
+            0,
+            "a list that fits never scrolls"
+        );
+        assert_eq!(keep_in_view(0, 99, 10, 5), 5);
+    }
+
+    #[test]
+    fn a_band_lays_out_fractional_rows_and_clips_the_partial_ones() {
+        let mut lines = vec![OverlayLine::new("title", LineRole::Title)];
+        for r in 2..7 {
+            lines.push(OverlayLine::new("  row", LineRole::Row).with_row(r));
+        }
+        lines.push(OverlayLine::new("  more", LineRole::Hint));
+        let w = ScrollWindow {
+            offset: 2.5,
+            capacity: 4,
+            start: 3,
+        };
+        let spec = OverlaySpec::new(PickerAnchor::Center, lines).with_scroll(w);
+        let layout = Layout::of(&spec, Some(w), 10.0);
+        assert_eq!(layout.band, Some((10.0, 50.0)));
+        assert_eq!(layout.rows, 6);
+        let ys: Vec<(usize, f32)> = layout.slots.iter().map(|s| (s.line, s.y)).collect();
+        assert_eq!(
+            ys,
+            vec![
+                (0, 0.0),
+                (1, 5.0),
+                (2, 15.0),
+                (3, 25.0),
+                (4, 35.0),
+                (5, 45.0),
+                (6, 50.0)
+            ]
+        );
+        assert_eq!(clip_span(5.0, 10.0, (10.0, 50.0)), Some((10.0, 5.0)));
+        assert_eq!(clip_span(45.0, 10.0, (10.0, 50.0)), Some((45.0, 5.0)));
+        assert_eq!(clip_span(50.0, 10.0, (10.0, 50.0)), None);
+        assert_eq!(w.rows(40), 2..7);
+        assert_eq!(layout.row_y(6.0, 10.0), Some(45.0));
     }
 
     #[test]

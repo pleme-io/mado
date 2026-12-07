@@ -3752,28 +3752,58 @@ impl TerminalRenderer {
         // screen" report). Keeps the title + the selected row visible.
         let max_lines =
             (((height as f32 - 2.0 * pad - 2.0 * pad_y) / line_h).floor() as i64).max(1) as usize;
-        let sel_idx = spec.lines.iter().position(|l| l.role == LineRole::Selected);
-        let vis = viewport_line_window(spec.lines.len(), sel_idx, max_lines);
+        use crate::picker::component::{
+            Layout, ScrollWindow, Slot, clip_span, lit_by_bar, marked_row,
+        };
         let centered = matches!(spec.anchor, PickerAnchor::Center);
-        let bar = centered
-            .then(|| sel_idx.and_then(|s| vis.iter().position(|&i| i == s)))
-            .flatten()
-            .map(|vis_pos| self.overlay_motion.bar_row(vis_pos as f32));
-        let lit: Vec<Option<f32>> = (0..spec.lines.len())
-            .map(|i| {
-                let k = vis.iter().position(|&v| v == i)?;
-                spec.lines[i].row?;
-                bar.map(|b| crate::picker::component::lit_by_bar(b, k))
+        let body = spec.body();
+        let window = spec.scroll.or_else(|| {
+            let total = body.len();
+            let capacity = max_lines.saturating_sub(spec.lines.len() - total).max(1);
+            (total > capacity).then(|| {
+                let first = spec.lines[body.start].row.unwrap_or(0);
+                let selected = spec.selected_row().unwrap_or(first).saturating_sub(first);
+                let w = self.overlay_motion.scroll_window(selected, total, capacity);
+                ScrollWindow {
+                    offset: w.offset + first as f32,
+                    capacity: w.capacity,
+                    start: w.start + first,
+                }
             })
+        });
+        let layout = Layout::of(spec, window, line_h);
+        let layout = if layout.band.is_none() && spec.lines.len() > max_lines {
+            let slots: Vec<Slot> = viewport_line_window(spec.lines.len(), None, max_lines)
+                .into_iter()
+                .enumerate()
+                .map(|(k, line)| Slot {
+                    line,
+                    y: k as f32 * line_h,
+                    clip: None,
+                })
+                .collect();
+            Layout {
+                rows: slots.len(),
+                slots,
+                ..layout
+            }
+        } else {
+            layout
+        };
+        let bar = centered
+            .then(|| spec.selected_row())
+            .flatten()
+            .map(|row| self.overlay_motion.bar_row(row as f32));
+        let lit: Vec<Option<f32>> = spec
+            .lines
+            .iter()
+            .map(|l| l.row.and_then(|r| bar.map(|b| lit_by_bar(b, r))))
             .collect();
         let lines: Vec<crate::picker::component::OverlayLine> = spec
             .lines
             .iter()
-            .enumerate()
-            .map(|(i, line)| match (bar, vis.iter().position(|&v| v == i)) {
-                (Some(b), Some(k)) if line.row.is_some() => {
-                    line.marked(k == crate::picker::component::marked_row(b))
-                }
+            .map(|line| match (bar, line.row) {
+                (Some(b), Some(r)) => line.marked(r == marked_row(b)),
                 _ => line.clone(),
             })
             .collect();
@@ -3838,11 +3868,13 @@ impl TerminalRenderer {
         let buffers: Vec<&glyphon::Buffer> = keys.iter().map(|k| &cache[k]).collect();
 
         let vis_max_w = || {
-            vis.iter()
-                .flat_map(|&i| buffers[i].layout_runs())
+            layout
+                .slots
+                .iter()
+                .flat_map(|slot| buffers[slot.line].layout_runs())
                 .fold(0.0_f32, |m, run| m.max(run.line_w))
         };
-        let block_h = vis.len() as f32 * line_h;
+        let block_h = layout.rows as f32 * line_h;
         let edge_left = pad + pad_x;
         let (card_w, card_h) = if centered {
             self.overlay_motion.card(vis_max_w(), block_h)
@@ -3915,16 +3947,17 @@ impl TerminalRenderer {
                 lin(style.panel, 1.0),
                 radius,
             ));
-            // Highlight bar behind the selected row — at its VISIBLE position
-            // within the windowed line list (the selected row is always kept
-            // visible by `viewport_line_window`), not its absolute index.
-            if let Some(bar) = bar {
-                let bar_y = top0 + bar * line_h;
+            let bar_span = bar.and_then(|b| {
+                let y = (top0 + layout.row_y(b, line_h)?).round();
+                let (bt, bb) = layout.band?;
+                clip_span(y, line_h, (top0 + bt, top0 + bb))
+            });
+            if let Some((bar_y, bar_h)) = bar_span {
                 rects.push(RectInstance::rounded(
                     [px + pad_x * 0.5, bar_y],
-                    [pw - pad_x, line_h],
+                    [pw - pad_x, bar_h],
                     lin(style.selected_bg, 1.0),
-                    radius * 0.5,
+                    (radius * 0.5).min(bar_h / 2.0),
                 ));
             }
             if let Some(ref pipeline) = self.rect_pipeline {
@@ -3982,22 +4015,25 @@ impl TerminalRenderer {
             let content_right = left + card_w;
             let (row_left, row_right) =
                 panel.map_or((left, content_right), |(px, _, pw, _)| (px, px + pw));
-            let rows = vis
+            let rows = layout
+                .slots
                 .iter()
-                .enumerate()
-                .filter_map(|(k, &i)| {
-                    lines[i].row.map(|index| {
-                        let top = top0 + k as f32 * line_h;
-                        (
-                            Band {
-                                left: row_left,
-                                top,
-                                right: row_right,
-                                bottom: top + line_h,
-                            },
-                            index,
-                        )
-                    })
+                .filter_map(|slot| {
+                    let index = lines[slot.line].row?;
+                    let y = top0 + slot.y;
+                    let (top, h) = match slot.clip {
+                        Some((a, b)) => clip_span(y, line_h, (top0 + a, top0 + b))?,
+                        None => (y, line_h),
+                    };
+                    Some((
+                        Band {
+                            left: row_left,
+                            top,
+                            right: row_right,
+                            bottom: top + h,
+                        },
+                        index,
+                    ))
                 })
                 .collect();
             let card = panel.map(|(px, py, pw, ph)| Band {
@@ -4014,13 +4050,22 @@ impl TerminalRenderer {
         );
         // Render only the visible (viewport-fitted) lines, each at its VISIBLE
         // row position so the block stays flush with the centred card.
-        let mut text_areas = Vec::with_capacity(vis.len());
-        for (row, &i) in vis.iter().enumerate() {
+        let mut text_areas = Vec::with_capacity(layout.slots.len());
+        for slot in &layout.slots {
+            let i = slot.line;
             let line = &lines[i];
+            let bounds = match slot.clip {
+                Some((a, b)) => glyphon::TextBounds {
+                    top: bounds.top.max((top0 + a).round() as i32),
+                    bottom: bounds.bottom.min((top0 + b).round() as i32),
+                    ..bounds
+                },
+                None => bounds,
+            };
             text_areas.push(glyphon::TextArea {
                 buffer: buffers[i],
                 left,
-                top: top0 + (row as f32) * line_h,
+                top: (top0 + slot.y).round(),
                 scale: 1.0,
                 bounds,
                 default_color: color_for(line, lit[i]),
@@ -4094,7 +4139,7 @@ impl TerminalRenderer {
                 LineRole::Hint,
             ));
         } else {
-            for (i, (path, _score)) in results.iter().take(max_rows).enumerate() {
+            for (i, (path, _score)) in results.iter().enumerate() {
                 let (marker, role) = if i == selected {
                     ("\u{203a} ", LineRole::Selected)
                 } else {
@@ -4167,6 +4212,7 @@ impl TerminalRenderer {
         let max_rows = self.overlay_row_budget(height).get();
 
         // +4: title, possible notice, possible "… +N more", possible health.
+        let mut spec_scroll = None;
         let mut lines: Vec<OverlayLine> = Vec::with_capacity(max_rows + 4);
         lines.push(OverlayLine::new(
             format!("\u{25b6} session  {query}\u{2588}"),
@@ -4206,10 +4252,20 @@ impl TerminalRenderer {
             // left the highlight off-screen (invisible selection). `start` puts
             // `selected` at the window's bottom while scrolling down, then pins
             // to the last full page so we never show blank rows past the end.
-            let start = selected
-                .saturating_sub(max_rows - 1)
-                .min(results.len().saturating_sub(max_rows));
-            let window = &results[start..(start + max_rows).min(results.len())];
+            let fixed = 1 + usize::from(notice.is_some()) + usize::from(footer.is_some());
+            let room = max_rows.saturating_sub(fixed).max(1);
+            let capacity = if results.len() <= room {
+                results.len()
+            } else {
+                room.saturating_sub(1).max(1)
+            };
+            let scroll = self
+                .overlay_motion
+                .scroll_window(selected, results.len(), capacity);
+            spec_scroll = Some(scroll);
+            let shown = scroll.rows(results.len());
+            let start = shown.start;
+            let window = &results[shown];
             crate::picker::motion::keep_listed(
                 &mut fade,
                 results.iter().filter_map(|r| match r.kind {
@@ -4267,7 +4323,7 @@ impl TerminalRenderer {
             }
             // Overflow affordance: how many rows lie below the window. A tiny
             // "… +N more" footer tells the operator the stack continues.
-            let below = results.len().saturating_sub(start + window.len());
+            let below = results.len().saturating_sub(scroll.start + scroll.capacity);
             if below > 0 {
                 lines.push(OverlayLine::new(
                     format!("  \u{2026} +{below} more"),
@@ -4289,7 +4345,12 @@ impl TerminalRenderer {
         // Top keep the edge-anchored feel. The shared draw_overlay owns the
         // geometry + the theme-resolved colours.
         self.draw_overlay(
-            &OverlaySpec::new(self.session_picker_anchor, lines),
+            &match spec_scroll {
+                Some(scroll) => {
+                    OverlaySpec::new(self.session_picker_anchor, lines).with_scroll(scroll)
+                }
+                None => OverlaySpec::new(self.session_picker_anchor, lines),
+            },
             frame,
             gpu,
             surface_view,

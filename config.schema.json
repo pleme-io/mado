@@ -631,6 +631,10 @@
           "damping": 1.0,
           "response_ms": 250
         },
+        "scroll": {
+          "damping": 1.0,
+          "response_ms": 150
+        },
         "selection": {
           "damping": 1.0,
           "response_ms": 150
