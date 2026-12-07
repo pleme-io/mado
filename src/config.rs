@@ -176,6 +176,9 @@ pub struct MadoConfig {
     /// bare tier makes every transition instant.
     #[serde(default)]
     pub motion: MotionConfig,
+    #[serde(default)]
+    #[schemars(description = "The Ctrl-S and Ctrl-T pickers' keyboard model.")]
+    pub picker: PickerConfig,
     /// Floating & snapping browser surfaces (see [`BrowserConfig`] +
     /// [`crate::float`]). Prescribed default ON (a float surface can be
     /// spawned, snapping armed); the bare tier disables the whole subsystem.
@@ -2443,6 +2446,36 @@ impl MotionConfig {
     }
 }
 
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, schemars::JsonSchema,
+)]
+#[serde(default, deny_unknown_fields)]
+pub struct PickerConfig {
+    #[schemars(
+        description = "vim: the picker opens in insert mode (typing filters), Esc goes to normal mode (j/k, gg/G, counts, dd, cw, yy, marks), Esc or q in normal mode closes. plain: the previous keys, one Esc closes."
+    )]
+    pub keys: PickerKeys,
+}
+
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    Default,
+    Serialize,
+    Deserialize,
+    schemars::JsonSchema,
+    pleme_allvariants_derive::AllVariants,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum PickerKeys {
+    #[default]
+    Vim,
+    Plain,
+}
+
 /// Per-source override in [`SuggestionsConfig::sources`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -4452,6 +4485,9 @@ impl MadoConfig {
             display: DisplayConfig::bare(),
             notifications: NotificationsConfig::bare(),
             motion: MotionConfig::bare(),
+            picker: PickerConfig {
+                keys: PickerKeys::Plain,
+            },
             // bare = floating-browser subsystem fully off.
             browser: BrowserConfig::bare(),
             attachments: AttachmentsConfig::bare(),
@@ -4770,6 +4806,7 @@ fn mado_fleet_base() -> MadoConfig {
         display: DisplayConfig::default(),
         notifications: NotificationsConfig::default(),
         motion: MotionConfig::default(),
+        picker: PickerConfig::default(),
         browser: BrowserConfig::default(),
         attachments: AttachmentsConfig::default(),
         input: InputConfig::default(),
@@ -6147,6 +6184,7 @@ mod tests {
             display: DisplayConfig::default(),
             notifications: NotificationsConfig::default(),
             motion: MotionConfig::default(),
+            picker: PickerConfig::default(),
             browser: BrowserConfig::default(),
             attachments: AttachmentsConfig::default(),
             input: InputConfig::default(),
@@ -8400,6 +8438,7 @@ mod coverage {
         "performance.pacing",
         "performance.target_fps",
         "performance.vsync",
+        "picker.keys",
         "quick_terminal.animation_ms",
         "quick_terminal.autohide_on_blur",
         "quick_terminal.edge",

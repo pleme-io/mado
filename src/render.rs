@@ -100,6 +100,7 @@ pub(crate) struct OverlaySnapshot {
     /// The Ctrl-T directory picker's full drawn state.
     dir: crate::dir_picker::DirPickerState,
     recovery: crate::recovery::RecoveryMenuState,
+    mode: Option<crate::picker::keys::Mode>,
 }
 
 use bytemuck::{Pod, Zeroable};
@@ -479,6 +480,7 @@ fn card_text_bounds(px: f32, py: f32, pw: f32, ph: f32) -> glyphon::TextBounds {
 /// `<= this` — has a unit test independent of GPU text shaping.
 fn recovery_spec(
     menu: &crate::recovery::RecoveryMenuState,
+    help: Option<crate::picker::component::OverlayLine>,
 ) -> crate::picker::component::OverlaySpec {
     use crate::picker::component::{LineRole, OverlayLine, OverlaySpec};
     let mut lines = Vec::with_capacity(menu.results.len() + 2);
@@ -493,10 +495,9 @@ fn recovery_spec(
         };
         lines.push(OverlayLine::new(format!("{marker}{action}"), role).with_row(i));
     }
-    lines.push(OverlayLine::new(
-        "  enter: choose  esc: dismiss",
-        LineRole::Hint,
-    ));
+    lines.push(
+        help.unwrap_or_else(|| OverlayLine::new("  enter: choose  esc: dismiss", LineRole::Hint)),
+    );
     OverlaySpec::new(crate::config::PickerAnchor::Center, lines)
 }
 
@@ -1594,6 +1595,7 @@ pub struct TerminalRenderer {
     /// bools above are read only for their *content*, never as the gate.
     overlay_focus: Arc<Mutex<crate::ux::modes::Overlay>>,
     overlay_hits: Arc<Mutex<crate::picker::pointer::OverlayHits>>,
+    picker_mode: Arc<Mutex<Option<crate::picker::keys::Mode>>>,
     recovery: Arc<Mutex<crate::recovery::RecoveryMenuState>>,
     /// Floating browser panels to composite this frame (engine-written mirror,
     /// in z draw-order). Empty ⇒ the float pass is skipped entirely.
@@ -2515,6 +2517,7 @@ impl TerminalRenderer {
             // `set_overlay_focus` in `attach_to_renderer`.
             overlay_focus: Arc::new(Mutex::new(crate::ux::modes::Overlay::None)),
             overlay_hits: Arc::new(Mutex::new(crate::picker::pointer::OverlayHits::default())),
+            picker_mode: Arc::new(Mutex::new(None)),
             recovery: Arc::new(Mutex::new(crate::recovery::RecoveryMenuState::new())),
             float_panels: Arc::new(Mutex::new(Vec::new())),
             hover_link: Arc::new(Mutex::new(None)),
@@ -3675,7 +3678,47 @@ impl TerminalRenderer {
                 .map(|g| g.clone())
                 .unwrap_or_default(),
             recovery: self.recovery.lock().map(|g| g.clone()).unwrap_or_default(),
+            mode: self.picker_mode.lock().ok().and_then(|g| *g),
         }
+    }
+
+    fn picker_title(&self, label: &str, query: &str) -> crate::picker::component::OverlayLine {
+        use crate::picker::component::{LineRole, OverlayLine, mix};
+        use crate::picker::keys::Mode;
+        let mode = self.picker_mode.lock().ok().and_then(|g| *g);
+        let normal =
+            self.overlay_motion
+                .mode_mix(if mode == Some(Mode::Normal) { 1.0 } else { 0.0 });
+        let text = match mode {
+            None => format!("\u{25b6} {label}  {query}\u{2588}"),
+            Some(Mode::Insert) => format!("\u{25b6} {label}  {query}\u{2588}   INSERT"),
+            Some(Mode::Normal) => format!("\u{25b6} {label}  {query}   NORMAL"),
+        };
+        let line = OverlayLine::new(text, LineRole::Title);
+        match mode {
+            None => line,
+            Some(_) => line.with_color(Some(mix(
+                self.overlay_style.query,
+                self.overlay_style.selected,
+                normal,
+            ))),
+        }
+    }
+
+    fn picker_help(
+        &self,
+        surface: crate::picker::keys::Surface,
+    ) -> Option<crate::picker::component::OverlayLine> {
+        use crate::picker::component::{LineRole, OverlayLine};
+        let mode = self.picker_mode.lock().ok().and_then(|g| *g)?;
+        Some(OverlayLine::new(
+            format!("  {}", crate::picker::keys::help(mode, surface)),
+            LineRole::Hint,
+        ))
+    }
+
+    pub fn set_picker_mode(&mut self, mode: Arc<Mutex<Option<crate::picker::keys::Mode>>>) {
+        self.picker_mode = mode;
     }
 
     /// `true` while any visible suggestion row's shade-in is still ramping.
@@ -4129,10 +4172,7 @@ impl TerminalRenderer {
         let max_rows = self.overlay_row_budget(height).get();
 
         let mut lines: Vec<OverlayLine> = Vec::with_capacity(max_rows + 1);
-        lines.push(OverlayLine::new(
-            format!("\u{25b6} cd  {query}\u{2588}"),
-            LineRole::Title,
-        ));
+        lines.push(self.picker_title("cd", query));
         if results.is_empty() {
             lines.push(OverlayLine::new(
                 "  (no matching directories)",
@@ -4150,6 +4190,7 @@ impl TerminalRenderer {
                 );
             }
         }
+        lines.extend(self.picker_help(crate::picker::keys::Surface::Dir));
         // The dir picker keeps the legacy top-drop anchor.
         self.draw_overlay(
             &OverlaySpec::new(crate::config::PickerAnchor::Top, lines),
@@ -4174,7 +4215,10 @@ impl TerminalRenderer {
         encoder: &mut wgpu::CommandEncoder,
     ) {
         self.draw_overlay(
-            &recovery_spec(menu),
+            &recovery_spec(
+                menu,
+                self.picker_help(crate::picker::keys::Surface::Recovery),
+            ),
             frame,
             gpu,
             surface_view,
@@ -4214,10 +4258,7 @@ impl TerminalRenderer {
         // +4: title, possible notice, possible "… +N more", possible health.
         let mut spec_scroll = None;
         let mut lines: Vec<OverlayLine> = Vec::with_capacity(max_rows + 4);
-        lines.push(OverlayLine::new(
-            format!("\u{25b6} session  {query}\u{2588}"),
-            LineRole::Title,
-        ));
+        lines.push(self.picker_title("session", query));
         // A failed accept's one-line explanation — the board tells the
         // operator instead of silently closing.
         if let Some(msg) = notice {
@@ -4252,7 +4293,8 @@ impl TerminalRenderer {
             // left the highlight off-screen (invisible selection). `start` puts
             // `selected` at the window's bottom while scrolling down, then pins
             // to the last full page so we never show blank rows past the end.
-            let fixed = 1 + usize::from(notice.is_some()) + usize::from(footer.is_some());
+            let help = usize::from(self.picker_mode.lock().is_ok_and(|g| g.is_some()));
+            let fixed = 1 + usize::from(notice.is_some()) + usize::from(footer.is_some()) + help;
             let room = max_rows.saturating_sub(fixed).max(1);
             let capacity = if results.len() <= room {
                 results.len()
@@ -4340,6 +4382,7 @@ impl TerminalRenderer {
             line.push_str(f);
             lines.push(OverlayLine::new(line, LineRole::Hint));
         }
+        lines.extend(self.picker_help(crate::picker::keys::Surface::Session));
 
         // Anchor per config — Center (default) floats the popup; Bottom /
         // Top keep the edge-anchored feel. The shared draw_overlay owns the
@@ -7290,10 +7333,11 @@ impl TerminalRenderer {
         if self.overlay_motion.closing() {
             return FrameDemand::Continuous;
         }
-        if !matches!(
-            *self.overlay_focus.lock().unwrap(),
-            crate::ux::modes::Overlay::None
-        ) {
+        let focus = *self.overlay_focus.lock().unwrap();
+        if self.last_overlay_snapshot.focus != Some(focus) {
+            return FrameDemand::Now;
+        }
+        if !matches!(focus, crate::ux::modes::Overlay::None) {
             if self.overlay_motion.in_flight() {
                 return FrameDemand::Continuous;
             }
@@ -9273,6 +9317,37 @@ mod render_invariants {
         };
         r.last_overlay_paint_at = after.elapsed;
         assert!(!r.needs_frame(after), "a landed bar asks for nothing");
+    }
+
+    #[test]
+    fn closing_any_overlay_repaints_at_once_over_a_quiet_shell() {
+        use crate::ux::modes::Overlay;
+        for (open, closed) in [
+            (Overlay::SessionPicker, Overlay::None),
+            (Overlay::DirPicker, Overlay::None),
+            (Overlay::Recovery, Overlay::None),
+            (Overlay::Search, Overlay::None),
+            (Overlay::SessionRename, Overlay::SessionPicker),
+        ] {
+            let (mut r, term) = harness(20, 5);
+            settled(&mut r, &term);
+            r.cursor_blink = false;
+            r.motion_picker_animate = true;
+            *r.overlay_focus.lock().unwrap() = open;
+            r.begin_overlay_motion(1.0, true);
+            r.begin_overlay_motion(5.0, true);
+            r.last_overlay_snapshot = r.overlay_snapshot();
+            r.last_overlay_paint_at = 5.0;
+            assert!(
+                !r.needs_frame(q_at(5.0)),
+                "{open:?}: a resting overlay asks for nothing"
+            );
+            *r.overlay_focus.lock().unwrap() = closed;
+            assert!(
+                r.needs_frame(q_at(5.0)),
+                "{open:?} -> {closed:?}: one Esc must repaint now, not after a second key reaches the shell"
+            );
+        }
     }
 
     #[test]

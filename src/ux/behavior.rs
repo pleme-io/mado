@@ -70,6 +70,7 @@ pub struct UxBehavior {
     pub selection_autoscroll_max_overshoot: f32,
     pub attachment_pill: bool,
     pub session_picker_jump_keys: bool,
+    pub picker_keys: crate::config::PickerKeys,
 }
 
 impl UxBehavior {
@@ -140,6 +141,7 @@ impl From<&MadoConfig> for UxBehavior {
             selection_autoscroll_max_overshoot: config.behavior.selection_autoscroll_max_overshoot,
             attachment_pill: config.attachments.pill,
             session_picker_jump_keys: config.tear.session_picker_jump_keys,
+            picker_keys: config.picker.keys,
         }
     }
 }

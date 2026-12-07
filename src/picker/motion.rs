@@ -75,6 +75,7 @@ pub struct OverlayMotion {
     card_h: Cell<Spring>,
     reveal: Cell<Spring>,
     scroll: Cell<Spring>,
+    mode: Cell<Spring>,
     springs: Cell<PickerSprings>,
     closing: Cell<bool>,
     ghost: RefCell<Option<OverlaySpec>>,
@@ -104,6 +105,7 @@ impl OverlayMotion {
             card_h: Cell::new(Spring::new(0.0, springs.resize)),
             reveal: Cell::new(Spring::new(0.0, springs.reveal)),
             scroll: Cell::new(Spring::new(0.0, springs.scroll)),
+            mode: Cell::new(Spring::new(0.0, springs.selection)),
             springs: Cell::new(springs),
             closing: Cell::new(false),
             ghost: RefCell::new(None),
@@ -117,6 +119,7 @@ impl OverlayMotion {
             (&self.card_h, springs.resize),
             (&self.reveal, springs.reveal),
             (&self.scroll, springs.scroll),
+            (&self.mode, springs.selection),
         ] {
             let mut s = cell.get();
             s.set_params(params);
@@ -208,9 +211,20 @@ impl OverlayMotion {
         let moving = |c: &Cell<Spring>| !c.get().at_rest();
         moving(&self.reveal)
             || (self.open.get()
-                && [&self.bar, &self.card_w, &self.card_h, &self.scroll]
-                    .into_iter()
-                    .any(moving))
+                && [
+                    &self.bar,
+                    &self.card_w,
+                    &self.card_h,
+                    &self.scroll,
+                    &self.mode,
+                ]
+                .into_iter()
+                .any(moving))
+    }
+
+    #[must_use]
+    pub fn mode_mix(&self, target: f32) -> f32 {
+        self.follow(&self.mode, target).clamp(0.0, 1.0)
     }
 
     #[must_use]
@@ -706,6 +720,25 @@ mod tests {
                 "the bar stays in the list"
             );
         }
+    }
+
+    #[test]
+    fn the_mode_tag_shifts_on_a_spring_and_lands() {
+        let m = OverlayMotion::new();
+        m.begin_frame(1.0, true, true);
+        assert_eq!(m.mode_mix(0.0), 0.0);
+        m.end_frame();
+        m.begin_frame(1.0 + FRAME, true, true);
+        let first = m.mode_mix(1.0);
+        m.end_frame();
+        assert!(first > 0.0 && first < 1.0, "{first}");
+        assert!(m.in_flight());
+        m.begin_frame(2.0, true, true);
+        assert_eq!(m.mode_mix(1.0), 1.0);
+        m.end_frame();
+        m.begin_frame(2.0 + FRAME, true, false);
+        assert_eq!(m.mode_mix(0.0), 0.0, "reduced motion snaps the mode tag");
+        m.end_frame();
     }
 
     #[test]

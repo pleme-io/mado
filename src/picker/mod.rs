@@ -27,6 +27,7 @@
 
 pub mod component;
 pub mod jump;
+pub mod keys;
 pub mod motion;
 pub mod pointer;
 pub mod spring;

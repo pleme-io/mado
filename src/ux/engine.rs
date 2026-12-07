@@ -47,6 +47,11 @@ use crate::ux::{
 };
 
 const BOARD_TICK: Duration = Duration::from_secs(3);
+
+#[derive(Debug, Clone, PartialEq)]
+enum PickerMark {
+    Session(crate::session_picker::RowKind),
+}
 const OPEN_REFRESH_DELAY: Duration = Duration::from_millis(150);
 
 /// Translate a windowing-layer [`ScrollDelta`] (madori, typed by source)
@@ -241,6 +246,9 @@ pub struct InputEngine {
     /// bools remain for each picker's own data lifecycle, but no longer
     /// decide what paints.
     overlay_focus: Arc<Mutex<Overlay>>,
+    picker_mode: Arc<Mutex<Option<crate::picker::keys::Mode>>>,
+    vim: crate::picker::keys::VimState,
+    marks: std::collections::HashMap<char, PickerMark>,
     overlay_hits: Arc<Mutex<crate::picker::pointer::OverlayHits>>,
     picker_wheel: crate::picker::pointer::WheelSteps,
     /// Floating browser panels published to the renderer each frame (the
@@ -334,6 +342,8 @@ impl InputEngine {
         // on it in Pass 6 (one overlay drawn, never two).
         let overlay_focus = Arc::new(Mutex::new(Overlay::None));
         renderer.set_overlay_focus(Arc::clone(&overlay_focus));
+        let picker_mode = Arc::new(Mutex::new(None));
+        renderer.set_picker_mode(Arc::clone(&picker_mode));
         let overlay_hits = Arc::new(Mutex::new(crate::picker::pointer::OverlayHits::default()));
         renderer.set_overlay_hits(Arc::clone(&overlay_hits));
         let recovery = Arc::new(Mutex::new(crate::recovery::RecoveryMenuState::new()));
@@ -406,6 +416,9 @@ impl InputEngine {
             active_drag: None,
             last_viewport: egaku::Rect::new(0.0, 0.0, 0.0, 0.0),
             overlay_focus,
+            picker_mode,
+            vim: crate::picker::keys::VimState::opened(),
+            marks: std::collections::HashMap::new(),
             overlay_hits,
             picker_wheel: crate::picker::pointer::WheelSteps::default(),
             float_panels,
@@ -610,6 +623,13 @@ impl InputEngine {
         let key = &event.key;
         let text = &event.text;
 
+        if let Some(out) = self.vim_key(event) {
+            return out.with_cursor_visibility(vis);
+        }
+        if self.toggles_open_picker(action) {
+            self.picker_key(modes::OverlayKeyClass::Escape, None);
+            return EventOutcome::consumed().with_cursor_visibility(vis);
+        }
         // ── Overlay input routing (typed FSM — ux/modes.rs) ───────
         // While an overlay owns the keyboard every keystroke belongs
         // to it: search-nav chords act on the search bar, raw nav
@@ -1001,10 +1021,189 @@ impl InputEngine {
     /// chord/injected actions in `apply_action`) funnels through
     /// here — there is no second path that mutates overlay state.
     fn dispatch_overlay(&mut self, event: OverlayEvent) -> OverlayRouting {
+        let before = self.overlay;
         let step = self.overlay.on_event(event);
         let routing = step.routing;
         self.apply_overlay_step(step);
+        if self.overlay != before && !matches!(self.overlay, Overlay::SessionRename) {
+            if !matches!(before, Overlay::SessionRename) {
+                self.vim = crate::picker::keys::VimState::opened();
+            }
+            self.publish_picker_mode();
+        }
         routing
+    }
+
+    fn picker_surface(&self) -> Option<crate::picker::keys::Surface> {
+        use crate::picker::keys::Surface;
+        match self.overlay {
+            Overlay::SessionPicker => Some(Surface::Session),
+            Overlay::DirPicker => Some(Surface::Dir),
+            Overlay::Recovery => Some(Surface::Recovery),
+            Overlay::None | Overlay::Search | Overlay::SessionRename => None,
+        }
+    }
+
+    fn publish_picker_mode(&self) {
+        let mode = (self.behavior.picker_keys == crate::config::PickerKeys::Vim)
+            .then(|| self.picker_surface())
+            .flatten()
+            .map(|surface| match surface {
+                crate::picker::keys::Surface::Recovery => crate::picker::keys::Mode::Normal,
+                _ => self.vim.mode,
+            });
+        *self.picker_mode.lock().unwrap() = mode;
+    }
+
+    fn toggles_open_picker(&self, action: Option<Action>) -> bool {
+        matches!(
+            (self.overlay, action),
+            (Overlay::SessionPicker, Some(Action::SessionPickerOpen))
+                | (Overlay::DirPicker, Some(Action::DirPickerOpen))
+        )
+    }
+
+    fn picker_key(&mut self, class: modes::OverlayKeyClass, text: Option<String>) {
+        self.dispatch_overlay(OverlayEvent::Key(OverlayKey {
+            nav: None,
+            key: class,
+            text,
+            plain: true,
+        }));
+    }
+
+    fn vim_key(&mut self, event: &KeyEvent) -> Option<EventOutcome> {
+        use crate::picker::keys;
+        if self.behavior.picker_keys != crate::config::PickerKeys::Vim {
+            return None;
+        }
+        let token = keys::token(event.key, event.text.as_deref(), event.modifiers)?;
+        if self.overlay == Overlay::SessionRename {
+            let verb = keys::rename_verb(&token)?;
+            let buffer = self
+                .session_picker
+                .lock()
+                .unwrap()
+                .rename_buffer
+                .clone()
+                .unwrap_or_default();
+            let cut = match verb {
+                keys::Verb::DeleteWord => keys::word_cut(&buffer),
+                _ => buffer.chars().count(),
+            };
+            for _ in 0..cut {
+                self.session_picker_rename_backspace();
+            }
+            return Some(EventOutcome::consumed());
+        }
+        let surface = self.picker_surface()?;
+        let verbs = self.vim.feed(&token, surface);
+        for (verb, n) in verbs {
+            self.run_verb(verb, n);
+            if self.picker_surface().is_none() {
+                break;
+            }
+        }
+        self.publish_picker_mode();
+        Some(EventOutcome::consumed())
+    }
+
+    fn picker_query(&self) -> String {
+        match self.overlay {
+            Overlay::SessionPicker => self.session_picker.lock().unwrap().query.clone(),
+            Overlay::DirPicker => self.dir_picker.lock().unwrap().query.clone(),
+            _ => String::new(),
+        }
+    }
+
+    fn run_verb(&mut self, verb: crate::picker::keys::Verb, n: usize) {
+        use crate::picker::keys::{Verb, word_cut};
+        use modes::OverlayKeyClass as C;
+        let repeat = |engine: &mut Self, class: C, times: usize| {
+            for _ in 0..times {
+                engine.picker_key(class, None);
+            }
+        };
+        match verb {
+            Verb::Down => repeat(self, C::Down, n),
+            Verb::Up => repeat(self, C::Up, n),
+            Verb::First => self.picker_key(C::Home, None),
+            Verb::Last => self.picker_key(C::End, None),
+            Verb::PageDown => repeat(self, C::PageDown, n),
+            Verb::PageUp => repeat(self, C::PageUp, n),
+            Verb::HalfDown | Verb::HalfUp => {
+                let page = self.overlay_hits.lock().unwrap().rows.len();
+                let half = (page / 2).max(1) * n;
+                let class = if verb == Verb::HalfDown {
+                    C::Down
+                } else {
+                    C::Up
+                };
+                repeat(self, class, half);
+            }
+            Verb::Accept => self.picker_key(C::Enter, None),
+            Verb::Close => self.picker_key(C::Escape, None),
+            Verb::Delete => repeat(self, C::CtrlD, n),
+            Verb::Rename => self.picker_key(C::CtrlE, None),
+            Verb::Reattach => self.picker_key(C::CtrlR, None),
+            Verb::Backspace => repeat(self, C::Backspace, n),
+            Verb::DeleteWord => {
+                let cut = word_cut(&self.picker_query());
+                repeat(self, C::Backspace, cut);
+            }
+            Verb::ClearQuery => {
+                let cut = self.picker_query().chars().count();
+                repeat(self, C::Backspace, cut);
+            }
+            Verb::Push(text) => self.picker_key(C::Other, Some(text)),
+            Verb::Yank => {
+                let label = self
+                    .session_picker
+                    .lock()
+                    .unwrap()
+                    .selected_row()
+                    .map(|r| r.label.clone());
+                if let Some(label) = label {
+                    let _ = self.clipboard.copy_text(&label);
+                }
+            }
+            Verb::Mark(c) => {
+                if let Some(mark) = self.selected_mark() {
+                    self.marks.insert(c, mark);
+                }
+            }
+            Verb::Jump(c) => {
+                if let Some(index) = self.marks.get(&c).and_then(|m| self.mark_index(m)) {
+                    self.picker_select(index);
+                }
+            }
+            Verb::Insert | Verb::Normal | Verb::Repeat => {}
+        }
+    }
+
+    fn selected_mark(&self) -> Option<PickerMark> {
+        match self.overlay {
+            Overlay::SessionPicker => self
+                .session_picker
+                .lock()
+                .unwrap()
+                .selected_row()
+                .map(|r| PickerMark::Session(r.kind.clone())),
+            _ => None,
+        }
+    }
+
+    fn mark_index(&self, mark: &PickerMark) -> Option<usize> {
+        match (self.overlay, mark) {
+            (Overlay::SessionPicker, PickerMark::Session(kind)) => self
+                .session_picker
+                .lock()
+                .unwrap()
+                .results
+                .iter()
+                .position(|r| r.kind == *kind),
+            _ => None,
+        }
     }
 
     /// Execute one overlay-machine step. The machine is pure; this
@@ -3833,6 +4032,7 @@ mod tests {
                         selection_autoscroll_max_overshoot: 6.0,
                         attachment_pill: true,
                         session_picker_jump_keys: true,
+                        picker_keys: crate::config::PickerKeys::Plain,
                     },
                     // Links on in the harness so the click/hover paths are exercised.
                     links: crate::config::MadoLinksConfig::prescribed(),
@@ -5914,6 +6114,200 @@ mod tests {
             ),
             other => panic!("an open board schedules its reconcile, got {other:?}"),
         }
+    }
+
+    fn board(n: usize) -> Harness {
+        let roster: Vec<(SessionId, String)> = (0..n)
+            .map(|i| (sid(&format!("s{i}")), format!("session {i}")))
+            .collect();
+        let (bridge, _) =
+            RecordingBridge::new(roster.iter().map(|(id, l)| (*id, l.as_str())).collect());
+        Harness::new_with_bridge(SinkKind::Closure, Some(Box::new(bridge)))
+    }
+
+    fn vim_board(n: usize) -> Harness {
+        let mut h = board(n);
+        h.engine.behavior.picker_keys = crate::config::PickerKeys::Vim;
+        h.engine
+            .apply_action(Action::SessionPickerOpen, &mut h.renderer);
+        h
+    }
+
+    fn press(h: &mut Harness, keys: &str) {
+        for c in keys.chars() {
+            h.key(KeyCode::Char(c), Some(&c.to_string()), no_mods());
+        }
+    }
+
+    fn selected(h: &Harness) -> usize {
+        h.engine.session_picker.lock().unwrap().selected
+    }
+
+    fn mode(h: &Harness) -> Option<crate::picker::keys::Mode> {
+        *h.engine.picker_mode.lock().unwrap()
+    }
+
+    #[test]
+    fn plain_one_escape_closes_every_picker_and_nothing_reaches_the_shell() {
+        for open in [Action::SessionPickerOpen, Action::DirPickerOpen] {
+            let mut h = board(3);
+            h.engine.apply_action(open, &mut h.renderer);
+            assert_ne!(h.engine.overlay, Overlay::None);
+            h.clear_sent();
+            h.key(KeyCode::Escape, None, no_mods());
+            assert_eq!(h.engine.overlay, Overlay::None, "{open:?}: one Esc closes");
+            assert!(
+                h.sent_bytes().is_empty(),
+                "{open:?}: the Esc never reaches the PTY"
+            );
+            h.key(KeyCode::Char('x'), Some("x"), no_mods());
+            assert_eq!(
+                h.sent_bytes().concat(),
+                b"x".to_vec(),
+                "{open:?}: the next key reaches the shell exactly once"
+            );
+        }
+    }
+
+    #[test]
+    fn the_picker_chord_toggles_its_picker_closed_in_both_key_models() {
+        for keys in [
+            crate::config::PickerKeys::Plain,
+            crate::config::PickerKeys::Vim,
+        ] {
+            let mut h = board(3);
+            h.engine.behavior.picker_keys = keys;
+            h.engine
+                .apply_action(Action::SessionPickerOpen, &mut h.renderer);
+            h.clear_sent();
+            h.key(KeyCode::Char('s'), Some("\u{13}"), ctrl());
+            assert_eq!(h.engine.overlay, Overlay::None, "{keys:?}: Ctrl-S closes");
+            assert!(h.sent_bytes().is_empty(), "{keys:?}");
+        }
+    }
+
+    #[test]
+    fn a_key_during_the_open_animation_acts_at_once() {
+        let mut h = board(5);
+        h.engine
+            .apply_action(Action::SessionPickerOpen, &mut h.renderer);
+        h.key(KeyCode::Down, None, no_mods());
+        assert_eq!(selected(&h), 1, "no queue behind the fade");
+    }
+
+    #[test]
+    fn vim_opens_in_insert_mode_and_typing_filters() {
+        let mut h = vim_board(5);
+        assert_eq!(mode(&h), Some(crate::picker::keys::Mode::Insert));
+        press(&mut h, "session 3");
+        assert_eq!(h.engine.session_picker.lock().unwrap().query, "session 3");
+        assert!(h.sent_bytes().is_empty());
+    }
+
+    #[test]
+    fn vim_esc_goes_to_normal_then_esc_closes() {
+        let mut h = vim_board(5);
+        h.clear_sent();
+        h.key(KeyCode::Escape, None, no_mods());
+        assert_eq!(
+            h.engine.overlay,
+            Overlay::SessionPicker,
+            "first Esc: normal mode"
+        );
+        assert_eq!(mode(&h), Some(crate::picker::keys::Mode::Normal));
+        h.key(KeyCode::Escape, None, no_mods());
+        assert_eq!(h.engine.overlay, Overlay::None, "second Esc closes");
+        assert_eq!(mode(&h), None);
+        assert!(h.sent_bytes().is_empty());
+    }
+
+    #[test]
+    fn vim_q_closes_from_normal_mode() {
+        let mut h = vim_board(5);
+        h.key(KeyCode::Escape, None, no_mods());
+        press(&mut h, "q");
+        assert_eq!(h.engine.overlay, Overlay::None);
+    }
+
+    #[test]
+    fn vim_motions_counts_and_jumps_move_the_selection() {
+        let mut h = vim_board(12);
+        h.key(KeyCode::Escape, None, no_mods());
+        press(&mut h, "j");
+        assert_eq!(selected(&h), 1);
+        press(&mut h, "3j");
+        assert_eq!(selected(&h), 4);
+        press(&mut h, "k");
+        assert_eq!(selected(&h), 3);
+        press(&mut h, "G");
+        assert_eq!(selected(&h), 11);
+        press(&mut h, "gg");
+        assert_eq!(selected(&h), 0);
+        assert_eq!(
+            h.engine.session_picker.lock().unwrap().query,
+            "",
+            "motions never type"
+        );
+    }
+
+    #[test]
+    fn vim_i_returns_to_insert_and_the_reopened_picker_starts_in_insert() {
+        let mut h = vim_board(3);
+        h.key(KeyCode::Escape, None, no_mods());
+        press(&mut h, "i");
+        assert_eq!(mode(&h), Some(crate::picker::keys::Mode::Insert));
+        h.key(KeyCode::Escape, None, no_mods());
+        h.key(KeyCode::Escape, None, no_mods());
+        h.engine
+            .apply_action(Action::SessionPickerOpen, &mut h.renderer);
+        assert_eq!(mode(&h), Some(crate::picker::keys::Mode::Insert));
+    }
+
+    #[test]
+    fn vim_insert_ctrl_w_and_ctrl_u_edit_the_filter() {
+        let mut h = vim_board(3);
+        press(&mut h, "alpha beta");
+        h.key(KeyCode::Char('w'), Some("\u{17}"), ctrl());
+        assert_eq!(h.engine.session_picker.lock().unwrap().query, "alpha ");
+        h.key(KeyCode::Char('u'), Some("\u{15}"), ctrl());
+        assert_eq!(h.engine.session_picker.lock().unwrap().query, "");
+    }
+
+    #[test]
+    fn vim_yy_yanks_the_selected_session_name_and_marks_jump_back() {
+        let mut h = vim_board(6);
+        h.key(KeyCode::Escape, None, no_mods());
+        press(&mut h, "2jyy");
+        assert_eq!(h.clipboard.paste_text().ok().as_deref(), Some("session 2"));
+        press(&mut h, "majjj'a");
+        assert_eq!(selected(&h), 2, "'a jumps to the session marked with ma");
+    }
+
+    #[test]
+    fn vim_l_opens_the_selected_session() {
+        let (bridge, switched) = RecordingBridge::new(vec![(sid("a"), "a"), (sid("b"), "b")]);
+        let mut h = Harness::new_with_bridge(SinkKind::Closure, Some(Box::new(bridge)));
+        h.engine.behavior.picker_keys = crate::config::PickerKeys::Vim;
+        h.engine
+            .apply_action(Action::SessionPickerOpen, &mut h.renderer);
+        h.key(KeyCode::Escape, None, no_mods());
+        press(&mut h, "jl");
+        assert_eq!(switched.lock().unwrap().as_slice(), &[sid("b")]);
+        assert_eq!(h.engine.overlay, Overlay::None);
+    }
+
+    #[test]
+    fn plain_keeps_typing_j_as_a_filter_letter() {
+        let mut h = board(3);
+        h.engine
+            .apply_action(Action::SessionPickerOpen, &mut h.renderer);
+        press(&mut h, "j");
+        assert_eq!(h.engine.session_picker.lock().unwrap().query, "j");
+        assert_eq!(
+            *h.engine.picker_mode.lock().unwrap(),
+            None,
+            "no mode tag in plain"
+        );
     }
 
     /// The `SessionId` a row switches to, for test assertions.
