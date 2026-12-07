@@ -621,6 +621,24 @@
       "description": "Ease the cursor blink alpha (smoothstep edges) instead of a hard\non/off pop.",
       "type": "bool"
     },
+    "picker": {
+      "default": {
+        "resize": {
+          "damping": 1.0,
+          "response_ms": 250
+        },
+        "reveal": {
+          "damping": 1.0,
+          "response_ms": 250
+        },
+        "selection": {
+          "damping": 1.0,
+          "response_ms": 150
+        }
+      },
+      "description": "The springs that move the Ctrl-S picker: the selection bar, the card resize, and the open/close reveal. Each is a damped spring stepped by real frame time; picker_animate = false or accessibility.reduce_motion snaps them.",
+      "type": "object"
+    },
     "picker_animate": {
       "default": true,
       "description": "Fade + scale the Ctrl-S picker overlay in when it opens.\n**Forward gate — render wiring pending** (the typed knob exists; it\ndoes not yet drive a `motion::Tween` at the picker draw site).",

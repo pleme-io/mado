@@ -29,4 +29,5 @@ pub mod component;
 pub mod jump;
 pub mod motion;
 pub mod pointer;
+pub mod spring;
 pub use tear_picker::{reconcile, state};

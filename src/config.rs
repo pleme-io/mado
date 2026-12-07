@@ -2333,6 +2333,59 @@ pub struct MotionConfig {
     pub unfocused_dim: bool,
     /// The visual-bell flash animation — fully wired + morphable.
     pub bell_flash: BellFlashConfig,
+    #[schemars(
+        description = "The springs that move the Ctrl-S picker: the selection bar, the card resize, and the open/close reveal. Each is a damped spring stepped by real frame time; picker_animate = false or accessibility.reduce_motion snaps them."
+    )]
+    pub picker: PickerMotionConfig,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct SpringConfig {
+    #[schemars(description = "The spring's natural period in milliseconds; lower is quicker.")]
+    pub response_ms: u32,
+    #[schemars(
+        description = "The damping ratio: 1.0 is critically damped and never overshoots, below 1.0 overshoots, above 1.0 creeps in. Bounded to 0.1..4.0."
+    )]
+    pub damping: f32,
+}
+
+impl SpringConfig {
+    #[must_use]
+    pub fn critical(response_ms: u16) -> Self {
+        Self {
+            response_ms: u32::from(response_ms),
+            damping: 1.0,
+        }
+    }
+}
+
+impl Default for SpringConfig {
+    fn default() -> Self {
+        Self::critical(ishou_tokens::motion::Motion::default().duration.base_ms)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct PickerMotionConfig {
+    #[schemars(description = "The highlight bar following the selected row.")]
+    pub selection: SpringConfig,
+    #[schemars(description = "The card resizing when the rows change.")]
+    pub resize: SpringConfig,
+    #[schemars(description = "The card fading and lifting in on open and out on close.")]
+    pub reveal: SpringConfig,
+}
+
+impl Default for PickerMotionConfig {
+    fn default() -> Self {
+        let d = ishou_tokens::motion::Motion::default().duration;
+        Self {
+            selection: SpringConfig::critical(d.fast_ms),
+            resize: SpringConfig::critical(d.base_ms),
+            reveal: SpringConfig::critical(d.base_ms),
+        }
+    }
 }
 
 impl Default for MotionConfig {
@@ -2352,6 +2405,7 @@ impl MotionConfig {
             picker_animate: false,
             unfocused_dim: false,
             bell_flash: BellFlashConfig::bare(),
+            picker: PickerMotionConfig::default(),
         }
     }
 
@@ -2363,6 +2417,7 @@ impl MotionConfig {
             picker_animate: true,
             unfocused_dim: true,
             bell_flash: BellFlashConfig::prescribed(),
+            picker: PickerMotionConfig::default(),
         }
     }
 }
@@ -6334,6 +6389,13 @@ mod tests {
             picker_animate: true,
             unfocused_dim: true,
             bell_flash: BellFlashConfig::prescribed(),
+            picker: PickerMotionConfig {
+                selection: SpringConfig {
+                    response_ms: 90,
+                    damping: 0.8,
+                },
+                ..PickerMotionConfig::default()
+            },
         };
         let yaml = serde_yaml_ng::to_string(&mo).expect("serialize motion config");
         let back: MotionConfig = serde_yaml_ng::from_str(&yaml).expect("round-trip motion config");
@@ -8259,6 +8321,12 @@ mod coverage {
         "motion.bell_flash.duration_ms",
         "motion.bell_flash.easing",
         "motion.bell_flash.peak_alpha",
+        "motion.picker.resize.damping",
+        "motion.picker.resize.response_ms",
+        "motion.picker.reveal.damping",
+        "motion.picker.reveal.response_ms",
+        "motion.picker.selection.damping",
+        "motion.picker.selection.response_ms",
         "motion.picker_animate",
         "motion.unfocused_dim",
         "notifications.backend",

@@ -1754,13 +1754,7 @@ pub struct TerminalRenderer {
     bell_flash_peak: f32,
     /// Bell-flash easing curve — from `motion.bell_flash.easing`.
     bell_flash_curve: crate::motion::Curve,
-    /// Picker fade-in (`motion.picker_animate`): `overlay_open_at` is the
-    /// render-clock time (`ctx.elapsed`) the overlay last opened (the None→open
-    /// edge); `overlay_progress` is this frame's cached fade alpha ∈ [0,1] that
-    /// `draw_overlay` reads via `&self`. Born from `ctx.elapsed` (NOT `Instant`)
-    /// so the determinism ladders stay byte-stable; `Cell` for the `&self`
-    /// draw path.
-    overlay_open_at: std::cell::Cell<Option<f32>>,
+    motion_clock: crate::picker::motion::MotionClock,
     overlay_progress: std::cell::Cell<f32>,
     overlay_motion: crate::picker::motion::OverlayMotion,
     /// Selection highlight background (RGBA).
@@ -1904,13 +1898,13 @@ pub struct TerminalRenderer {
     window_state: madori::WindowState,
     chrome_hover: Arc<Mutex<Option<madori::ChromeButton>>>,
     last_chrome_hover: Option<madori::ChromeButton>,
-    /// Per-suggestion render-clock time (`ctx.elapsed` seconds) of when a row
-    /// first appeared on screen, so the shade-in ramps from when the OPERATOR
-    /// sees it. Render-clock, NOT wall-clock `Instant` — so two renders at the
-    /// same `elapsed` produce identical alpha, the determinism the L1/L2
-    /// ladders assert. Pruned to the visible set each draw, so a row that
+    /// Per-suggestion frame-clock time (`motion_clock`, the sum of `ctx.dt`)
+    /// of when a row first appeared on screen, so the shade-in ramps from when
+    /// the OPERATOR sees it. Frame-clock, NOT wall-clock `Instant` — so two
+    /// renders at the same clock produce identical alpha, the determinism the
+    /// L1/L2 ladders assert. Pruned to the visible set each draw, so a row that
     /// leaves + returns re-fades. `RefCell` → mutable from the `&self` draw path.
-    suggestion_fade: RefCell<HashMap<crate::suggest::SuggestionId, f32>>,
+    suggestion_fade: RefCell<HashMap<crate::suggest::SuggestionId, f64>>,
     overlay_shapes: RefCell<HashMap<OverlayShapeKey, glyphon::Buffer>>,
     /// Shade-in duration (ms) from `config.suggestions.shade_in_ms` — how long
     /// a freshly-arrived suggestion takes to dissolve in.
@@ -2568,7 +2562,7 @@ impl TerminalRenderer {
             bell_flash_duration_secs: BELL_FLASH_SECS,
             bell_flash_peak: BELL_FLASH_PEAK_ALPHA,
             bell_flash_curve: crate::motion::Curve::Linear,
-            overlay_open_at: std::cell::Cell::new(None),
+            motion_clock: crate::picker::motion::MotionClock::default(),
             overlay_progress: std::cell::Cell::new(1.0),
             overlay_motion: crate::picker::motion::OverlayMotion::new(),
             // Nord frost #88C0D0 at 0.3 alpha, linearized for the rect
@@ -2734,6 +2728,10 @@ impl TerminalRenderer {
         self.set_resize_commit(config.window.resize.commit_policy());
         self.set_motion_unfocused_dim(config.motion.unfocused_dim);
         self.set_motion_picker_animate(config.motion.picker_animate);
+        self.overlay_motion
+            .set_springs(crate::picker::motion::PickerSprings::from_config(
+                &config.motion.picker,
+            ));
         // Bell-flash SHAPE is the operator's to morph (motion.bell_flash);
         // the on/off gate is feedback.visual_bell above. Resolve the named
         // easing to a motion::Curve here so trigger_bell is a cheap build.
@@ -3684,8 +3682,8 @@ impl TerminalRenderer {
     /// since then. Without this, a row that dissolved in while the board sat
     /// otherwise unchanged would freeze part-way through its fade — the same
     /// class of bug as the frozen picker, one level down.
-    fn suggestion_fades_in_flight(&self, elapsed: f32) -> bool {
-        let shade_in = self.suggestion_shade_in_ms as f32 / 1000.0;
+    fn suggestion_fades_in_flight(&self, elapsed: f64) -> bool {
+        let shade_in = self.suggestion_shade_in_ms as f64 / 1000.0;
         if shade_in <= 0.0 {
             return false;
         }
@@ -3695,28 +3693,13 @@ impl TerminalRenderer {
             .any(|born| elapsed - *born < shade_in)
     }
 
-    /// The picker fade-in alpha ∈ [0,1] for this frame (`motion.picker_animate`).
-    /// `1.0` when the knob is off or the fade has completed; ramps from ~0 at
-    /// the overlay-open edge over ~0.18s via a decelerate curve. A pure fn of
-    /// `elapsed - overlay_open_at` (dt-invariant → determinism-safe; the golden
-    /// GPU tests render with `Overlay::None`, so this never perturbs them).
-    fn overlay_fade_progress(&self, elapsed: f32) -> f32 {
-        if !self.motion_picker_animate {
-            return 1.0;
-        }
-        match self.overlay_open_at.get() {
-            Some(born) => {
-                use crate::motion::Advance;
-                let mut t = crate::motion::Tween::new(
-                    0.0,
-                    1.0,
-                    crate::motion::secs(0.18),
-                    crate::motion::Curve::named(crate::motion::EasingKind::Decelerate),
-                );
-                t.advance((elapsed - born).max(0.0))
-            }
-            None => 1.0,
-        }
+    fn begin_overlay_motion(&self, now: f64, open: bool) {
+        self.overlay_motion.begin_frame(
+            now,
+            open,
+            self.motion_picker_animate && !self.reduce_motion,
+        );
+        self.overlay_progress.set(self.overlay_motion.reveal());
     }
 
     fn draw_overlay(
@@ -4130,9 +4113,7 @@ impl TerminalRenderer {
         query: &str,
         results: &[crate::session_picker::SessionPickerRow],
         selected: usize,
-        // Render clock (`ctx.elapsed`, seconds since app start) — the suggestion
-        // shade-in fade is a pure fn of this (determinism, not wall-clock).
-        elapsed: f32,
+        elapsed: f64,
         disabled: bool,
         notice: Option<&str>,
         footer: Option<&str>,
@@ -4178,9 +4159,9 @@ impl TerminalRenderer {
             // ids so a row that leaves + returns re-fades. Sessions/presets stay
             // solid (alpha 255).
             use crate::session_picker::RowKind;
-            // Render-clock seconds since app start; the fade is a pure fn of
-            // this, so two renders at the same `elapsed` produce identical alpha
-            // (determinism — replaces the wall-clock `Instant::now()`).
+            // Frame-clock seconds (the sum of every presented frame's `dt`);
+            // the fade is a pure fn of this, so two renders at the same clock
+            // produce identical alpha.
             let now = elapsed;
             let mut fade = self.suggestion_fade.borrow_mut();
             // Scroll window: keep the selected row visible even when the result
@@ -7212,16 +7193,10 @@ impl TerminalRenderer {
             *self.overlay_focus.lock().unwrap(),
             crate::ux::modes::Overlay::None
         ) {
-            // (1) Still fading in — a pure fn of the render clock, so this
-            // stops asking the moment the tween completes.
-            if self.overlay_fade_progress(q.elapsed) < 1.0 {
+            if self.overlay_motion.in_flight() {
                 return FrameDemand::Continuous;
             }
-            // (2) A row is still dissolving in.
-            if self.suggestion_fades_in_flight(q.elapsed) {
-                return FrameDemand::Continuous;
-            }
-            if self.overlay_motion.in_flight(q.elapsed) {
+            if self.suggestion_fades_in_flight(self.motion_clock.ahead(q.dt)) {
                 return FrameDemand::Continuous;
             }
             // (3) Something the overlay draws actually changed.
@@ -7404,6 +7379,7 @@ impl RenderCallback for TerminalRenderer {
         // `tracing::debug!` macros compile to ~5 ns NOPs when the
         // level is disabled (default), so this is free in normal runs.
         let frame_start = Instant::now();
+        let motion_now = self.motion_clock.tick(ctx.dt);
 
         // Watched-config edits apply BEFORE render: both adapters
         // poll `ux::ConfigHotReload::poll_config_reload` at frame
@@ -8301,21 +8277,7 @@ impl RenderCallback for TerminalRenderer {
         // below only for CONTENT, never as the gate.
         use crate::ux::modes::Overlay;
         let focus = *self.overlay_focus.lock().unwrap();
-        // picker_animate fade-in: born from the None->open edge on the render
-        // clock (ctx.elapsed, NOT Instant — determinism), cached for
-        // draw_overlay to read via &self.
-        if matches!(focus, Overlay::None) {
-            self.overlay_open_at.set(None);
-        } else if self.overlay_open_at.get().is_none() {
-            self.overlay_open_at.set(Some(ctx.elapsed));
-        }
-        self.overlay_progress
-            .set(self.overlay_fade_progress(ctx.elapsed));
-        self.overlay_motion.begin_frame(
-            ctx.elapsed,
-            !matches!(focus, Overlay::None),
-            self.motion_picker_animate && !self.reduce_motion,
-        );
+        self.begin_overlay_motion(motion_now, !matches!(focus, Overlay::None));
         match focus {
             Overlay::None => {
                 if let Some((ghost, alpha)) = self.overlay_motion.ghost() {
@@ -8351,7 +8313,7 @@ impl RenderCallback for TerminalRenderer {
                     &q,
                     &results,
                     sel,
-                    ctx.elapsed,
+                    motion_now,
                     disabled,
                     notice.as_deref(),
                     footer.as_deref(),
@@ -9084,8 +9046,7 @@ mod render_invariants {
         // tests at the bottom of this file already poke the field directly for
         // exactly this reason.
         r.motion_picker_animate = true;
-        // Born at t=0; the tween runs 0.18s.
-        r.overlay_open_at.set(Some(0.0));
+        r.begin_overlay_motion(0.0, true);
 
         let mid = madori::FrameQuery {
             elapsed: 0.09,
@@ -9094,15 +9055,15 @@ mod render_invariants {
         r.last_overlay_snapshot = r.overlay_snapshot();
         r.last_overlay_paint_at = mid.elapsed;
         assert!(
-            r.overlay_fade_progress(mid.elapsed) < 1.0,
-            "0.09s into a 0.18s tween must still be ramping"
+            r.overlay_progress.get() < 1.0,
+            "an overlay that just opened is still revealing"
         );
         assert!(
             r.needs_frame(mid),
             "a fade in flight owes frames regardless of state changes"
         );
 
-        // Past the tween, with nothing else moving, it must settle.
+        r.begin_overlay_motion(5.0, true);
         let after = madori::FrameQuery {
             elapsed: 5.0,
             dt: 0.0,
@@ -9181,7 +9142,6 @@ mod render_invariants {
         r.cursor_blink = false;
         *r.overlay_focus.lock().unwrap() = crate::ux::modes::Overlay::SessionPicker;
         r.motion_picker_animate = true;
-        r.overlay_open_at.set(Some(0.0));
         r.overlay_motion.begin_frame(1.0, true, true);
         let _ = r.overlay_motion.bar_row(0.0);
         r.overlay_motion.end_frame();
@@ -9195,6 +9155,10 @@ mod render_invariants {
         r.last_overlay_snapshot = r.overlay_snapshot();
         r.last_overlay_paint_at = mid.elapsed;
         assert!(r.needs_frame(mid), "a bar in flight owes frames");
+        r.overlay_motion.begin_frame(5.0, true, true);
+        let _ = r.overlay_motion.bar_row(3.0);
+        r.overlay_motion.end_frame();
+        r.overlay_motion.begin_frame(5.0, true, true);
         let after = madori::FrameQuery {
             elapsed: 1.5,
             dt: 0.0,
@@ -11032,27 +10996,63 @@ mod render_invariants {
         );
     }
 
-    /// LIVE-KNOB — the Ctrl-S picker fade honors `motion.picker_animate` (not a
-    /// dead knob): ON fades the overlay in from the open edge (progress < 1),
-    /// reaching full alpha after the ~0.18s fade; OFF is instant full alpha.
     #[test]
     fn picker_animate_fade_is_a_live_knob() {
         let (mut r, _t) = harness(20, 5);
         r.motion_picker_animate = true;
-        r.overlay_open_at.set(Some(1.0)); // overlay opened at elapsed = 1.0
+        r.begin_overlay_motion(1.0, true);
         assert!(
-            r.overlay_fade_progress(1.0) < 1.0,
+            r.overlay_progress.get() < 1.0,
             "with picker_animate on, the overlay fades in from the open edge"
         );
+        r.begin_overlay_motion(5.0, true);
         assert!(
-            (r.overlay_fade_progress(5.0) - 1.0).abs() < 1e-6,
-            "full alpha once the ~0.18s fade completes"
+            (r.overlay_progress.get() - 1.0).abs() < 1e-6,
+            "full alpha once the reveal settles"
         );
+        r.begin_overlay_motion(6.0, false);
         r.motion_picker_animate = false;
+        r.begin_overlay_motion(7.0, true);
         assert!(
-            (r.overlay_fade_progress(1.0) - 1.0).abs() < 1e-6,
+            (r.overlay_progress.get() - 1.0).abs() < 1e-6,
             "picker_animate off = instant full alpha (the renderer reads the knob)"
         );
+        r.begin_overlay_motion(8.0, false);
+        r.motion_picker_animate = true;
+        r.reduce_motion = true;
+        r.begin_overlay_motion(9.0, true);
+        assert!(
+            (r.overlay_progress.get() - 1.0).abs() < 1e-6,
+            "reduce_motion shows the picker at once"
+        );
+    }
+
+    #[test]
+    fn the_picker_springs_follow_the_motion_config() {
+        let (mut r, _t) = harness(20, 5);
+        let mut config = crate::config::MadoConfig::default();
+        config.motion.picker.selection.response_ms = 420;
+        config.motion.picker.resize.damping = 0.6;
+        r.apply_effects_and_accessibility(&config);
+        let springs = r.overlay_motion.springs();
+        assert!((springs.selection.response() - 0.42).abs() < 1e-6);
+        assert!((springs.resize.damping() - 0.6).abs() < 1e-6);
+    }
+
+    #[test]
+    fn the_overlay_reveal_runs_on_frame_time_not_the_f32_uptime() {
+        let (mut r, _t) = harness(20, 5);
+        r.motion_picker_animate = true;
+        let uptime = r.motion_clock.tick(14.0 * 86_400.0);
+        r.begin_overlay_motion(uptime, true);
+        let mut prev = r.overlay_progress.get();
+        for _ in 0..6 {
+            let now = r.motion_clock.tick(1.0 / 60.0);
+            r.begin_overlay_motion(now, true);
+            let p = r.overlay_progress.get();
+            assert!(p > prev, "every frame reveals a little more: {prev} -> {p}");
+            prev = p;
+        }
     }
 
     /// DETERMINISM — the suggestion shade-in fade is a pure function of the
