@@ -149,6 +149,51 @@ impl OverlayLine {
         self.highlights = highlights;
         self
     }
+
+    #[must_use]
+    pub fn marked(&self, on: bool) -> Self {
+        let mut line = self.clone();
+        if line.row.is_none() || !matches!(line.role, LineRole::Selected | LineRole::Row) {
+            return line;
+        }
+        let body = line
+            .text
+            .strip_prefix(MARKER)
+            .or_else(|| line.text.strip_prefix(UNMARKED));
+        if let Some(body) = body {
+            line.text = format!("{}{body}", if on { MARKER } else { UNMARKED });
+        }
+        line.role = if on {
+            LineRole::Selected
+        } else {
+            LineRole::Row
+        };
+        line
+    }
+}
+
+pub const MARKER: &str = "\u{203a} ";
+pub const UNMARKED: &str = "  ";
+
+#[must_use]
+pub fn lit_by_bar(bar: f32, row: usize) -> f32 {
+    (1.0 - (bar - row as f32).abs()).clamp(0.0, 1.0)
+}
+
+#[must_use]
+pub fn marked_row(bar: f32) -> usize {
+    bar.max(0.0).round() as usize
+}
+
+#[must_use]
+pub fn mix(a: Color, b: Color, t: f32) -> Color {
+    let t = if t.is_finite() {
+        t.clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let lerp = |x: u8, y: u8| (f32::from(x) + (f32::from(y) - f32::from(x)) * t).round() as u8;
+    Color::new(lerp(a.r, b.r), lerp(a.g, b.g), lerp(a.b, b.b))
 }
 
 /// Split `text` into consecutive byte-range runs flagged matched / unmatched,
@@ -245,6 +290,50 @@ mod tests {
         let joined: String = runs.iter().map(|(r, _)| &text[r.clone()]).collect();
         assert_eq!(joined, text);
         assert!(runs.iter().any(|(r, hl)| *hl && &text[r.clone()] == "a"));
+    }
+
+    #[test]
+    fn the_marker_and_the_lit_text_follow_the_bar_not_the_index() {
+        let row = |i: usize, sel: bool| {
+            let (m, role) = if sel {
+                (MARKER, LineRole::Selected)
+            } else {
+                (UNMARKED, LineRole::Row)
+            };
+            OverlayLine::new(format!("{m}session {i}"), role).with_row(i)
+        };
+        let bar = 1.3;
+        let lines: Vec<OverlayLine> = (0..4)
+            .map(|k| row(k, k == 3).marked(k == marked_row(bar)))
+            .collect();
+        let marked: Vec<usize> = lines
+            .iter()
+            .filter(|l| l.role == LineRole::Selected)
+            .map(|l| l.row.unwrap())
+            .collect();
+        assert_eq!(marked, vec![1], "one mark, where the bar is");
+        assert!(lines[1].text.starts_with(MARKER));
+        assert!(lines[3].text.starts_with(UNMARKED), "{}", lines[3].text);
+        assert_eq!(
+            lines[3].text.chars().count(),
+            row(3, true).text.chars().count()
+        );
+        assert!((lit_by_bar(bar, 1) - 0.7).abs() < 1e-6);
+        assert!((lit_by_bar(bar, 2) - 0.3).abs() < 1e-6);
+        assert_eq!(lit_by_bar(bar, 3), 0.0);
+        let title = OverlayLine::new("x", LineRole::Title);
+        assert_eq!(title.marked(true), title, "only rows carry the mark");
+    }
+
+    #[test]
+    fn mixing_colours_is_exact_at_the_ends_and_bounded() {
+        let a = Color::new(0, 100, 200);
+        let b = Color::new(200, 100, 0);
+        assert_eq!(mix(a, b, 0.0), a);
+        assert_eq!(mix(a, b, 1.0), b);
+        assert_eq!(mix(a, b, 0.5), Color::new(100, 100, 100));
+        assert_eq!(mix(a, b, 7.0), b);
+        assert_eq!(mix(a, b, f32::NAN), a);
     }
 
     #[test]

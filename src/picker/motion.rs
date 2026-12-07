@@ -33,36 +33,25 @@ impl Default for PickerSprings {
     }
 }
 
-#[derive(Debug, Default)]
-pub struct MotionClock {
-    now: Cell<f64>,
+pub fn keep_listed<K: Eq + std::hash::Hash, V>(
+    born: &mut std::collections::HashMap<K, V>,
+    listed: impl IntoIterator<Item = K>,
+) {
+    let listed: std::collections::HashSet<K> = listed.into_iter().collect();
+    born.retain(|id, _| listed.contains(id));
 }
 
-impl MotionClock {
-    pub fn tick(&self, dt: f32) -> f64 {
-        let dt = if dt.is_finite() {
-            f64::from(dt.max(0.0))
-        } else {
-            0.0
-        };
-        self.now.set(self.now.get() + dt);
-        self.now.get()
+#[must_use]
+pub fn shade_alpha(age_secs: f64, shade_in_ms: u64) -> u8 {
+    if shade_in_ms == 0 {
+        return 255;
     }
-
-    #[must_use]
-    pub fn now(&self) -> f64 {
-        self.now.get()
+    let t = (age_secs / (shade_in_ms as f64 / 1000.0)).clamp(0.0, 1.0);
+    if !t.is_finite() {
+        return 255;
     }
-
-    #[must_use]
-    pub fn ahead(&self, dt: f32) -> f64 {
-        self.now.get()
-            + if dt.is_finite() {
-                f64::from(dt.max(0.0))
-            } else {
-                0.0
-            }
-    }
+    let eased = crate::motion::Curve::named(crate::motion::EasingKind::Decelerate).ease(t as f32);
+    (eased.clamp(0.0, 1.0) * 255.0).round() as u8
 }
 
 #[derive(Debug)]
@@ -479,24 +468,38 @@ mod tests {
     }
 
     #[test]
-    fn the_frame_clock_keeps_every_frame_distinct_where_an_f32_uptime_cannot() {
-        let uptime: f32 = 14.0 * 86_400.0;
+    fn a_row_scrolled_out_of_view_keeps_its_fade_and_a_row_that_left_the_board_drops_it() {
+        let mut born = std::collections::HashMap::from([(1_u32, 0.5_f64), (2, 0.7), (3, 0.9)]);
+        keep_listed(&mut born, [1, 3]);
         assert_eq!(
-            uptime + 1.0 / 60.0,
-            uptime,
-            "an f32 seconds-since-start clock cannot see one frame after two weeks"
+            born.get(&1),
+            Some(&0.5),
+            "still listed: no restart from zero"
         );
-        let clock = MotionClock::default();
-        clock.tick(uptime);
-        let mut prev = clock.now();
-        for _ in 0..10 {
-            let now = clock.tick(1.0 / 60.0);
-            assert!((now - prev - 1.0 / 60.0).abs() < 1e-6, "{prev} -> {now}");
-            prev = now;
+        assert_eq!(born.get(&3), Some(&0.9));
+        assert!(
+            !born.contains_key(&2),
+            "gone from the board: a return re-fades"
+        );
+    }
+
+    #[test]
+    fn a_suggestion_dissolves_in_on_an_eased_curve_and_lands_solid() {
+        assert_eq!(shade_alpha(0.0, 600), 0);
+        assert_eq!(shade_alpha(0.6, 600), 255);
+        assert_eq!(shade_alpha(99.0, 600), 255);
+        assert_eq!(shade_alpha(0.0, 0), 255, "a zero shade-in is off");
+        let mut prev = 0;
+        for k in 1..=36 {
+            let a = shade_alpha(f64::from(k) / 60.0, 600);
+            assert!(a >= prev, "frame {k}: {prev} -> {a}");
+            prev = a;
         }
-        assert_eq!(clock.tick(f32::NAN), prev);
-        assert_eq!(clock.tick(-1.0), prev);
-        assert!(clock.ahead(0.5) > prev);
+        assert!(
+            shade_alpha(0.15, 600) > 255 / 4,
+            "the ramp leads, so a fresh row reads at once"
+        );
+        assert_eq!(shade_alpha(f64::NAN, 600), 255);
     }
 
     #[test]

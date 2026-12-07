@@ -1754,7 +1754,7 @@ pub struct TerminalRenderer {
     bell_flash_peak: f32,
     /// Bell-flash easing curve — from `motion.bell_flash.easing`.
     bell_flash_curve: crate::motion::Curve,
-    motion_clock: crate::picker::motion::MotionClock,
+    motion_clock: crate::motion::FrameClock,
     overlay_progress: std::cell::Cell<f32>,
     overlay_motion: crate::picker::motion::OverlayMotion,
     /// Selection highlight background (RGBA).
@@ -2562,7 +2562,7 @@ impl TerminalRenderer {
             bell_flash_duration_secs: BELL_FLASH_SECS,
             bell_flash_peak: BELL_FLASH_PEAK_ALPHA,
             bell_flash_curve: crate::motion::Curve::Linear,
-            motion_clock: crate::picker::motion::MotionClock::default(),
+            motion_clock: crate::motion::FrameClock::default(),
             overlay_progress: std::cell::Cell::new(1.0),
             overlay_motion: crate::picker::motion::OverlayMotion::new(),
             // Nord frost #88C0D0 at 0.3 alpha, linearized for the rect
@@ -3184,7 +3184,7 @@ impl TerminalRenderer {
     /// (animation is exactly what that knob exists to suppress).
     /// `elapsed == 0.0` is the visible phase, which keeps the L1/L2
     /// determinism ladders (rendered at elapsed=0) byte-stable.
-    fn blink_phase_on(&self, elapsed: f32) -> bool {
+    fn blink_phase_on(&self, clock: f64) -> bool {
         if self.reduce_motion {
             return true;
         }
@@ -3193,7 +3193,7 @@ impl TerminalRenderer {
         // `(elapsed % period) < period/2` for the reachable rate>0 range
         // (elapsed ≥ 0 in the render clock, so `%` ≡ `rem_euclid`); at
         // rate==0 it is now always-on = solid, the intended "disabled" shape.
-        crate::motion::blink_on(elapsed, self.cursor_blink_rate_ms as f32 / 1000.0 * 2.0)
+        crate::motion::blink_on_at(clock, self.cursor_blink_rate_ms as f32 / 1000.0 * 2.0)
     }
 
     // set_selection_bg, set_cursor_color, set_reduce_motion now
@@ -3249,7 +3249,7 @@ impl TerminalRenderer {
         self.attach_pill = pill;
     }
 
-    fn attach_pill_frame(&self, elapsed: f32) -> Option<crate::attach_pill::PillFrame> {
+    fn attach_pill_frame(&self, elapsed: f64) -> Option<crate::attach_pill::PillFrame> {
         self.attach_pill.lock().ok()?.frame(elapsed)
     }
 
@@ -3258,11 +3258,14 @@ impl TerminalRenderer {
         let Ok(pill) = self.attach_pill.lock() else {
             return madori::FrameDemand::Idle;
         };
-        match pill.demand(q.elapsed) {
+        let clock = self.motion_clock.read(q.elapsed, q.dt);
+        match pill.demand(clock) {
             PillDemand::Idle => madori::FrameDemand::Idle,
             PillDemand::Now => madori::FrameDemand::Now,
             PillDemand::Continuous => madori::FrameDemand::Continuous,
-            PillDemand::At(at) => render_time(now, q, at),
+            PillDemand::At(at) => {
+                render_time(now, clock, at, self.motion_clock.floor(q.elapsed, q.dt))
+            }
         }
     }
 
@@ -3741,11 +3744,44 @@ impl TerminalRenderer {
             .floor()
             .max(0.0) as usize;
 
+        let pad_y = line_h * 0.5;
+        // Cap the rendered lines to those that fit the viewport (panel height
+        // = block_h + 2*pad_y must fit within `height - 2*pad`), so the popup
+        // is always a centred, viewport-bounded card — never an oversized
+        // panel pinned to a corner and clipped (the Ctrl-S "sized for full
+        // screen" report). Keeps the title + the selected row visible.
+        let max_lines =
+            (((height as f32 - 2.0 * pad - 2.0 * pad_y) / line_h).floor() as i64).max(1) as usize;
+        let sel_idx = spec.lines.iter().position(|l| l.role == LineRole::Selected);
+        let vis = viewport_line_window(spec.lines.len(), sel_idx, max_lines);
+        let centered = matches!(spec.anchor, PickerAnchor::Center);
+        let bar = centered
+            .then(|| sel_idx.and_then(|s| vis.iter().position(|&i| i == s)))
+            .flatten()
+            .map(|vis_pos| self.overlay_motion.bar_row(vis_pos as f32));
+        let lit: Vec<Option<f32>> = (0..spec.lines.len())
+            .map(|i| {
+                let k = vis.iter().position(|&v| v == i)?;
+                spec.lines[i].row?;
+                bar.map(|b| crate::picker::component::lit_by_bar(b, k))
+            })
+            .collect();
+        let lines: Vec<crate::picker::component::OverlayLine> = spec
+            .lines
+            .iter()
+            .enumerate()
+            .map(|(i, line)| match (bar, vis.iter().position(|&v| v == i)) {
+                (Some(b), Some(k)) if line.row.is_some() => {
+                    line.marked(k == crate::picker::component::marked_row(b))
+                }
+                _ => line.clone(),
+            })
+            .collect();
+
         // Shape every line first (the centred anchor needs the shaped
         // widths to centre the block; the TextAreas borrow the buffers
         // through prepare, so they're kept alive in `buffers`).
-        let keys: Vec<OverlayShapeKey> = spec
-            .lines
+        let keys: Vec<OverlayShapeKey> = lines
             .iter()
             .map(|line| {
                 OverlayShapeKey::new(
@@ -3801,16 +3837,6 @@ impl TerminalRenderer {
         let cache = self.overlay_shapes.borrow();
         let buffers: Vec<&glyphon::Buffer> = keys.iter().map(|k| &cache[k]).collect();
 
-        let pad_y = line_h * 0.5;
-        // Cap the rendered lines to those that fit the viewport (panel height
-        // = block_h + 2*pad_y must fit within `height - 2*pad`), so the popup
-        // is always a centred, viewport-bounded card — never an oversized
-        // panel pinned to a corner and clipped (the Ctrl-S "sized for full
-        // screen" report). Keeps the title + the selected row visible.
-        let max_lines =
-            (((height as f32 - 2.0 * pad - 2.0 * pad_y) / line_h).floor() as i64).max(1) as usize;
-        let sel_idx = spec.lines.iter().position(|l| l.role == LineRole::Selected);
-        let vis = viewport_line_window(spec.lines.len(), sel_idx, max_lines);
         let vis_max_w = || {
             vis.iter()
                 .flat_map(|&i| buffers[i].layout_runs())
@@ -3818,7 +3844,6 @@ impl TerminalRenderer {
         };
         let block_h = vis.len() as f32 * line_h;
         let edge_left = pad + pad_x;
-        let centered = matches!(spec.anchor, PickerAnchor::Center);
         let (card_w, card_h) = if centered {
             self.overlay_motion.card(vis_max_w(), block_h)
         } else {
@@ -3837,7 +3862,9 @@ impl TerminalRenderer {
         let top0 = match spec.anchor {
             PickerAnchor::Top => top0 - lift,
             PickerAnchor::Bottom | PickerAnchor::Center => top0 + lift,
-        };
+        }
+        .round();
+        let left = left.round();
         let panel =
             centered.then(|| centered_panel_geom(left, top0, card_w, card_h, pad, pad_x, pad_y));
 
@@ -3860,12 +3887,19 @@ impl TerminalRenderer {
             // popup floats with the same depth language as the window-depth
             // vignette. Config-toggleable (`effects.popup_elevation`) so the
             // card depth and the window-edge depth switch together.
-            rects.extend(card_shadow(
-                &self.effects_config.popup_elevation,
-                [px, py, pw, ph],
-                radius,
-                line_h,
-            ));
+            rects.extend(
+                card_shadow(
+                    &self.effects_config.popup_elevation,
+                    [px, py, pw, ph],
+                    radius,
+                    line_h,
+                )
+                .into_iter()
+                .map(|mut r| {
+                    r.color[3] *= progress;
+                    r
+                }),
+            );
             // Accent border: a slightly larger rounded rect peeking out
             // behind the panel as a hairline edge.
             rects.push(RectInstance::rounded(
@@ -3884,8 +3918,8 @@ impl TerminalRenderer {
             // Highlight bar behind the selected row — at its VISIBLE position
             // within the windowed line list (the selected row is always kept
             // visible by `viewport_line_window`), not its absolute index.
-            if let Some(vis_pos) = sel_idx.and_then(|s| vis.iter().position(|&i| i == s)) {
-                let bar_y = top0 + self.overlay_motion.bar_row(vis_pos as f32) * line_h;
+            if let Some(bar) = bar {
+                let bar_y = top0 + bar * line_h;
                 rects.push(RectInstance::rounded(
                     [px + pad_x * 0.5, bar_y],
                     [pw - pad_x, line_h],
@@ -3925,14 +3959,17 @@ impl TerminalRenderer {
             }
         }
 
-        let color_for = |line: &crate::picker::component::OverlayLine| {
+        let color_for = |line: &crate::picker::component::OverlayLine, lit: Option<f32>| {
             // A per-line colour override (the urgency tint) wins; otherwise the
             // role's themed colour (the calm default).
-            let c = line.color.unwrap_or(match line.role {
-                LineRole::Title => style.query,
-                LineRole::Selected => style.selected,
-                LineRole::Row => style.row,
-                LineRole::Hint => style.hint,
+            let c = line.color.unwrap_or(match (line.role, lit) {
+                (LineRole::Selected | LineRole::Row, Some(lit)) => {
+                    crate::picker::component::mix(style.row, style.selected, lit)
+                }
+                (LineRole::Title, _) => style.query,
+                (LineRole::Selected, None) => style.selected,
+                (LineRole::Row, None) => style.row,
+                (LineRole::Hint, _) => style.hint,
             });
             // Per-line alpha IS the shade-in: glyphon blends the text over the
             // already-painted panel, so a low alpha dissolves the row into the
@@ -3949,7 +3986,7 @@ impl TerminalRenderer {
                 .iter()
                 .enumerate()
                 .filter_map(|(k, &i)| {
-                    spec.lines[i].row.map(|index| {
+                    lines[i].row.map(|index| {
                         let top = top0 + k as f32 * line_h;
                         (
                             Band {
@@ -3979,14 +4016,14 @@ impl TerminalRenderer {
         // row position so the block stays flush with the centred card.
         let mut text_areas = Vec::with_capacity(vis.len());
         for (row, &i) in vis.iter().enumerate() {
-            let line = &spec.lines[i];
+            let line = &lines[i];
             text_areas.push(glyphon::TextArea {
                 buffer: buffers[i],
                 left,
                 top: top0 + (row as f32) * line_h,
                 scale: 1.0,
                 bounds,
-                default_color: color_for(line),
+                default_color: color_for(line, lit[i]),
                 custom_glyphs: &[],
             });
         }
@@ -4173,14 +4210,13 @@ impl TerminalRenderer {
                 .saturating_sub(max_rows - 1)
                 .min(results.len().saturating_sub(max_rows));
             let window = &results[start..(start + max_rows).min(results.len())];
-            let visible: std::collections::HashSet<crate::suggest::SuggestionId> = window
-                .iter()
-                .filter_map(|r| match r.kind {
+            crate::picker::motion::keep_listed(
+                &mut fade,
+                results.iter().filter_map(|r| match r.kind {
                     RowKind::Suggestion(id) => Some(id),
                     _ => None,
-                })
-                .collect();
-            fade.retain(|id, _| visible.contains(id));
+                }),
+            );
             for (i, row) in window.iter().enumerate() {
                 let abs = start + i;
                 let (marker, role) = if abs == selected {
@@ -4194,8 +4230,10 @@ impl TerminalRenderer {
                         // Seconds → ms for shade_ramp. `now >= born` always
                         // (monotonic render clock; `born` captured from the same
                         // `elapsed`), so the max(0.0) is belt-and-suspenders.
-                        let age_ms = ((now - born) * 1000.0).max(0.0) as u64;
-                        let a = crate::suggest::shade_ramp(0, age_ms, self.suggestion_shade_in_ms);
+                        let a = crate::picker::motion::shade_alpha(
+                            now - born,
+                            self.suggestion_shade_in_ms,
+                        );
                         // Urgency tint: an on-fire task glows hot; routine ones
                         // keep the calm row colour (urgency_tint → None). Read
                         // from the row itself — the bridge stamped it at list
@@ -4622,7 +4660,7 @@ impl TerminalRenderer {
     fn build_rect_instances(
         &self,
         snap: &Snapshot,
-        elapsed: f32,
+        elapsed: f64,
         origin_x: f32,
         origin_y: f32,
     ) -> Vec<RectInstance> {
@@ -5127,7 +5165,7 @@ impl TerminalRenderer {
         };
         let cursor_on = !self.focused
             || !effective_blink
-            || crate::motion::blink_on(elapsed, self.cursor_blink_rate_ms as f32 / 1000.0 * 2.0);
+            || crate::motion::blink_on_at(elapsed, self.cursor_blink_rate_ms as f32 / 1000.0 * 2.0);
 
         // Where the live cursor actually lands on screen. `scroll_offset`
         // counts rows BELOW the viewport's bottom edge (see the scrollbar
@@ -7033,15 +7071,17 @@ fn float_fingerprint(panels: &[FloatPanel]) -> u64 {
     hasher.finish()
 }
 
-fn render_time(now: Instant, q: madori::FrameQuery, at: f32) -> madori::FrameDemand {
-    crate::motion::wait_until(q.elapsed, f64::from(at)).map_or(madori::FrameDemand::Idle, |wait| {
+fn render_time(now: Instant, clock: f64, at: f64, floor: f64) -> madori::FrameDemand {
+    let wait = (at - clock).max(floor).max(1e-6);
+    std::time::Duration::try_from_secs_f64(wait).map_or(madori::FrameDemand::Idle, |wait| {
         madori::FrameDemand::At(now + wait)
     })
 }
 
-fn flip_time(now: Instant, phase: crate::motion::BlinkPhase) -> madori::FrameDemand {
+fn flip_time(now: Instant, phase: crate::motion::BlinkPhase, floor: f64) -> madori::FrameDemand {
     phase.flips_in.map_or(madori::FrameDemand::Idle, |wait| {
-        madori::FrameDemand::At(now + wait)
+        let floor = std::time::Duration::try_from_secs_f64(floor).unwrap_or_default();
+        madori::FrameDemand::At(now + wait.max(floor))
     })
 }
 
@@ -7196,7 +7236,7 @@ impl TerminalRenderer {
             if self.overlay_motion.in_flight() {
                 return FrameDemand::Continuous;
             }
-            if self.suggestion_fades_in_flight(self.motion_clock.ahead(q.dt)) {
+            if self.suggestion_fades_in_flight(self.motion_clock.read(q.elapsed, q.dt)) {
                 return FrameDemand::Continuous;
             }
             // (3) Something the overlay draws actually changed.
@@ -7211,8 +7251,9 @@ impl TerminalRenderer {
             }
             later = later.with(render_time(
                 now,
-                q,
-                self.last_overlay_paint_at + OVERLAY_HEARTBEAT_SECS,
+                f64::from(q.elapsed),
+                f64::from(self.last_overlay_paint_at + OVERLAY_HEARTBEAT_SECS),
+                crate::motion::resolution(q.elapsed),
             ));
         }
 
@@ -7230,13 +7271,15 @@ impl TerminalRenderer {
             None => self.cursor_blink,
         };
         let blink_period = self.cursor_blink_rate_ms as f32 / 1000.0 * 2.0;
-        let blink = crate::motion::blink_phase(q.elapsed, blink_period);
+        let clock = self.motion_clock.read(q.elapsed, q.dt);
+        let floor = self.motion_clock.floor(q.elapsed, q.dt);
+        let blink = crate::motion::blink_phase_at(clock, blink_period);
         let cursor_on_now = !effective_blink || blink.on;
         if effective_blink && cursor_visible {
             if cursor_on_now != self.last_cursor_on {
                 return FrameDemand::Now;
             }
-            later = later.with(flip_time(now, blink));
+            later = later.with(flip_time(now, blink, floor));
         }
 
         // ── ★ AND SGR-5 TEXT, WHICH BLINKS ON THE SAME CLOCK ─────────────
@@ -7245,13 +7288,13 @@ impl TerminalRenderer {
         // drives both. `reduce_motion` is honoured by `blink_phase_on`
         // itself (it returns always-on), so this needs no separate term —
         // the phase simply stops changing and the clause stops firing.
-        let text_blink_on_now = self.blink_phase_on(q.elapsed);
+        let text_blink_on_now = self.blink_phase_on(clock);
         if self.saw_blinking_cell {
             if text_blink_on_now != self.last_text_blink_on {
                 return FrameDemand::Now;
             }
             if !self.reduce_motion {
-                later = later.with(flip_time(now, blink));
+                later = later.with(flip_time(now, blink, floor));
             }
         }
 
@@ -7379,7 +7422,7 @@ impl RenderCallback for TerminalRenderer {
         // `tracing::debug!` macros compile to ~5 ns NOPs when the
         // level is disabled (default), so this is free in normal runs.
         let frame_start = Instant::now();
-        let motion_now = self.motion_clock.tick(ctx.dt);
+        let motion_now = self.motion_clock.tick(ctx.elapsed, ctx.dt);
 
         // Watched-config edits apply BEFORE render: both adapters
         // poll `ux::ConfigHotReload::poll_config_reload` at frame
@@ -7747,7 +7790,7 @@ impl RenderCallback for TerminalRenderer {
         let snapshot_start = Instant::now();
         let prev_seqno = self.last_seqno;
         let text_blink_flip =
-            self.saw_blinking_cell && self.blink_phase_on(ctx.elapsed) != self.last_text_blink_on;
+            self.saw_blinking_cell && self.blink_phase_on(motion_now) != self.last_text_blink_on;
         let (mut snap, seqno) = match self.painted_snapshot.take().filter(|_| held) {
             Some(mut kept) => {
                 kept.rows = std::mem::take(&mut *self.row_scratch.borrow_mut());
@@ -7763,7 +7806,7 @@ impl RenderCallback for TerminalRenderer {
         // per-cell cost is already being paid — never in `needs_frame`, which
         // runs on every tick and may not mutate this.
         self.saw_blinking_cell = snapshot_has_blinking_cell(&snap);
-        self.last_text_blink_on = self.blink_phase_on(ctx.elapsed);
+        self.last_text_blink_on = self.blink_phase_on(motion_now);
 
         // P-FIX: stage-2 gate was a "safety net" early-return when
         // the peek-vs-snapshot seqno disagreed. Same swapchain-
@@ -7840,7 +7883,7 @@ impl RenderCallback for TerminalRenderer {
         // at snapshot time — no lock held here.
         let rects_start = Instant::now();
         let mut rect_instances =
-            self.build_rect_instances(&snap, ctx.elapsed, self.padding_px(), self.grid_top_px());
+            self.build_rect_instances(&snap, motion_now, self.padding_px(), self.grid_top_px());
         let rects_us = rects_start.elapsed().as_micros() as u64;
         let rects_count = rect_instances.len();
 
@@ -7893,7 +7936,7 @@ impl RenderCallback for TerminalRenderer {
 
         // Build text buffers with per-cell colors
         let text_start = Instant::now();
-        let blink_on = self.blink_phase_on(ctx.elapsed);
+        let blink_on = self.blink_phase_on(motion_now);
         let text_buffers = self.build_text_buffers(&snap, ctx.text, blink_on);
         // snap.rows was last read by build_rect_instances + build_text_buffers
         // above; return its buffers to the reservoir now (retained capacities)
@@ -7919,11 +7962,15 @@ impl RenderCallback for TerminalRenderer {
         // clock (elapsed/dt) — at elapsed=0/dt=0 (the headless
         // ladders) every tick is the identity, keeping the route
         // byte-deterministic.
-        self.snow_state
-            .tick(ctx.elapsed, ctx.dt, &self.effects_config.snow);
+        self.snow_state.tick(
+            crate::motion::shader_time(motion_now),
+            ctx.dt,
+            &self.effects_config.snow,
+        );
         self.glow_state
             .tick(ctx.dt, self.effects_config.glow_on_bell.glow_retain);
-        self.aurora_state.tick(ctx.elapsed);
+        self.aurora_state
+            .tick(crate::motion::shader_time(motion_now));
         // Ambience perf governor (2026-06-13): classify the PREVIOUS
         // frame's measured time against the budget and advance the
         // quality FSM — BEFORE the per-frame uniforms read
@@ -8388,7 +8435,7 @@ impl RenderCallback for TerminalRenderer {
                 &mut overlay_encoder,
             );
         }
-        let pill = self.attach_pill_frame(ctx.elapsed);
+        let pill = self.attach_pill_frame(motion_now);
         if let Some(pill) = &pill {
             self.draw_attach_pill(
                 pill,
@@ -11043,16 +11090,45 @@ mod render_invariants {
     fn the_overlay_reveal_runs_on_frame_time_not_the_f32_uptime() {
         let (mut r, _t) = harness(20, 5);
         r.motion_picker_animate = true;
-        let uptime = r.motion_clock.tick(14.0 * 86_400.0);
+        let start = 14.0 * 86_400.0_f64;
+        let uptime = r.motion_clock.tick(start as f32, 0.0);
         r.begin_overlay_motion(uptime, true);
         let mut prev = r.overlay_progress.get();
-        for _ in 0..6 {
-            let now = r.motion_clock.tick(1.0 / 60.0);
+        for k in 1..=6 {
+            let real = start + f64::from(k) / 60.0;
+            let now = r.motion_clock.tick(real as f32, 1.0 / 60.0);
             r.begin_overlay_motion(now, true);
             let p = r.overlay_progress.get();
             assert!(p > prev, "every frame reveals a little more: {prev} -> {p}");
             prev = p;
         }
+    }
+
+    #[test]
+    fn the_cursor_blinks_in_even_halves_after_two_weeks_of_uptime() {
+        let (mut r, _t) = harness(20, 5);
+        assert_eq!(r.cursor_blink_rate_ms, 500);
+        let start = 14.0 * 86_400.0_f64;
+        r.motion_clock.tick(start as f32, 0.0);
+        let mut runs = Vec::new();
+        let mut run = 0;
+        let mut last = None;
+        for k in 1..=300 {
+            let real = start + f64::from(k) / 60.0;
+            let on = r.blink_phase_on(r.motion_clock.tick(real as f32, 1.0 / 60.0));
+            if last.is_some_and(|l| l != on) {
+                runs.push(run);
+                run = 0;
+            }
+            run += 1;
+            last = Some(on);
+        }
+        let whole = &runs[1..];
+        assert!(whole.len() >= 4, "{runs:?}");
+        assert!(
+            whole.iter().all(|n| (29..=31).contains(n)),
+            "each half of a 1 s blink is 30 frames, not a 125 ms clock step: {runs:?}"
+        );
     }
 
     /// DETERMINISM — the suggestion shade-in fade is a pure function of the

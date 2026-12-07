@@ -93,14 +93,14 @@ pub struct PillFrame {
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Stamp {
     Pending,
-    At(f32),
+    At(f64),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum PillDemand {
     Idle,
     Now,
-    At(f32),
+    At(f64),
     Continuous,
 }
 
@@ -116,12 +116,12 @@ impl Default for AttachPill {
     }
 }
 
-fn hold_of(what: &Attached) -> f32 {
+fn hold_of(what: &Attached) -> f64 {
     match what {
         Attached::Notice(_) => NOTICE_HOLD,
         Attached::File { .. } | Attached::Files(_) | Attached::Refused => HOLD,
     }
-    .as_secs_f32()
+    .as_secs_f64()
 }
 
 impl AttachPill {
@@ -143,14 +143,14 @@ impl AttachPill {
         self.shown = Some((Attached::Notice(text), Stamp::Pending));
     }
 
-    fn adopt(&mut self, elapsed: f32) {
+    fn adopt(&mut self, elapsed: f64) {
         if let Some((_, stamp @ Stamp::Pending)) = self.shown.as_mut() {
             *stamp = Stamp::At(elapsed);
         }
     }
 
     #[must_use]
-    pub fn alpha_at(&self, elapsed: f32) -> Option<f32> {
+    pub fn alpha_at(&self, elapsed: f64) -> Option<f32> {
         let (what, stamp) = self.shown.as_ref()?;
         let Stamp::At(at) = *stamp else {
             return Some(1.0);
@@ -160,12 +160,12 @@ impl AttachPill {
         if age < hold {
             return Some(1.0);
         }
-        let fade = FADE.as_secs_f32();
+        let fade = FADE.as_secs_f64();
         let fading = age - hold;
-        (fading < fade).then(|| 1.0 - fading / fade)
+        (fade - fading > 1e-9).then(|| (1.0 - fading / fade) as f32)
     }
 
-    pub fn frame(&mut self, elapsed: f32) -> Option<PillFrame> {
+    pub fn frame(&mut self, elapsed: f64) -> Option<PillFrame> {
         self.adopt(elapsed);
         let alpha = self.alpha_at(elapsed)?;
         let (what, _) = self.shown.as_ref()?;
@@ -177,7 +177,7 @@ impl AttachPill {
     }
 
     #[must_use]
-    pub fn demand(&self, elapsed: f32) -> PillDemand {
+    pub fn demand(&self, elapsed: f64) -> PillDemand {
         let Some((what, stamp)) = self.shown.as_ref() else {
             return PillDemand::Idle;
         };
@@ -188,7 +188,7 @@ impl AttachPill {
         let hold = hold_of(what);
         if age < hold {
             PillDemand::At(at + hold)
-        } else if age - hold < FADE.as_secs_f32() {
+        } else if FADE.as_secs_f64() - (age - hold) > 1e-9 {
             PillDemand::Continuous
         } else {
             PillDemand::Idle
@@ -209,9 +209,9 @@ mod tests {
         let frame = pill.frame(0.0).expect("the notice shows");
         assert!(frame.text.contains("history rows"));
         assert!(!frame.refused);
-        let settle = (HOLD + FADE).as_secs_f32();
+        let settle = (HOLD + FADE).as_secs_f64();
         assert_eq!(pill.alpha_at(settle), Some(1.0));
-        assert_eq!(pill.alpha_at((NOTICE_HOLD + FADE).as_secs_f32()), None);
+        assert_eq!(pill.alpha_at((NOTICE_HOLD + FADE).as_secs_f64()), None);
     }
 
     #[test]
@@ -273,8 +273,8 @@ mod tests {
         pill.show(Attached::Files(2));
         let first = pill.frame(10.0).unwrap();
         assert_eq!(first.text, "attached 2 files");
-        let hold = HOLD.as_secs_f32();
-        let fade = FADE.as_secs_f32();
+        let hold = HOLD.as_secs_f64();
+        let fade = FADE.as_secs_f64();
         let held = pill.frame(10.0 + hold - 0.001).unwrap();
         assert!((held.alpha - 1.0).abs() < f32::EPSILON);
         assert!(!held.refused);
@@ -287,8 +287,8 @@ mod tests {
     #[test]
     fn the_pill_asks_for_frames_only_while_it_animates() {
         let mut pill = AttachPill::new(true);
-        let hold = HOLD.as_secs_f32();
-        let fade = FADE.as_secs_f32();
+        let hold = HOLD.as_secs_f64();
+        let fade = FADE.as_secs_f64();
         assert_eq!(pill.demand(0.0), PillDemand::Idle);
         pill.show(Attached::Files(2));
         assert_eq!(pill.demand(5.0), PillDemand::Now);
@@ -303,7 +303,7 @@ mod tests {
         let mut pill = AttachPill::new(true);
         pill.show(Attached::Files(2));
         pill.frame(0.0);
-        let later = HOLD.as_secs_f32() + FADE.as_secs_f32() / 2.0;
+        let later = HOLD.as_secs_f64() + FADE.as_secs_f64() / 2.0;
         pill.show(Attached::Refused);
         let frame = pill.frame(later).unwrap();
         assert!(frame.refused);
