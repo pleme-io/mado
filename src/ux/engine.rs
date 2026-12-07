@@ -249,6 +249,10 @@ pub struct InputEngine {
     picker_mode: Arc<Mutex<Option<crate::picker::keys::Mode>>>,
     vim: crate::picker::keys::VimState,
     picker_search: Arc<Mutex<crate::picker::search::View>>,
+    picker_carets: Arc<Mutex<crate::picker::line::Carets>>,
+    filter_cursor: usize,
+    rename_cursor: usize,
+    line_history: crate::picker::line::History,
     search_origin: usize,
     search_wrapped: bool,
     marks: std::collections::HashMap<char, PickerMark>,
@@ -349,6 +353,8 @@ impl InputEngine {
         renderer.set_picker_mode(Arc::clone(&picker_mode));
         let picker_search = Arc::new(Mutex::new(crate::picker::search::View::default()));
         renderer.set_picker_search(Arc::clone(&picker_search));
+        let picker_carets = Arc::new(Mutex::new(crate::picker::line::Carets::default()));
+        renderer.set_picker_carets(Arc::clone(&picker_carets));
         let overlay_hits = Arc::new(Mutex::new(crate::picker::pointer::OverlayHits::default()));
         renderer.set_overlay_hits(Arc::clone(&overlay_hits));
         let recovery = Arc::new(Mutex::new(crate::recovery::RecoveryMenuState::new()));
@@ -424,6 +430,10 @@ impl InputEngine {
             picker_mode,
             vim: crate::picker::keys::VimState::opened(),
             picker_search,
+            picker_carets,
+            filter_cursor: 0,
+            rename_cursor: 0,
+            line_history: crate::picker::line::History::default(),
             search_origin: 0,
             search_wrapped: false,
             marks: std::collections::HashMap::new(),
@@ -1033,10 +1043,14 @@ impl InputEngine {
         let step = self.overlay.on_event(event);
         let routing = step.routing;
         self.apply_overlay_step(step);
-        if self.overlay != before && !matches!(self.overlay, Overlay::SessionRename) {
-            if !matches!(before, Overlay::SessionRename) {
+        if self.overlay != before {
+            let renaming = |o: Overlay| matches!(o, Overlay::SessionRename);
+            if !renaming(self.overlay) && !renaming(before) {
                 self.vim = self.vim.reopened();
+                self.vim.keymap = self.behavior.picker_keymap;
                 self.search_wrapped = false;
+                self.filter_cursor = 0;
+                self.line_history = crate::picker::line::History::default();
             }
             self.publish_picker_mode();
         }
@@ -1055,18 +1069,26 @@ impl InputEngine {
 
     fn publish_picker_mode(&self) {
         use crate::picker::keys::{Mode, Surface};
-        let mode = (self.behavior.picker_keys == crate::config::PickerKeys::Vim)
-            .then(|| self.picker_surface())
-            .flatten()
-            .map(|surface| match (surface, self.vim.mode) {
-                (Surface::Recovery, Mode::Insert) => Mode::Normal,
-                (_, mode) => mode,
-            });
+        let vim = self.behavior.picker_keys == crate::config::PickerKeys::Vim;
+        let mode = if vim && self.overlay == Overlay::SessionRename {
+            Some(Mode::Rename)
+        } else {
+            vim.then(|| self.picker_surface()).flatten().map(|surface| {
+                match (surface, self.vim.mode) {
+                    (Surface::Recovery, Mode::Insert) => Mode::Normal,
+                    (_, mode) => mode,
+                }
+            })
+        };
         let view = mode
             .map(|_| self.vim.search.view(self.search_wrapped))
             .unwrap_or_default();
         *self.picker_mode.lock().unwrap() = mode;
         *self.picker_search.lock().unwrap() = view;
+        *self.picker_carets.lock().unwrap() = crate::picker::line::Carets {
+            filter: vim.then_some(self.filter_cursor),
+            rename: vim.then_some(self.rename_cursor),
+        };
     }
 
     fn picker_haystacks(&self) -> Vec<String> {
@@ -1178,21 +1200,10 @@ impl InputEngine {
         }
         let token = keys::token(event.key, event.text.as_deref(), event.modifiers)?;
         if self.overlay == Overlay::SessionRename {
-            let verb = keys::rename_verb(&token)?;
-            let buffer = self
-                .session_picker
-                .lock()
-                .unwrap()
-                .rename_buffer
-                .clone()
-                .unwrap_or_default();
-            let cut = match verb {
-                keys::Verb::DeleteWord => keys::word_cut(&buffer),
-                _ => buffer.chars().count(),
+            let keys::Verb::Edit(edit) = keys::rename_verb(&token, self.vim.keymap)? else {
+                return None;
             };
-            for _ in 0..cut {
-                self.session_picker_rename_backspace();
-            }
+            self.rename_edit(|line, register| line.apply(edit, 1, false, register));
             return Some(EventOutcome::consumed());
         }
         let surface = self.picker_surface()?;
@@ -1215,8 +1226,127 @@ impl InputEngine {
         }
     }
 
+    fn filter_line(&self) -> crate::picker::line::Line {
+        let query = self.picker_query();
+        if self.behavior.picker_keys == crate::config::PickerKeys::Vim {
+            crate::picker::line::Line::new(&query, self.filter_cursor)
+        } else {
+            crate::picker::line::Line::at_end(&query)
+        }
+    }
+
+    fn set_filter(&mut self, line: crate::picker::line::Line) {
+        self.filter_cursor = line.cursor;
+        if line.text == self.picker_query() {
+            return;
+        }
+        match self.overlay {
+            Overlay::SessionPicker => {
+                {
+                    let mut sp = self.session_picker.lock().unwrap();
+                    sp.query = line.text;
+                    sp.notice = None;
+                }
+                crate::suggest::request_board_refresh();
+                self.session_picker_recompute();
+            }
+            Overlay::DirPicker => {
+                self.dir_picker.lock().unwrap().query = line.text;
+                self.dir_picker_recompute();
+            }
+            _ => {}
+        }
+    }
+
+    fn filter_type(&mut self, text: &str) {
+        let before = self.filter_line();
+        self.line_history.begin_insert(&before);
+        let mut line = before;
+        line.type_text(text);
+        self.set_filter(line);
+    }
+
+    fn filter_edit(&mut self, edit: crate::picker::line::Edit, n: usize) {
+        use crate::picker::keys::{Mode, Surface};
+        use crate::picker::line::{Edit, Motion};
+        if !matches!(self.overlay, Overlay::SessionPicker | Overlay::DirPicker) {
+            return;
+        }
+        let in_insert = self.line_history.is_open() || self.vim.mode == Mode::Insert;
+        let before = self.filter_line();
+        let restored = match edit {
+            Edit::Undo => Some(self.line_history.undo(&before)),
+            Edit::Redo => Some(self.line_history.redo(&before)),
+            _ => None,
+        };
+        if let Some(found) = restored {
+            if let Some(mut line) = found {
+                line.normalize();
+                self.set_filter(line);
+            }
+            return;
+        }
+        match edit {
+            Edit::Kill(Motion::End) if in_insert && before.cursor >= before.len() => {
+                for _ in 0..n {
+                    self.picker_key(modes::OverlayKeyClass::Up, None);
+                }
+                return;
+            }
+            Edit::Forward
+                if in_insert
+                    && before.is_empty()
+                    && self.picker_surface() == Some(Surface::Session) =>
+            {
+                self.picker_key(modes::OverlayKeyClass::CtrlD, None);
+                return;
+            }
+            _ => {}
+        }
+        let mut register = std::mem::take(&mut self.vim.register);
+        let mut line = before.clone();
+        let normal = !in_insert && !edit.enters_insert();
+        line.apply(edit, n, normal, &mut register);
+        self.vim.register = register;
+        if edit.enters_insert() || (in_insert && line.text != before.text) {
+            self.line_history.begin_insert(&before);
+        } else if edit.is_change() && line.text != before.text {
+            self.line_history.record(&before);
+        }
+        self.set_filter(line);
+    }
+
+    fn filter_leave_insert(&mut self) {
+        let mut line = self.filter_line();
+        self.line_history.end_insert(&line);
+        line.cursor = line.cursor.saturating_sub(1);
+        line.normalize();
+        self.filter_cursor = line.cursor;
+    }
+
+    fn rename_edit(&mut self, f: impl FnOnce(&mut crate::picker::line::Line, &mut String)) {
+        let vim = self.behavior.picker_keys == crate::config::PickerKeys::Vim;
+        let mut register = std::mem::take(&mut self.vim.register);
+        {
+            let mut sp = self.session_picker.lock().unwrap();
+            if let Some(buf) = sp.rename_buffer.as_mut() {
+                let mut line = if vim {
+                    crate::picker::line::Line::new(buf, self.rename_cursor)
+                } else {
+                    crate::picker::line::Line::at_end(buf)
+                };
+                f(&mut line, &mut register);
+                self.rename_cursor = line.cursor;
+                *buf = line.text;
+            }
+            sp.notice = sp.rename_buffer.as_deref().map(Self::rename_echo);
+        }
+        self.vim.register = register;
+        self.publish_picker_mode();
+    }
+
     fn run_verb(&mut self, verb: crate::picker::keys::Verb, n: usize) {
-        use crate::picker::keys::{Verb, word_cut};
+        use crate::picker::keys::Verb;
         use modes::OverlayKeyClass as C;
         let repeat = |engine: &mut Self, class: C, times: usize| {
             for _ in 0..times {
@@ -1259,15 +1389,7 @@ impl InputEngine {
             Verb::Delete => repeat(self, C::CtrlD, n),
             Verb::Rename => self.picker_key(C::CtrlE, None),
             Verb::Reattach => self.picker_key(C::CtrlR, None),
-            Verb::Backspace => repeat(self, C::Backspace, n),
-            Verb::DeleteWord => {
-                let cut = word_cut(&self.picker_query());
-                repeat(self, C::Backspace, cut);
-            }
-            Verb::ClearQuery => {
-                let cut = self.picker_query().chars().count();
-                repeat(self, C::Backspace, cut);
-            }
+            Verb::Edit(edit) => self.filter_edit(edit, n),
             Verb::Push(text) => self.picker_key(C::Other, Some(text)),
             Verb::Yank => {
                 let label = self
@@ -1290,7 +1412,7 @@ impl InputEngine {
                     self.picker_select(index);
                 }
             }
-            Verb::Insert | Verb::Normal | Verb::Repeat => {}
+            Verb::Normal => self.filter_leave_insert(),
         }
     }
 
@@ -1709,16 +1831,12 @@ impl InputEngine {
         self.dir_picker.lock().unwrap().set_results(rows);
     }
 
-    /// Append typed text to the dir-picker needle + re-rank.
     fn dir_picker_push(&mut self, text: &str) {
-        self.dir_picker.lock().unwrap().query.push_str(text);
-        self.dir_picker_recompute();
+        self.filter_type(text);
     }
 
-    /// Delete the last needle char + re-rank.
     fn dir_picker_backspace(&mut self) {
-        self.dir_picker.lock().unwrap().query.pop();
-        self.dir_picker_recompute();
+        self.filter_edit(crate::picker::line::Edit::Rub, 1);
     }
 
     /// Open the Ctrl-S session picker: seed the list from the praça
@@ -1909,36 +2027,18 @@ impl InputEngine {
 
     /// Append typed text to the session-picker needle + re-rank.
     fn session_picker_push(&mut self, text: &str) {
-        {
-            let mut sp = self.session_picker.lock().unwrap();
-            sp.query.push_str(text);
-            sp.notice = None;
-        }
-        // Refining is a freshness signal: nudge every watcher whose data is
-        // past its pacing gap to re-poll now, so the set the operator is
-        // driving across stays live as they type — not a stale pool filtered
-        // in place. Paced per-watcher, so per-keystroke calls can't hammer.
-        crate::suggest::request_board_refresh();
-        self.session_picker_recompute();
+        self.filter_type(text);
     }
 
-    /// Delete the last needle char + re-rank.
     fn session_picker_backspace(&mut self) {
-        {
-            let mut sp = self.session_picker.lock().unwrap();
-            sp.query.pop();
-            sp.notice = None;
-        }
-        crate::suggest::request_board_refresh();
-        self.session_picker_recompute();
+        self.filter_edit(crate::picker::line::Edit::Rub, 1);
     }
 
     /// The one-line rename echo shown on the picker notice line. Built by
     /// plain String composition (typed-emission house rule: no `format!()`).
     fn rename_echo(buf: &str) -> String {
-        let mut s = String::from("✎ rename → ");
+        let mut s = String::from(crate::picker::card::RENAME_ECHO);
         s.push_str(buf);
-        s.push('▏'); // inline cursor bar
         s
     }
 
@@ -1949,27 +2049,30 @@ impl InputEngine {
     /// inert in `Overlay::SessionRename`, so it stays put), keeping the
     /// generic `FuzzyPicker` free of any session id.
     fn session_picker_rename_begin(&mut self) {
-        let mut sp = self.session_picker.lock().unwrap();
-        sp.rename_buffer = Some(String::new());
-        sp.notice = Some(Self::rename_echo(""));
+        let seed = {
+            let mut sp = self.session_picker.lock().unwrap();
+            let seed = sp
+                .selected_row()
+                .filter(|_| self.behavior.picker_rename_prefill)
+                .filter(|r| matches!(r.kind, crate::session_picker::RowKind::Switch(_)))
+                .map(|r| crate::picker::card::session_name(&r.label))
+                .unwrap_or_default();
+            sp.notice = Some(Self::rename_echo(&seed));
+            sp.rename_buffer = Some(seed.clone());
+            seed
+        };
+        self.rename_cursor = seed.chars().count();
+        self.publish_picker_mode();
     }
 
-    /// Append typed text to the live rename buffer + refresh the echo.
     fn session_picker_rename_push(&mut self, text: &str) {
-        let mut sp = self.session_picker.lock().unwrap();
-        if let Some(buf) = sp.rename_buffer.as_mut() {
-            buf.push_str(text);
-        }
-        sp.notice = sp.rename_buffer.as_deref().map(Self::rename_echo);
+        self.rename_edit(|line, _| line.type_text(text));
     }
 
-    /// Delete the last char of the rename buffer + refresh the echo.
     fn session_picker_rename_backspace(&mut self) {
-        let mut sp = self.session_picker.lock().unwrap();
-        if let Some(buf) = sp.rename_buffer.as_mut() {
-            buf.pop();
-        }
-        sp.notice = sp.rename_buffer.as_deref().map(Self::rename_echo);
+        self.rename_edit(|line, register| {
+            line.apply(crate::picker::line::Edit::Rub, 1, false, register);
+        });
     }
 
     /// Enter: commit the rename buffer to the highlighted live session. The
@@ -4147,6 +4250,8 @@ mod tests {
                         session_picker_jump_keys: true,
                         picker_keys: crate::config::PickerKeys::Plain,
                         picker_labels: crate::config::PickerLabels::Words,
+                        picker_keymap: crate::picker::keys::Keymap::default(),
+                        picker_rename_prefill: false,
                     },
                     // Links on in the harness so the click/hover paths are exercised.
                     links: crate::config::MadoLinksConfig::prescribed(),
@@ -6398,16 +6503,283 @@ mod tests {
     }
 
     #[test]
-    fn vim_l_opens_the_selected_session() {
-        let (bridge, switched) = RecordingBridge::new(vec![(sid("a"), "a"), (sid("b"), "b")]);
+    fn vim_enter_opens_and_l_moves_the_cursor_unless_the_list_keymap_is_chosen() {
+        for (keymap, opens_on_l) in [
+            (crate::picker::keys::Keymap::default(), false),
+            (
+                crate::picker::keys::Keymap {
+                    insert: crate::config::PickerInsertKeys::Motion,
+                    normal: crate::config::PickerNormalKeys::List,
+                },
+                true,
+            ),
+        ] {
+            let (bridge, switched) = RecordingBridge::new(vec![(sid("a"), "a"), (sid("b"), "b")]);
+            let mut h = Harness::new_with_bridge(SinkKind::Closure, Some(Box::new(bridge)));
+            h.engine.behavior.picker_keys = crate::config::PickerKeys::Vim;
+            h.engine.behavior.picker_keymap = keymap;
+            h.engine
+                .apply_action(Action::SessionPickerOpen, &mut h.renderer);
+            h.key(KeyCode::Escape, None, no_mods());
+            press(&mut h, "jl");
+            assert_eq!(
+                !switched.lock().unwrap().is_empty(),
+                opens_on_l,
+                "{keymap:?}"
+            );
+            if !opens_on_l {
+                enter(&mut h);
+                assert_eq!(switched.lock().unwrap().as_slice(), &[sid("b")]);
+            }
+            assert_eq!(h.engine.overlay, Overlay::None, "{keymap:?}");
+        }
+    }
+
+    fn query(h: &Harness) -> String {
+        h.engine.session_picker.lock().unwrap().query.clone()
+    }
+
+    fn carets(h: &Harness) -> crate::picker::line::Carets {
+        *h.engine.picker_carets.lock().unwrap()
+    }
+
+    fn rows(h: &Harness) -> usize {
+        h.engine.session_picker.lock().unwrap().results.len()
+    }
+
+    fn chord(h: &mut Harness, c: char) {
+        let byte = ((c as u8) & 0x1f) as char;
+        h.key(KeyCode::Char(c), Some(&byte.to_string()), ctrl());
+    }
+
+    fn esc(h: &mut Harness) {
+        h.key(KeyCode::Escape, None, no_mods());
+    }
+
+    #[test]
+    fn vim_normal_mode_shows_the_cursor_and_its_operators_edit_and_refilter_the_line() {
+        use crate::picker::keys::Mode;
+        let mut h = vim_board(12);
+        press(&mut h, "session 1x");
+        assert_eq!(
+            carets(&h).filter,
+            Some(10),
+            "insert: the bar after the text"
+        );
+        assert_eq!(rows(&h), 0);
+        esc(&mut h);
+        assert_eq!(mode(&h), Some(Mode::Normal));
+        assert_eq!(
+            carets(&h).filter,
+            Some(9),
+            "Esc steps back onto the last char"
+        );
+        press(&mut h, "x");
+        assert_eq!(query(&h), "session 1");
+        assert_eq!(carets(&h).filter, Some(8));
+        assert_eq!(rows(&h), 3, "the edit re-filters: session 1, 10, 11");
+        press(&mut h, "b");
+        assert_eq!(carets(&h).filter, Some(0));
+        press(&mut h, "cwsess");
+        assert_eq!(mode(&h), Some(Mode::Insert));
+        esc(&mut h);
+        assert_eq!(query(&h), "sess 1");
+        assert_eq!(carets(&h).filter, Some(3));
+        assert_eq!(rows(&h), 0);
+        press(&mut h, "u");
+        assert_eq!(query(&h), "session 1", "u undoes the whole change");
+        assert_eq!(rows(&h), 3);
+        chord(&mut h, 'r');
+        assert_eq!(query(&h), "sess 1", "Ctrl-r redoes it");
+        assert_eq!(
+            h.engine.overlay,
+            Overlay::SessionPicker,
+            "Ctrl-r is not reattach here"
+        );
+        press(&mut h, "dd");
+        assert_eq!(query(&h), "");
+        assert_eq!(rows(&h), 12, "dd clears the line, not a session");
+        press(&mut h, "P");
+        assert_eq!(query(&h), "sess 1", "P puts the deleted text back");
+        press(&mut h, "0ciwa");
+        esc(&mut h);
+        assert_eq!(query(&h), "a 1");
+        press(&mut h, "$.");
+        assert_eq!(query(&h), "a a", ". repeats the change with its text");
+        press(&mut h, "0rz");
+        assert_eq!(query(&h), "z a");
+        press(&mut h, "A9");
+        esc(&mut h);
+        assert_eq!(query(&h), "z a9");
+        press(&mut h, "0D");
+        assert_eq!(query(&h), "");
+        assert!(h.sent_bytes().is_empty());
+    }
+
+    #[test]
+    fn vim_counts_apply_to_line_operators_and_dot() {
+        let mut h = vim_board(3);
+        press(&mut h, "a b c d e f");
+        esc(&mut h);
+        press(&mut h, "02dw");
+        assert_eq!(query(&h), "c d e f");
+        press(&mut h, ".");
+        assert_eq!(query(&h), "e f");
+        press(&mut h, "3x");
+        assert_eq!(query(&h), "");
+        press(&mut h, "u");
+        assert_eq!(query(&h), "e f");
+        press(&mut h, "$2X");
+        assert_eq!(query(&h), "f", "2X takes the two before the cursor");
+    }
+
+    #[test]
+    fn vim_session_actions_live_on_keys_that_do_not_collide_with_the_line() {
+        use crate::picker::keys::Mode;
+        let row = |label: &str, id: &str| SessionPickerRow {
+            label: label.to_owned(),
+            kind: RowKind::Switch(sid(id)),
+            urgency: None,
+        };
+        let roster = Arc::new(StdMutex::new(vec![
+            row("alpha", "a"),
+            row("bravo", "b"),
+            row("charlie", "c"),
+        ]));
+        let deleted = Arc::new(StdMutex::new(Vec::new()));
+        let bridge = DeletingBridge {
+            roster: Arc::clone(&roster),
+            deleted: Arc::clone(&deleted),
+        };
+        let mut h = Harness::new_with_bridge(SinkKind::Closure, Some(Box::new(bridge)));
+        h.engine.behavior.picker_keys = crate::config::PickerKeys::Vim;
+        h.engine.behavior.picker_rename_prefill = true;
+        h.engine
+            .apply_action(Action::SessionPickerOpen, &mut h.renderer);
+        esc(&mut h);
+        press(&mut h, "jdd");
+        assert!(deleted.lock().unwrap().is_empty(), "dd edits the line");
+        press(&mut h, "cwx");
+        esc(&mut h);
+        assert_eq!(
+            h.engine.overlay,
+            Overlay::SessionPicker,
+            "cw changes a word"
+        );
+        press(&mut h, "ddjgd");
+        assert_eq!(
+            deleted.lock().unwrap().as_slice(),
+            &[RowKind::Switch(sid("b"))],
+            "gd deletes the selected session"
+        );
+        press(&mut h, "R");
+        assert_eq!(h.engine.overlay, Overlay::SessionRename);
+        assert_eq!(mode(&h), Some(Mode::Rename));
+        assert_eq!(
+            h.engine
+                .session_picker
+                .lock()
+                .unwrap()
+                .rename_buffer
+                .as_deref(),
+            Some("charlie"),
+            "the prompt starts from the current name"
+        );
+        assert_eq!(carets(&h).rename, Some(7));
+        chord(&mut h, 'a');
+        press(&mut h, "x");
+        assert_eq!(
+            h.engine
+                .session_picker
+                .lock()
+                .unwrap()
+                .rename_buffer
+                .as_deref(),
+            Some("xcharlie"),
+            "typing lands at the rename cursor"
+        );
+        chord(&mut h, 'e');
+        chord(&mut h, 'w');
+        assert_eq!(
+            h.engine
+                .session_picker
+                .lock()
+                .unwrap()
+                .rename_buffer
+                .as_deref(),
+            Some("")
+        );
+        esc(&mut h);
+        assert_eq!(h.engine.overlay, Overlay::SessionPicker);
+        assert_eq!(mode(&h), Some(Mode::Normal));
+        assert!(h.drain_sent().is_empty());
+    }
+
+    #[test]
+    fn vim_insert_mode_takes_the_readline_keys_on_the_same_cursor() {
+        let row = |label: &str, id: &str| SessionPickerRow {
+            label: label.to_owned(),
+            kind: RowKind::Switch(sid(id)),
+            urgency: None,
+        };
+        let roster = Arc::new(StdMutex::new(vec![
+            row("alpha", "a"),
+            row("bravo", "b"),
+            row("charlie", "c"),
+        ]));
+        let deleted = Arc::new(StdMutex::new(Vec::new()));
+        let bridge = DeletingBridge {
+            roster: Arc::clone(&roster),
+            deleted: Arc::clone(&deleted),
+        };
         let mut h = Harness::new_with_bridge(SinkKind::Closure, Some(Box::new(bridge)));
         h.engine.behavior.picker_keys = crate::config::PickerKeys::Vim;
         h.engine
             .apply_action(Action::SessionPickerOpen, &mut h.renderer);
-        h.key(KeyCode::Escape, None, no_mods());
-        press(&mut h, "jl");
-        assert_eq!(switched.lock().unwrap().as_slice(), &[sid("b")]);
-        assert_eq!(h.engine.overlay, Overlay::None);
+        press(&mut h, "alpha beta");
+        chord(&mut h, 'a');
+        assert_eq!(carets(&h).filter, Some(0));
+        press(&mut h, "x");
+        assert_eq!(query(&h), "xalpha beta");
+        chord(&mut h, 'e');
+        chord(&mut h, 'w');
+        assert_eq!(query(&h), "xalpha ");
+        chord(&mut h, 'y');
+        assert_eq!(query(&h), "xalpha beta");
+        chord(&mut h, 'b');
+        chord(&mut h, 'b');
+        chord(&mut h, 't');
+        assert_eq!(query(&h), "xalpha btea");
+        chord(&mut h, 'k');
+        assert_eq!(query(&h), "xalpha bte");
+        let at = selected(&h);
+        chord(&mut h, 'k');
+        assert_ne!(selected(&h), at, "Ctrl-k at the end of the line moves up");
+        chord(&mut h, 'j');
+        assert_eq!(selected(&h), at, "Ctrl-j moves down");
+        chord(&mut h, 'h');
+        assert_eq!(query(&h), "xalpha bt");
+        chord(&mut h, 'u');
+        assert_eq!(query(&h), "");
+        assert!(deleted.lock().unwrap().is_empty());
+        chord(&mut h, 'd');
+        assert_eq!(
+            deleted.lock().unwrap().len(),
+            1,
+            "Ctrl-d on an empty line keeps deleting the session"
+        );
+        assert!(h.drain_sent().is_empty());
+    }
+
+    #[test]
+    fn plain_keys_keep_the_cursor_at_the_end_and_publish_no_column() {
+        let mut h = board(3);
+        h.engine
+            .apply_action(Action::SessionPickerOpen, &mut h.renderer);
+        press(&mut h, "ses");
+        h.key(KeyCode::Backspace, None, no_mods());
+        assert_eq!(query(&h), "se");
+        assert_eq!(carets(&h), crate::picker::line::Carets::default());
     }
 
     const SEARCH_BOARD: [&str; 6] = [

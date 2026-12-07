@@ -2446,19 +2446,129 @@ impl MotionConfig {
     }
 }
 
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, schemars::JsonSchema,
-)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default, deny_unknown_fields)]
 pub struct PickerConfig {
     #[schemars(
-        description = "vim: the picker opens in insert mode (typing filters), Esc goes to normal mode (j/k, gg/G, counts, dd, cw, yy, marks), i or a filters again, / and ? search without filtering (incremental, smartcase, n/N, * and #), Esc or q in normal mode closes. plain: the previous keys, one Esc closes."
+        description = "vim: the picker opens in insert mode (typing filters), Esc goes to normal mode (j/k, gg/G, counts, the line operators, yy, marks), / and ? search without filtering (incremental, smartcase, n/N, * and #), Esc or q in normal mode closes. plain: the previous keys, one Esc closes."
     )]
     pub keys: PickerKeys,
     #[schemars(
         description = "symbols: the card speaks in glyphs (state, mode badge, key-and-glyph help, right-aligned counts). words: the card's words (INSERT, NORMAL, <Esc> normal, + create, (type a name to create a session))."
     )]
     pub labels: PickerLabels,
+    #[schemars(
+        description = "Insert-mode keys in picker.keys = vim. readline: Ctrl-a/e/b/f, Alt-b/f, Ctrl-h/d/k/u/w/y/t edit the line at the cursor (Ctrl-k at the end of the line and Ctrl-j move the selection, Ctrl-d on an empty line deletes the session). motion: the previous keys (Ctrl-j/k move, Ctrl-e renames, Ctrl-d deletes)."
+    )]
+    pub insert_keys: PickerInsertKeys,
+    #[schemars(
+        description = "Normal-mode keys in picker.keys = vim. line: the query line is edited with vim operators (h/l, w/b/e, 0/^/$, x, r, s, c{motion}, d{motion}, ciw, cc, C, D, u, Ctrl-r, p, .); the session actions are R rename, gd delete, gr reattach. list: the previous keys (l opens, dd deletes, cw and r rename, Ctrl-r reattaches)."
+    )]
+    pub normal_keys: PickerNormalKeys,
+    #[schemars(
+        description = "The query-line cursor. vim: a bar in insert mode and the prompts, a block on the character in normal mode. bar or block: one shape in every mode. glyph: the previous text cursor at the end of the line, hidden in normal mode."
+    )]
+    pub cursor: PickerCursor,
+    #[schemars(description = "Blink the query-line cursor on the frame clock.")]
+    pub cursor_blink: bool,
+    #[schemars(description = "Half period of the query-line cursor blink, in milliseconds.")]
+    pub cursor_blink_ms: u32,
+    #[schemars(
+        description = "Seed the rename prompt with the session's current name (cursor at the end). false: the prompt starts empty."
+    )]
+    pub rename_prefill: bool,
+}
+
+impl PickerConfig {
+    pub const BLINK_MS: u32 = 530;
+
+    #[must_use]
+    pub fn bare() -> Self {
+        Self {
+            keys: PickerKeys::Plain,
+            labels: PickerLabels::Words,
+            insert_keys: PickerInsertKeys::Motion,
+            normal_keys: PickerNormalKeys::List,
+            cursor: PickerCursor::Glyph,
+            cursor_blink: false,
+            cursor_blink_ms: Self::BLINK_MS,
+            rename_prefill: false,
+        }
+    }
+}
+
+impl Default for PickerConfig {
+    fn default() -> Self {
+        Self {
+            keys: PickerKeys::default(),
+            labels: PickerLabels::default(),
+            insert_keys: PickerInsertKeys::default(),
+            normal_keys: PickerNormalKeys::default(),
+            cursor: PickerCursor::default(),
+            cursor_blink: false,
+            cursor_blink_ms: Self::BLINK_MS,
+            rename_prefill: true,
+        }
+    }
+}
+
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    Default,
+    Serialize,
+    Deserialize,
+    schemars::JsonSchema,
+    pleme_allvariants_derive::AllVariants,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum PickerInsertKeys {
+    #[default]
+    Readline,
+    Motion,
+}
+
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    Default,
+    Serialize,
+    Deserialize,
+    schemars::JsonSchema,
+    pleme_allvariants_derive::AllVariants,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum PickerNormalKeys {
+    #[default]
+    Line,
+    List,
+}
+
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    Default,
+    Serialize,
+    Deserialize,
+    schemars::JsonSchema,
+    pleme_allvariants_derive::AllVariants,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum PickerCursor {
+    #[default]
+    Vim,
+    Bar,
+    Block,
+    Glyph,
 }
 
 #[derive(
@@ -4508,10 +4618,7 @@ impl MadoConfig {
             display: DisplayConfig::bare(),
             notifications: NotificationsConfig::bare(),
             motion: MotionConfig::bare(),
-            picker: PickerConfig {
-                keys: PickerKeys::Plain,
-                labels: PickerLabels::Words,
-            },
+            picker: PickerConfig::bare(),
             // bare = floating-browser subsystem fully off.
             browser: BrowserConfig::bare(),
             attachments: AttachmentsConfig::bare(),
@@ -7019,6 +7126,32 @@ window:
     }
 
     #[test]
+    fn the_line_editing_defaults_keep_the_previous_keys_one_knob_away() {
+        let cfg = MadoConfig::default().picker;
+        assert_eq!(cfg.insert_keys, PickerInsertKeys::Readline);
+        assert_eq!(cfg.normal_keys, PickerNormalKeys::Line);
+        assert_eq!(cfg.cursor, PickerCursor::Vim);
+        assert!(!cfg.cursor_blink);
+        assert!(cfg.rename_prefill);
+        let bare = MadoConfig::bare().picker;
+        assert_eq!(bare.insert_keys, PickerInsertKeys::Motion);
+        assert_eq!(bare.normal_keys, PickerNormalKeys::List);
+        assert_eq!(bare.cursor, PickerCursor::Glyph);
+        assert!(!bare.rename_prefill);
+        let cfg: PickerConfig = serde_yaml_ng::from_str(
+            "insert_keys: motion\nnormal_keys: list\ncursor: glyph\ncursor_blink: true\n",
+        )
+        .unwrap();
+        assert_eq!(cfg.insert_keys, PickerInsertKeys::Motion);
+        assert_eq!(cfg.normal_keys, PickerNormalKeys::List);
+        assert_eq!(cfg.cursor, PickerCursor::Glyph);
+        assert!(cfg.cursor_blink);
+        assert_eq!(cfg.cursor_blink_ms, PickerConfig::BLINK_MS);
+        assert!(cfg.rename_prefill);
+        assert!(serde_yaml_ng::from_str::<PickerConfig>("cursor: beam\n").is_err());
+    }
+
+    #[test]
     fn test_default_config_values() {
         let config = MadoConfig::default();
         // Ghostty-aligned fleet font (FleetDefaults::prescribed): the
@@ -8474,6 +8607,12 @@ mod coverage {
         "performance.vsync",
         "picker.keys",
         "picker.labels",
+        "picker.insert_keys",
+        "picker.normal_keys",
+        "picker.cursor",
+        "picker.cursor_blink",
+        "picker.cursor_blink_ms",
+        "picker.rename_prefill",
         "quick_terminal.animation_ms",
         "quick_terminal.autohide_on_blur",
         "quick_terminal.edge",

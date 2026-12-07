@@ -102,6 +102,7 @@ pub(crate) struct OverlaySnapshot {
     recovery: crate::recovery::RecoveryMenuState,
     mode: Option<crate::picker::keys::Mode>,
     search: crate::picker::search::View,
+    carets: crate::picker::line::Carets,
 }
 
 use bytemuck::{Pod, Zeroable};
@@ -439,9 +440,19 @@ struct OverlayShapeKey {
     family: String,
     size_bits: u32,
     line_bits: u32,
+    under: Option<usize>,
+    under_color: [u8; 4],
 }
 
 impl OverlayShapeKey {
+    fn with_under(mut self, under: Option<usize>, color: Color, alpha: u8) -> Self {
+        self.under = under.filter(|&at| at < self.text.chars().count());
+        if self.under.is_some() {
+            self.under_color = [color.r, color.g, color.b, alpha];
+        }
+        self
+    }
+
     fn new(
         line: &crate::picker::component::OverlayLine,
         max_chars: usize,
@@ -485,7 +496,24 @@ impl OverlayShapeKey {
             family: family.to_owned(),
             size_bits: size.to_bits(),
             line_bits: line_h.to_bits(),
+            under: None,
+            under_color: [0; 4],
         }
+    }
+}
+
+fn caret_span(buffer: &glyphon::Buffer, text: &str, at: usize, cell: f32) -> Option<(f32, f32)> {
+    let byte = text.char_indices().nth(at).map(|(b, _)| b);
+    let run = buffer.layout_runs().next();
+    match (byte, run) {
+        (Some(byte), Some(run)) => run
+            .glyphs
+            .iter()
+            .find(|g| g.start == byte)
+            .map(|g| (g.x, g.w.max(cell))),
+        (None, Some(run)) => Some((run.line_w, cell)),
+        (None, None) if text.is_empty() => Some((0.0, cell)),
+        _ => None,
     }
 }
 
@@ -508,25 +536,33 @@ fn recovery_spec(
     menu: &crate::recovery::RecoveryMenuState,
     help: Option<crate::picker::component::OverlayLine>,
     search: Option<&crate::picker::search::View>,
+    cursor: crate::picker::card::Cursor,
 ) -> crate::picker::component::OverlaySpec {
     use crate::picker::component::{LineRole, OverlayLine, OverlaySpec};
     let mut lines = Vec::with_capacity(menu.results.len() + 2);
     let mut title = String::from("\u{26a0} ");
     title.push_str(menu.notice.as_deref().unwrap_or("pane fault"));
-    if let Some(shown) = search.filter(|_| help.is_some()).and_then(|v| {
-        v.shown().map(|s| {
-            let cursor = if v.prompt.is_some() {
-                crate::picker::card::CURSOR
-            } else {
-                ""
-            };
-            format!("{s}{cursor}")
-        })
-    }) {
+    let mut caret = None;
+    if let Some(v) = search.filter(|_| help.is_some())
+        && let Some(shown) = v.shown()
+    {
         title.push_str("  ");
+        let start = title.chars().count();
         title.push_str(&shown);
+        if v.prompt.is_some() {
+            if cursor.glyph() {
+                title.push_str(crate::picker::card::CURSOR);
+            } else {
+                caret = cursor
+                    .prompt_shape()
+                    .map(|shape| crate::picker::line::Caret {
+                        at: start + v.cursor.unwrap_or_else(|| shown.chars().count()),
+                        shape,
+                    });
+            }
+        }
     }
-    lines.push(OverlayLine::new(title, LineRole::Title));
+    lines.push(OverlayLine::new(title, LineRole::Title).with_caret(caret));
     for (i, action) in menu.results.iter().enumerate() {
         let (marker, role) = if i == menu.selected {
             ("\u{203a} ", LineRole::Selected)
@@ -1665,6 +1701,13 @@ pub struct TerminalRenderer {
     overlay_hits: Arc<Mutex<crate::picker::pointer::OverlayHits>>,
     picker_mode: Arc<Mutex<Option<crate::picker::keys::Mode>>>,
     picker_search: Arc<Mutex<crate::picker::search::View>>,
+    picker_carets: Arc<Mutex<crate::picker::line::Carets>>,
+    picker_keymap: crate::picker::keys::Keymap,
+    picker_cursor: crate::config::PickerCursor,
+    picker_cursor_blink: bool,
+    picker_cursor_blink_ms: u32,
+    caret_epoch: f64,
+    last_caret_on: bool,
     picker_labels: crate::config::PickerLabels,
     recovery: Arc<Mutex<crate::recovery::RecoveryMenuState>>,
     /// Floating browser panels to composite this frame (engine-written mirror,
@@ -2589,6 +2632,13 @@ impl TerminalRenderer {
             overlay_hits: Arc::new(Mutex::new(crate::picker::pointer::OverlayHits::default())),
             picker_mode: Arc::new(Mutex::new(None)),
             picker_search: Arc::new(Mutex::new(crate::picker::search::View::default())),
+            picker_carets: Arc::new(Mutex::new(crate::picker::line::Carets::default())),
+            picker_keymap: crate::picker::keys::Keymap::default(),
+            picker_cursor: crate::config::PickerCursor::default(),
+            picker_cursor_blink: false,
+            picker_cursor_blink_ms: crate::config::PickerConfig::BLINK_MS,
+            caret_epoch: 0.0,
+            last_caret_on: true,
             picker_labels: crate::config::PickerLabels::default(),
             recovery: Arc::new(Mutex::new(crate::recovery::RecoveryMenuState::new())),
             float_panels: Arc::new(Mutex::new(Vec::new())),
@@ -2815,6 +2865,10 @@ impl TerminalRenderer {
         self.bell_flash_curve = config.motion.bell_flash.easing.curve();
         self.session_picker_anchor = config.tear.session_picker_anchor;
         self.picker_labels = config.picker.labels;
+        self.picker_keymap = crate::picker::keys::Keymap::of(&config.picker);
+        self.picker_cursor = config.picker.cursor;
+        self.picker_cursor_blink = config.picker.cursor_blink;
+        self.picker_cursor_blink_ms = config.picker.cursor_blink_ms;
         self.suggestion_shade_in_ms = config.suggestions.shade_in_ms;
         self.set_seam_config(
             config.display.seam_auto_tune,
@@ -3753,7 +3807,38 @@ impl TerminalRenderer {
             recovery: self.recovery.lock().map(|g| g.clone()).unwrap_or_default(),
             mode: self.picker_mode.lock().ok().and_then(|g| *g),
             search: self.picker_search(),
+            carets: self.picker_carets(),
         }
+    }
+
+    fn picker_carets(&self) -> crate::picker::line::Carets {
+        self.picker_carets.lock().map(|g| *g).unwrap_or_default()
+    }
+
+    pub fn set_picker_carets(&mut self, carets: Arc<Mutex<crate::picker::line::Carets>>) {
+        self.picker_carets = carets;
+    }
+
+    fn caret_blinks(&self) -> bool {
+        self.picker_cursor_blink
+            && !self.reduce_motion
+            && self.picker_cursor != crate::config::PickerCursor::Glyph
+            && self.picker_cursor_blink_ms > 0
+    }
+
+    fn caret_phase(&self, clock: f64) -> crate::motion::BlinkPhase {
+        crate::motion::blink_phase_at(
+            clock - self.caret_epoch,
+            self.picker_cursor_blink_ms as f32 / 1000.0 * 2.0,
+        )
+    }
+
+    fn caret_on(&self, clock: f64) -> bool {
+        !self.caret_blinks() || self.caret_phase(clock).on
+    }
+
+    fn card_cursor(&self) -> crate::picker::card::Cursor {
+        crate::picker::card::Cursor::new(self.picker_cursor, self.picker_carets().filter)
     }
 
     fn tint_title(&self, lines: &mut [crate::picker::component::OverlayLine]) {
@@ -3781,7 +3866,12 @@ impl TerminalRenderer {
         Some(OverlayLine::new(
             format!(
                 "  {}",
-                crate::picker::keys::help_in(mode, surface, self.picker_labels)
+                crate::picker::keys::help_with(
+                    mode,
+                    surface,
+                    self.picker_labels,
+                    self.picker_keymap
+                )
             ),
             LineRole::Hint,
         ))
@@ -3940,9 +4030,11 @@ impl TerminalRenderer {
         // Shape every line first (the centred anchor needs the shaped
         // widths to centre the block; the TextAreas borrow the buffers
         // through prepare, so they're kept alive in `buffers`).
+        let caret_on = self.caret_on(self.motion_clock.now());
         let keys: Vec<OverlayShapeKey> = lines
             .iter()
             .map(|line| {
+                let alpha = ((f32::from(line.alpha)) * progress) as u8;
                 OverlayShapeKey::new(
                     line,
                     max_chars,
@@ -3951,10 +4043,17 @@ impl TerminalRenderer {
                         self.overlay_style.secondary,
                         self.overlay_style.found,
                     ),
-                    ((f32::from(line.alpha)) * progress) as u8,
+                    alpha,
                     &self.font_family,
                     fs,
                     line_h,
+                )
+                .with_under(
+                    line.caret
+                        .filter(|c| caret_on && c.shape == crate::picker::line::CaretShape::Block)
+                        .map(|c| c.at),
+                    self.overlay_style.panel,
+                    alpha,
                 )
             })
             .collect();
@@ -3968,7 +4067,10 @@ impl TerminalRenderer {
                 }
                 let (text, highlights) = (&key.text, &key.highlights);
                 let base = Attrs::new().family(Family::Name(&self.font_family));
-                let mut buf = if highlights.is_empty() && key.found.is_empty() && key.dim.is_none()
+                let mut buf = if highlights.is_empty()
+                    && key.found.is_empty()
+                    && key.dim.is_none()
+                    && key.under.is_none()
                 {
                     // Common path (no query / no match): one run, unchanged. The
                     // line's colour comes from the TextArea default_color below.
@@ -3985,11 +4087,14 @@ impl TerminalRenderer {
                     let secondary = GlyphonColor::rgba(r, g, b, a);
                     let [r, g, b, a] = key.found_color;
                     let found = GlyphonColor::rgba(r, g, b, a);
-                    let runs = crate::picker::component::style_runs(
+                    let [r, g, b, a] = key.under_color;
+                    let under = GlyphonColor::rgba(r, g, b, a);
+                    let runs = crate::picker::component::style_runs_under(
                         text,
                         highlights,
                         &key.found,
                         key.dim.as_ref(),
+                        key.under,
                     );
                     let spans: Vec<(&str, Attrs)> = runs
                         .iter()
@@ -3999,6 +4104,7 @@ impl TerminalRenderer {
                                 Run::Matched => (seg, base.clone().color(accent)),
                                 Run::Found => (seg, base.clone().color(found)),
                                 Run::Dim => (seg, base.clone().color(secondary)),
+                                Run::Under => (seg, base.clone().color(under)),
                                 Run::Plain => (seg, base.clone()),
                             }
                         })
@@ -4052,14 +4158,14 @@ impl TerminalRenderer {
         // an accent border, the dark panel fill, and a highlight bar behind
         // the selected row. Drawn through the rect pipeline FIRST; the text
         // pass below lands on top. Top/Bottom stay text-only (unchanged).
+        let lin = |c: crate::terminal::Color, a: f32| -> [f32; 4] {
+            let l = ishou_tokens::Srgb::new(c.r, c.g, c.b).to_linear();
+            [l.r, l.g, l.b, a * progress]
+        };
+        let mut rects: Vec<RectInstance> = Vec::with_capacity(OVERLAY_RECT_CAPACITY);
         if let Some((px, py, pw, ph)) = panel {
             let radius = (line_h * 0.55).min(pw.min(ph) / 2.0);
             let border_w = 1.5_f32;
-            let lin = |c: crate::terminal::Color, a: f32| -> [f32; 4] {
-                let l = ishou_tokens::Srgb::new(c.r, c.g, c.b).to_linear();
-                [l.r, l.g, l.b, a * progress]
-            };
-            let mut rects: Vec<RectInstance> = Vec::with_capacity(OVERLAY_RECT_CAPACITY);
             // Soft elevation shadow FIRST (painted behind the card) so the
             // popup floats with the same depth language as the window-depth
             // vignette. Config-toggleable (`effects.popup_elevation`) so the
@@ -4105,6 +4211,31 @@ impl TerminalRenderer {
                     (radius * 0.5).min(bar_h / 2.0),
                 ));
             }
+        }
+        for slot in layout.slots.iter().filter(|s| s.clip.is_none()) {
+            let Some(caret) = lines[slot.line].caret.filter(|_| caret_on) else {
+                continue;
+            };
+            let Some((x, w)) = caret_span(
+                buffers[slot.line],
+                &keys[slot.line].text,
+                caret.at,
+                self.cell_width,
+            ) else {
+                continue;
+            };
+            let w = match caret.shape {
+                crate::picker::line::CaretShape::Bar => (self.cell_width / 8.0).max(1.5).round(),
+                crate::picker::line::CaretShape::Block => w,
+            };
+            rects.push(RectInstance::rounded(
+                [(left + x).round(), (top0 + slot.y).round()],
+                [w, line_h],
+                lin(style.query, 1.0),
+                0.0,
+            ));
+        }
+        if !rects.is_empty() {
             if let Some(ref pipeline) = self.rect_pipeline {
                 // Write to the DEDICATED overlay buffer (never the shared cell
                 // `instance_buffer`): the cell-background pass and this panel
@@ -4280,6 +4411,8 @@ impl TerminalRenderer {
             home: home.as_deref(),
             max_cols: self.overlay_max_cols(width),
             search: Some(&search),
+            cursor: self.card_cursor(),
+            keymap: self.picker_keymap,
         }
         .lines();
         self.tint_title(&mut lines);
@@ -4311,6 +4444,7 @@ impl TerminalRenderer {
                 menu,
                 self.picker_help(crate::picker::keys::Surface::Recovery),
                 Some(&self.picker_search()),
+                self.card_cursor(),
             ),
             frame,
             gpu,
@@ -4336,6 +4470,7 @@ impl TerminalRenderer {
         disabled: bool,
         notice: Option<&str>,
         footer: Option<&str>,
+        rename: Option<&str>,
         frame: &mut garasu::Frame<'_>,
         gpu: &garasu::GpuContext,
         surface_view: &wgpu::TextureView,
@@ -4402,8 +4537,18 @@ impl TerminalRenderer {
             disabled,
             notice,
             footer,
+            rename: rename.map(|r| {
+                (
+                    r,
+                    self.picker_carets()
+                        .rename
+                        .unwrap_or_else(|| r.chars().count()),
+                )
+            }),
             max_cols: self.overlay_max_cols(width),
             search: Some(&search),
+            cursor: self.card_cursor(),
+            keymap: self.picker_keymap,
         }
         .lines(&mut shade);
         drop(fade);
@@ -7373,6 +7518,17 @@ impl TerminalRenderer {
             if self.overlay_snapshot() != self.last_overlay_snapshot {
                 return FrameDemand::Now;
             }
+            if self.caret_blinks() {
+                let phase = self.caret_phase(self.motion_clock.read(q.elapsed, q.dt));
+                if phase.on != self.last_caret_on {
+                    return FrameDemand::Now;
+                }
+                later = later.with(flip_time(
+                    now,
+                    phase,
+                    self.motion_clock.floor(q.elapsed, q.dt),
+                ));
+            }
             // (4) Bounded-staleness backstop. `last_overlay_paint_at` starts
             // at NEG_INFINITY, so the first frame after an overlay opens
             // always paints even if it somehow reached here.
@@ -7975,6 +8131,10 @@ impl RenderCallback for TerminalRenderer {
         // never a missed one.
         let overlay_now = self.overlay_snapshot();
         let overlay_changed = overlay_now != self.last_overlay_snapshot;
+        if overlay_changed {
+            self.caret_epoch = motion_now;
+        }
+        self.last_caret_on = self.caret_on(motion_now);
         self.last_overlay_snapshot = overlay_now;
         self.last_overlay_paint_at = ctx.elapsed;
 
@@ -8475,7 +8635,7 @@ impl RenderCallback for TerminalRenderer {
             // the live rename buffer rides the picker's `notice` line (set by
             // the engine's rename handlers), so both states draw the picker.
             Overlay::SessionPicker | Overlay::SessionRename => {
-                let (q, results, sel, disabled, notice, footer) = {
+                let (q, results, sel, disabled, notice, footer, rename) = {
                     let g = self.session_picker.lock().unwrap();
                     (
                         g.query.clone(),
@@ -8484,6 +8644,7 @@ impl RenderCallback for TerminalRenderer {
                         g.disabled,
                         g.notice.clone(),
                         g.footer.clone(),
+                        g.rename_buffer.clone(),
                     )
                 };
                 self.draw_session_picker(
@@ -8494,6 +8655,7 @@ impl RenderCallback for TerminalRenderer {
                     disabled,
                     notice.as_deref(),
                     footer.as_deref(),
+                    rename.as_deref(),
                     &mut frame,
                     ctx.gpu,
                     out_view,
@@ -9368,12 +9530,39 @@ mod render_invariants {
     }
 
     #[test]
+    fn the_picker_cursor_blinks_only_when_asked_and_restarts_from_the_last_edit() {
+        let (mut r, _term) = harness(20, 5);
+        assert!(r.caret_on(0.0) && r.caret_on(0.6), "steady by default");
+        r.picker_cursor_blink = true;
+        r.caret_epoch = 10.0;
+        assert!(r.caret_on(10.1));
+        assert!(!r.caret_on(10.6));
+        assert!(r.caret_on(11.1));
+        r.reduce_motion = true;
+        assert!(r.caret_on(10.6), "reduce motion holds it steady");
+        r.reduce_motion = false;
+        r.picker_cursor = crate::config::PickerCursor::Glyph;
+        assert!(r.caret_on(10.6), "the glyph cursor never blinks");
+    }
+
+    #[test]
+    fn a_moved_cursor_alone_repaints_the_open_picker() {
+        let (mut r, _term) = harness(20, 5);
+        let shared = Arc::new(Mutex::new(crate::picker::line::Carets::default()));
+        r.set_picker_carets(Arc::clone(&shared));
+        let before = r.overlay_snapshot();
+        shared.lock().unwrap().filter = Some(3);
+        assert!(r.overlay_snapshot() != before);
+    }
+
+    #[test]
     fn the_recovery_menu_highlights_search_hits_and_shows_the_prompt() {
         use crate::picker::component::LineRole;
         let mut menu = crate::recovery::RecoveryMenuState::new();
         menu.notice = Some("fault".into());
         let view = crate::picker::search::View {
             prompt: Some("/re".into()),
+            cursor: Some(2),
             pattern: Some("re".into()),
             wrapped: false,
         };
@@ -9381,12 +9570,28 @@ mod render_invariants {
             "  help",
             LineRole::Hint,
         ));
-        let spec = recovery_spec(&menu, help, Some(&view));
+        let spec = recovery_spec(
+            &menu,
+            help.clone(),
+            Some(&view),
+            crate::picker::card::Cursor::GLYPH,
+        );
         assert!(
             spec.lines[0].text.ends_with("/re\u{2588}"),
             "{}",
             spec.lines[0].text
         );
+        let spec = recovery_spec(
+            &menu,
+            help,
+            Some(&view),
+            crate::picker::card::Cursor::default(),
+        );
+        let title = &spec.lines[0];
+        assert!(title.text.ends_with("/re"), "{}", title.text);
+        let caret = title.caret.expect("the prompt shows its cursor");
+        assert_eq!(title.text.chars().nth(caret.at), Some('e'));
+        assert_eq!(caret.shape, crate::picker::line::CaretShape::Bar);
     }
 
     #[test]

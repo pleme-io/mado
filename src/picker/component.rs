@@ -112,6 +112,7 @@ pub struct OverlayLine {
     pub row: Option<usize>,
     pub dim: Option<std::ops::Range<usize>>,
     pub found: Vec<usize>,
+    pub caret: Option<crate::picker::line::Caret>,
 }
 
 impl OverlayLine {
@@ -126,7 +127,14 @@ impl OverlayLine {
             row: None,
             dim: None,
             found: Vec::new(),
+            caret: None,
         }
+    }
+
+    #[must_use]
+    pub fn with_caret(mut self, caret: Option<crate::picker::line::Caret>) -> Self {
+        self.caret = caret;
+        self
     }
 
     #[must_use]
@@ -239,6 +247,7 @@ pub enum Run {
     Matched,
     Found,
     Dim,
+    Under,
 }
 
 #[must_use]
@@ -248,11 +257,24 @@ pub fn style_runs(
     found: &[usize],
     dim: Option<&std::ops::Range<usize>>,
 ) -> Vec<(std::ops::Range<usize>, Run)> {
+    style_runs_under(text, positions, found, dim, None)
+}
+
+#[must_use]
+pub fn style_runs_under(
+    text: &str,
+    positions: &[usize],
+    found: &[usize],
+    dim: Option<&std::ops::Range<usize>>,
+    under: Option<usize>,
+) -> Vec<(std::ops::Range<usize>, Run)> {
     let set: std::collections::HashSet<usize> = positions.iter().copied().collect();
     let hits: std::collections::HashSet<usize> = found.iter().copied().collect();
     let mut runs: Vec<(std::ops::Range<usize>, Run)> = Vec::new();
     for (ci, (byte, ch)) in text.char_indices().enumerate() {
-        let run = if hits.contains(&ci) {
+        let run = if under == Some(ci) {
+            Run::Under
+        } else if hits.contains(&ci) {
             Run::Found
         } else if set.contains(&ci) {
             Run::Matched
@@ -591,6 +613,11 @@ mod tests {
             "a search hit outranks the filter tint and the dim"
         );
         assert!(style_runs("", &[1], &[], Some(&(0..4))).is_empty());
+        assert_eq!(
+            style_runs_under("abc", &[1], &[1], None, Some(1)),
+            vec![(0..1, Run::Plain), (1..2, Run::Under), (2..3, Run::Plain)],
+            "the character under a block cursor outranks every tint"
+        );
     }
 
     #[test]

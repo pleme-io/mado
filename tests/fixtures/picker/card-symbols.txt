@@ -1,5 +1,6 @@
 ## board, insert
-T|▶ █                                       2/6  ⟨I⟩
+T|▶                                          2/6  ⟨I⟩
+c|  ▏
  |  ● 🌊 tide          mado
 *|› ● 🦊 fox           tear
  |  ● 🐙 octo-billing  billing-service
@@ -7,84 +8,120 @@ T|▶ █                                       2/6  ⟨I⟩
  |  ○ 🐕 api p99 over budget    datadog:acme ▲ ×3 2h
  |  ◉ 🎫 PLEME-12 parser panics blue 3w
 -|  ⚠ grafana-alerts✗ 2◌
--|  ⌃j/⌃k ↕  ⏎ →  ⎋ ⟨N⟩  ⌃w ⌫  ⌃u ∅
+-|  ⌃j/⌃n/⌃p ↕  ⏎ →  ⎋ ⟨N⟩  ⌃a/⌃e   ⌃w/⌃u/⌃k ⌫  ⌃y 
 
 ## board scrolled, normal
 T|▶                                                                                       2/6  ⟨N⟩
+c|  █
  |  ● 🌊 tide          mado
 *|› ● 🦊 fox           tear
  |  ● 🐙 octo-billing  billing-service
  |  ○ 🌲 pine          nix
 -|                                                                                            +2 ↓
 -|  ⚠ grafana-alerts✗ 2◌
--|  j/k ↕  l/⏎ →  / ?   n/N   q/⎋ ✕  i/a ⟨I⟩  G/gg ↥↧  J/K/⌃d/⌃u ½  ␣/⌃f/⌃b ⇞⇟  */#   dd ⌦  r/cw ≔  yy ⊡  . ↪  m{a-z} ◈  '{a-z}/`{a-z} ↗
+-|  j/k ↕  ⏎ →  / ?   n/N   q/⎋ ✕  i/a/I/A ⟨I⟩  h/l/w/b/e/0/$   x/c{m}/d{m}   u/⌃r   G/gg ↥↧  J/K/⌃d/⌃u ½  ␣/⌃f/⌃b ⇞⇟  */#   gd ⌦  R ≔  yy ⊡  p/P   . ↪  gr ⊙  m{a-z} ◈  '{a-z}/`{a-z} ↗
 
 ## board filtered, plain keys
-T|▶ ti█              1/1
+T|▶ ti               1/1
+c|    ▏
  |  ● 🌊 tide  mado
 -|  ⚠ grafana-alerts✗ 2◌
 
 ## no match creates
-T|▶ billing█               1/1  ⟨I⟩
+T|▶ billing                                  1/1  ⟨I⟩
+c|         ▏
  |  ⊕ billing
 -|  ⚠ grafana-alerts✗ 2◌
--|  ⌃j/⌃k ↕  ⏎ →  ⎋ ⟨N⟩  ⌃w ⌫  ⌃u ∅
+-|  ⌃j/⌃n/⌃p ↕  ⏎ →  ⎋ ⟨N⟩  ⌃a/⌃e   ⌃w/⌃u/⌃k ⌫  ⌃y 
 
 ## empty
-T|▶ █                           ⟨I⟩
+T|▶                                               ⟨I⟩
+c|  ▏
 -|  ∅  type a name, ⏎ ⊕
 -|  ⚠ grafana-alerts✗ 2◌
--|  ⌃j/⌃k ↕  ⏎ →  ⎋ ⟨N⟩  ⌃w ⌫  ⌃u ∅
+-|  ⌃j/⌃n/⌃p ↕  ⏎ →  ⎋ ⟨N⟩  ⌃a/⌃e   ⌃w/⌃u/⌃k ⌫  ⌃y 
 
 ## disabled with notice
-T|▶ █
+T|▶
+c|  ▏
 -|  ⚠ tear refused the switch
 -|  ⊘  tear.session_switching = true
 
 ## dirs, insert
-T|⌂ █                      1/4  ⟨I⟩
+T|⌂                                          1/4  ⟨I⟩
+c|  ▏
 *|› ~/code/github/pleme-io/mado
  |  ~/code/github/pleme-io/tear
  |  ~
  |  /etc/nix
--|  ⌃j/⌃k ↕  ⏎ →  ⎋ ⟨N⟩  ⌃w ⌫  ⌃u ∅
+-|  ⌃j/⌃n/⌃p ↕  ⏎ →  ⎋ ⟨N⟩  ⌃a/⌃e   ⌃w/⌃u/⌃k ⌫  ⌃y 
 
 ## dirs, no match
-T|⌂ zzz█                        ⟨I⟩
+T|⌂ zzz                                           ⟨I⟩
+c|     ▏
 -|  ∅  “zzz”
--|  ⌃j/⌃k ↕  ⏎ →  ⎋ ⟨N⟩  ⌃w ⌫  ⌃u ∅
+-|  ⌃j/⌃n/⌃p ↕  ⏎ →  ⎋ ⟨N⟩  ⌃a/⌃e   ⌃w/⌃u/⌃k ⌫  ⌃y 
 
 ## search prompt, every row kept
-T|▶ /ti█                      1/4  ⟨/⟩
+T|▶ /ti                                 1/4  ⟨/⟩
+c|     ▏
 *|› ● 🌊 tide          mado
 /|       ^^
  |  ● 🦊 fox           tear
  |  ● 🐙 octo-billing  billing-service
  |  ○ 🌲 pine          nix
--|  ⏎ ✓  ⎋ ✕  ⌃p/⌃n   ⌃w ⌫  ⌃u ∅
+-|  ⏎ ✓  ⎋ ✕  ⌃a/⌃e   ⌃w/⌃u/⌃k ⌫  ⌃p/⌃n   ⌃y 
 
 ## search confirmed, smartcase finds nothing, wrapped
 T|▶ /Mado                                                                              1/4  ↩  ⟨N⟩
+c|  █
 *|› ● 🌊 tide          mado
  |  ● 🦊 fox           tear
  |  ● 🐙 octo-billing  billing-service
  |  ○ 🌲 pine          nix
--|  j/k ↕  l/⏎ →  / ?   n/N   q/⎋ ✕  i/a ⟨I⟩  G/gg ↥↧  J/K/⌃d/⌃u ½  ␣/⌃f/⌃b ⇞⇟  */#   dd ⌦  r/cw ≔  yy ⊡  . ↪  m{a-z} ◈  '{a-z}/`{a-z} ↗
+-|  j/k ↕  ⏎ →  / ?   n/N   q/⎋ ✕  i/a/I/A ⟨I⟩  h/l/w/b/e/0/$   x/c{m}/d{m}   u/⌃r   G/gg ↥↧  J/K/⌃d/⌃u ½  ␣/⌃f/⌃b ⇞⇟  */#   gd ⌦  R ≔  yy ⊡  p/P   . ↪  gr ⊙  m{a-z} ◈  '{a-z}/`{a-z} ↗
 
 ## search confirmed, hlsearch
 T|▶ /mado                                                                                 1/4  ⟨N⟩
+c|  █
 *|› ● 🌊 tide          mado
 /|                     ^^^^
  |  ● 🦊 fox           tear
  |  ● 🐙 octo-billing  billing-service
  |  ○ 🌲 pine          nix
--|  j/k ↕  l/⏎ →  / ?   n/N   q/⎋ ✕  i/a ⟨I⟩  G/gg ↥↧  J/K/⌃d/⌃u ½  ␣/⌃f/⌃b ⇞⇟  */#   dd ⌦  r/cw ≔  yy ⊡  . ↪  m{a-z} ◈  '{a-z}/`{a-z} ↗
+-|  j/k ↕  ⏎ →  / ?   n/N   q/⎋ ✕  i/a/I/A ⟨I⟩  h/l/w/b/e/0/$   x/c{m}/d{m}   u/⌃r   G/gg ↥↧  J/K/⌃d/⌃u ½  ␣/⌃f/⌃b ⇞⇟  */#   gd ⌦  R ≔  yy ⊡  p/P   . ↪  gr ⊙  m{a-z} ◈  '{a-z}/`{a-z} ↗
 
 ## dirs searched, normal
-T|⌂ /mado                                                                      1/4  ⟨N⟩
+T|⌂ /mado                                                                                 1/4  ⟨N⟩
+c|  █
 *|› ~/code/github/pleme-io/mado
 /|                         ^^^^
  |  ~/code/github/pleme-io/tear
  |  ~
  |  /etc/nix
--|  j/k ↕  l/⏎ →  / ?   n/N   q/⎋ ✕  i/a ⟨I⟩  G/gg ↥↧  J/K/⌃d/⌃u ½  ␣/⌃f/⌃b ⇞⇟  */# 
+-|  j/k ↕  ⏎ →  / ?   n/N   q/⎋ ✕  i/a/I/A ⟨I⟩  h/l/w/b/e/0/$   x/c{m}/d{m}   u/⌃r   G/gg ↥↧  J/K/⌃d/⌃u ½  ␣/⌃f/⌃b ⇞⇟  */#   p/P   . ↪
+
+## normal, block on the cursor mid-line
+T|▶ alpha beta                                                                                 ⟨N⟩
+c|        █
+-|  ∅  type a name, ⏎ ⊕
+-|  j/k ↕  ⏎ →  / ?   n/N   q/⎋ ✕  i/a/I/A ⟨I⟩  h/l/w/b/e/0/$   x/c{m}/d{m}   u/⌃r   G/gg ↥↧  J/K/⌃d/⌃u ½  ␣/⌃f/⌃b ⇞⇟  */#   gd ⌦  R ≔  yy ⊡  p/P   . ↪  gr ⊙  m{a-z} ◈  '{a-z}/`{a-z} ↗
+
+## normal, empty line
+T|▶                                                                                            ⟨N⟩
+c|  █
+-|  ∅  type a name, ⏎ ⊕
+-|  j/k ↕  ⏎ →  / ?   n/N   q/⎋ ✕  i/a/I/A ⟨I⟩  h/l/w/b/e/0/$   x/c{m}/d{m}   u/⌃r   G/gg ↥↧  J/K/⌃d/⌃u ½  ␣/⌃f/⌃b ⇞⇟  */#   gd ⌦  R ≔  yy ⊡  p/P   . ↪  gr ⊙  m{a-z} ◈  '{a-z}/`{a-z} ↗
+
+## insert, bar mid-line
+T|▶ alpha beta                                    ⟨I⟩
+c|       ▏
+-|  ∅  type a name, ⏎ ⊕
+-|  ⌃j/⌃n/⌃p ↕  ⏎ →  ⎋ ⟨N⟩  ⌃a/⌃e   ⌃w/⌃u/⌃k ⌫  ⌃y 
+
+## rename prompt
+T|▶                                 ⟨≔⟩
+T|  ≔ tide pool
+c|        ▏
+-|  ∅  type a name, ⏎ ⊕
+-|  ⏎ ✓  ⎋ ✕  ⌃a/⌃e   ⌃w/⌃u/⌃k ⌫  ⌃y 

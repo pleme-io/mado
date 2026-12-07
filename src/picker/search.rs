@@ -107,7 +107,7 @@ pub fn find(
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Prompt {
     pub dir: Direction,
-    pub text: String,
+    pub line: crate::picker::line::Line,
     recall: Option<usize>,
     draft: String,
 }
@@ -122,6 +122,7 @@ pub struct Search {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct View {
     pub prompt: Option<String>,
+    pub cursor: Option<usize>,
     pub pattern: Option<String>,
     pub wrapped: bool,
 }
@@ -151,7 +152,7 @@ impl Search {
     pub fn open(&mut self, dir: Direction) {
         self.prompt = Some(Prompt {
             dir,
-            text: String::new(),
+            line: crate::picker::line::Line::default(),
             recall: None,
             draft: String::new(),
         });
@@ -160,7 +161,7 @@ impl Search {
     #[must_use]
     pub fn pattern(&self) -> Option<&str> {
         match &self.prompt {
-            Some(p) => Some(p.text.as_str()),
+            Some(p) => Some(p.line.text.as_str()),
             None => self.last.as_ref().map(|(_, p)| p.as_str()),
         }
     }
@@ -174,9 +175,9 @@ impl Search {
             .unwrap_or_default()
     }
 
-    pub fn edit(&mut self, f: impl FnOnce(&mut String)) {
+    pub fn edit(&mut self, f: impl FnOnce(&mut crate::picker::line::Line)) {
         if let Some(p) = self.prompt.as_mut() {
-            f(&mut p.text);
+            f(&mut p.line);
             p.recall = None;
         }
     }
@@ -191,26 +192,28 @@ impl Search {
         }
         let next = match (p.recall, older) {
             (None, true) => {
-                p.draft = p.text.clone();
+                p.draft = p.line.text.clone();
                 Some(len - 1)
             }
             (None, false) => None,
             (Some(i), true) => Some(i.saturating_sub(1)),
             (Some(i), false) => (i + 1 < len).then_some(i + 1),
         };
-        p.text = next.map_or_else(|| p.draft.clone(), |i| self.history[i].clone());
+        p.line = crate::picker::line::Line::at_end(
+            &next.map_or_else(|| p.draft.clone(), |i| self.history[i].clone()),
+        );
         p.recall = next;
     }
 
     pub fn confirm(&mut self) -> Option<(Direction, String)> {
         let p = self.prompt.take()?;
-        let text = if p.text.is_empty() {
+        let text = if p.line.is_empty() {
             self.last
                 .as_ref()
                 .map(|(_, t)| t.clone())
                 .unwrap_or_default()
         } else {
-            p.text
+            p.line.text
         };
         if text.is_empty() {
             return None;
@@ -240,7 +243,8 @@ impl Search {
             prompt: self
                 .prompt
                 .as_ref()
-                .map(|p| format!("{}{}", p.dir.sigil(), p.text)),
+                .map(|p| format!("{}{}", p.dir.sigil(), p.line.text)),
+            cursor: self.prompt.as_ref().map(|p| p.line.cursor + 1),
             pattern: self.pattern().map(str::to_owned),
             wrapped,
         }
@@ -313,11 +317,11 @@ mod tests {
         let mut s = Search::default();
         for word in ["one", "two"] {
             s.open(Direction::Forward);
-            s.edit(|t| t.push_str(word));
+            s.edit(|t| t.type_text(word));
             s.confirm();
         }
         s.open(Direction::Forward);
-        s.edit(|t| t.push('x'));
+        s.edit(|t| t.type_text("x"));
         s.recall(true);
         assert_eq!(s.pattern(), Some("two"));
         s.recall(true);
@@ -334,12 +338,12 @@ mod tests {
     fn an_empty_confirm_reuses_the_last_pattern_and_cancel_keeps_it() {
         let mut s = Search::default();
         s.open(Direction::Forward);
-        s.edit(|t| t.push_str("ti"));
+        s.edit(|t| t.type_text("ti"));
         assert_eq!(s.confirm(), Some((Direction::Forward, "ti".into())));
         s.open(Direction::Backward);
         assert_eq!(s.confirm(), Some((Direction::Backward, "ti".into())));
         s.open(Direction::Forward);
-        s.edit(|t| t.push('z'));
+        s.edit(|t| t.type_text("z"));
         s.cancel();
         assert_eq!(s.pattern(), Some("ti"));
         assert_eq!(s.reopened().pattern(), None);

@@ -72,6 +72,8 @@ pub struct UxBehavior {
     pub session_picker_jump_keys: bool,
     pub picker_keys: crate::config::PickerKeys,
     pub picker_labels: crate::config::PickerLabels,
+    pub picker_keymap: crate::picker::keys::Keymap,
+    pub picker_rename_prefill: bool,
 }
 
 impl UxBehavior {
@@ -144,6 +146,8 @@ impl From<&MadoConfig> for UxBehavior {
             session_picker_jump_keys: config.tear.session_picker_jump_keys,
             picker_keys: config.picker.keys,
             picker_labels: config.picker.labels,
+            picker_keymap: crate::picker::keys::Keymap::of(&config.picker),
+            picker_rename_prefill: config.picker.rename_prefill,
         }
     }
 }

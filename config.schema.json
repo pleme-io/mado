@@ -850,9 +850,39 @@
     }
   },
   "picker": {
+    "cursor": {
+      "default": "vim",
+      "description": "The query-line cursor. vim: a bar in insert mode and the prompts, a block on the character in normal mode. bar or block: one shape in every mode. glyph: the previous text cursor at the end of the line, hidden in normal mode.",
+      "type": "enum",
+      "values": [
+        "vim",
+        "bar",
+        "block",
+        "glyph"
+      ]
+    },
+    "cursor_blink": {
+      "default": false,
+      "description": "Blink the query-line cursor on the frame clock.",
+      "type": "bool"
+    },
+    "cursor_blink_ms": {
+      "default": 530,
+      "description": "Half period of the query-line cursor blink, in milliseconds.",
+      "type": "int"
+    },
+    "insert_keys": {
+      "default": "readline",
+      "description": "Insert-mode keys in picker.keys = vim. readline: Ctrl-a/e/b/f, Alt-b/f, Ctrl-h/d/k/u/w/y/t edit the line at the cursor (Ctrl-k at the end of the line and Ctrl-j move the selection, Ctrl-d on an empty line deletes the session). motion: the previous keys (Ctrl-j/k move, Ctrl-e renames, Ctrl-d deletes).",
+      "type": "enum",
+      "values": [
+        "readline",
+        "motion"
+      ]
+    },
     "keys": {
       "default": "vim",
-      "description": "vim: the picker opens in insert mode (typing filters), Esc goes to normal mode (j/k, gg/G, counts, dd, cw, yy, marks), i or a filters again, / and ? search without filtering (incremental, smartcase, n/N, * and #), Esc or q in normal mode closes. plain: the previous keys, one Esc closes.",
+      "description": "vim: the picker opens in insert mode (typing filters), Esc goes to normal mode (j/k, gg/G, counts, the line operators, yy, marks), / and ? search without filtering (incremental, smartcase, n/N, * and #), Esc or q in normal mode closes. plain: the previous keys, one Esc closes.",
       "type": "enum",
       "values": [
         "vim",
@@ -867,6 +897,20 @@
         "symbols",
         "words"
       ]
+    },
+    "normal_keys": {
+      "default": "line",
+      "description": "Normal-mode keys in picker.keys = vim. line: the query line is edited with vim operators (h/l, w/b/e, 0/^/$, x, r, s, c{motion}, d{motion}, ciw, cc, C, D, u, Ctrl-r, p, .); the session actions are R rename, gd delete, gr reattach. list: the previous keys (l opens, dd deletes, cw and r rename, Ctrl-r reattaches).",
+      "type": "enum",
+      "values": [
+        "line",
+        "list"
+      ]
+    },
+    "rename_prefill": {
+      "default": true,
+      "description": "Seed the rename prompt with the session's current name (cursor at the end). false: the prompt starts empty.",
+      "type": "bool"
     }
   },
   "quick_terminal": {

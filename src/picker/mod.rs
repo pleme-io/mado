@@ -29,6 +29,7 @@ pub mod card;
 pub mod component;
 pub mod jump;
 pub mod keys;
+pub mod line;
 pub mod motion;
 pub mod pointer;
 pub mod search;

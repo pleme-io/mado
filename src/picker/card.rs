@@ -2,9 +2,10 @@ use std::ops::Range;
 
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
-use crate::config::PickerLabels;
+use crate::config::{PickerCursor, PickerLabels};
 use crate::picker::component::{LineRole, OverlayLine};
-use crate::picker::keys::{Mode, Surface};
+use crate::picker::keys::{Keymap, Mode, Surface};
+use crate::picker::line::{Caret, CaretShape};
 use crate::picker::search::View;
 use crate::session_picker::{RowKind, SessionPickerRow};
 use crate::terminal::Color;
@@ -37,6 +38,8 @@ pub const DIR: Term = Term::new("\u{2302}", "cd");
 pub const INSERT: Term = Term::new("\u{27e8}I\u{27e9}", "INSERT");
 pub const NORMAL: Term = Term::new("\u{27e8}N\u{27e9}", "NORMAL");
 pub const SEARCH: Term = Term::new("\u{27e8}/\u{27e9}", "SEARCH");
+pub const RENAME: Term = Term::new("\u{27e8}\u{2254}\u{27e9}", "RENAME");
+pub const RENAME_ECHO: &str = "\u{270e} rename \u{2192} ";
 pub const WRAP: Term = Term::new("\u{21a9}", "wrapped");
 pub const CREATE: Term = Term::new("\u{2295} ", "\u{ff0b} create ");
 pub const MORE: Term = Term::new("\u{2193}", "more");
@@ -55,7 +58,7 @@ pub const SEPARATOR: &str = "/";
 pub const HOME: &str = "~";
 
 pub const TERMS: &[Term] = &[
-    SESSION, DIR, INSERT, NORMAL, SEARCH, WRAP, CREATE, MORE, NOTHING, OFF, EMPTY, NOTICE,
+    SESSION, DIR, INSERT, NORMAL, SEARCH, RENAME, WRAP, CREATE, MORE, NOTHING, OFF, EMPTY, NOTICE,
 ];
 
 pub const CTRL: &str = "\u{2303}";
@@ -95,6 +98,7 @@ pub fn mode_term(mode: Mode) -> Term {
         Mode::Insert => INSERT,
         Mode::Normal => NORMAL,
         Mode::Search => SEARCH,
+        Mode::Rename => RENAME,
     }
 }
 
@@ -114,6 +118,62 @@ pub fn right_aligned(left: &str, right: &str, cols: usize) -> String {
     }
     let gap = cols.saturating_sub(width(left) + width(right)).max(2);
     format!("{left}{}{right}", spaces(gap))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Cursor {
+    pub style: PickerCursor,
+    pub at: Option<usize>,
+}
+
+impl Cursor {
+    pub const GLYPH: Self = Self {
+        style: PickerCursor::Glyph,
+        at: None,
+    };
+
+    #[must_use]
+    pub fn new(style: PickerCursor, at: Option<usize>) -> Self {
+        Self { style, at }
+    }
+
+    #[must_use]
+    pub fn glyph(self) -> bool {
+        self.style == PickerCursor::Glyph
+    }
+
+    #[must_use]
+    pub fn shape(self, mode: Option<Mode>) -> Option<CaretShape> {
+        match (self.style, mode) {
+            (PickerCursor::Glyph, _) | (_, Some(Mode::Search | Mode::Rename)) => None,
+            (PickerCursor::Bar, _) | (PickerCursor::Vim, None | Some(Mode::Insert)) => {
+                Some(CaretShape::Bar)
+            }
+            (PickerCursor::Block, _) | (PickerCursor::Vim, Some(Mode::Normal)) => {
+                Some(CaretShape::Block)
+            }
+        }
+    }
+
+    #[must_use]
+    pub fn prompt_shape(self) -> Option<CaretShape> {
+        match self.style {
+            PickerCursor::Glyph => None,
+            PickerCursor::Block => Some(CaretShape::Block),
+            PickerCursor::Vim | PickerCursor::Bar => Some(CaretShape::Bar),
+        }
+    }
+
+    fn column(self, text: &str) -> usize {
+        let len = text.chars().count();
+        self.at.map_or(len, |at| at.min(len))
+    }
+}
+
+impl Default for Cursor {
+    fn default() -> Self {
+        Self::new(PickerCursor::Vim, None)
+    }
 }
 
 #[must_use]
@@ -138,46 +198,95 @@ pub fn title_in(
     cols: usize,
     search: Option<&View>,
 ) -> String {
+    title_line(
+        labels,
+        surface,
+        query,
+        mode,
+        count,
+        cols,
+        search,
+        Cursor::GLYPH,
+    )
+    .text
+}
+
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+pub fn title_line(
+    labels: PickerLabels,
+    surface: Term,
+    query: &str,
+    mode: Option<Mode>,
+    count: Option<(usize, usize)>,
+    cols: usize,
+    search: Option<&View>,
+    cursor: Cursor,
+) -> OverlayLine {
     let shown = search
         .filter(|_| matches!(mode, Some(Mode::Normal | Mode::Search)))
         .and_then(View::shown);
     let wrapped = search.is_some_and(|v| v.wrapped) && mode == Some(Mode::Normal);
-    let prompt_cursor = if mode == Some(Mode::Search) {
+    let glyph = cursor.glyph();
+    let prompt_cursor = if mode == Some(Mode::Search) && glyph {
         CURSOR
     } else {
         ""
     };
-    match labels {
+    let typing = matches!(mode, None | Some(Mode::Insert));
+    let filter_glyph = if typing && glyph { CURSOR } else { "" };
+    let filter_at = |head: &str| head.chars().count() + cursor.column(query);
+    let prompt_caret = |head: &str| {
+        let at = search
+            .filter(|_| mode == Some(Mode::Search))
+            .and_then(|v| v.prompt.as_ref().map(|p| (p, v.cursor)))
+            .map(|(p, c)| {
+                c.unwrap_or_else(|| p.chars().count())
+                    .min(p.chars().count())
+            });
+        at.zip(cursor.prompt_shape()).map(|(at, shape)| Caret {
+            at: head.chars().count() + at,
+            shape,
+        })
+    };
+    let (text, caret) = match labels {
         PickerLabels::Words => {
             let label = surface.word;
+            let head = format!("{PROMPT} {label}  ");
+            let filter = cursor.shape(mode).map(|shape| Caret {
+                at: filter_at(&head),
+                shape,
+            });
+            let gap = if query.is_empty() { "" } else { "  " };
+            let tail_head = format!("{head}{query}{gap}");
             let tail = shown
-                .map(|s| {
-                    let gap = if query.is_empty() { "" } else { "  " };
-                    format!("{gap}{s}{prompt_cursor}")
-                })
+                .map(|s| format!("{gap}{s}{prompt_cursor}"))
                 .unwrap_or_default();
             let wrap = if wrapped {
                 format!("  {}", WRAP.word)
             } else {
                 String::new()
             };
-            match mode {
-                None => format!("{PROMPT} {label}  {query}{CURSOR}"),
-                Some(Mode::Insert) => format!("{PROMPT} {label}  {query}{CURSOR}   INSERT"),
-                Some(m) => format!("{PROMPT} {label}  {query}{tail}   {}{wrap}", m.tag()),
-            }
+            let text = match mode {
+                None => format!("{head}{query}{filter_glyph}"),
+                Some(Mode::Insert) => format!("{head}{query}{filter_glyph}   INSERT"),
+                Some(m) => format!("{head}{query}{tail}   {}{wrap}", m.tag()),
+            };
+            (text, filter.or_else(|| prompt_caret(&tail_head)))
         }
         PickerLabels::Symbols => {
-            let cursor = if matches!(mode, Some(Mode::Normal | Mode::Search)) {
-                ""
-            } else {
-                CURSOR
-            };
-            let mut left = format!("{} {query}{cursor}", surface.symbol);
+            let head = format!("{} ", surface.symbol);
+            let filter = cursor.shape(mode).map(|shape| Caret {
+                at: filter_at(&head),
+                shape,
+            });
+            let mut left = format!("{head}{query}{filter_glyph}");
+            let mut prompt = None;
             if let Some(s) = shown {
                 if !query.is_empty() {
                     left.push_str("  ");
                 }
+                prompt = prompt_caret(&left);
                 left.push_str(&s);
                 left.push_str(prompt_cursor);
             }
@@ -191,9 +300,40 @@ pub fn title_in(
             if let Some(m) = mode {
                 right.push(mode_term(m).symbol.to_owned());
             }
-            right_aligned(&left, &right.join("  "), cols)
+            (
+                right_aligned(&left, &right.join("  "), cols),
+                filter.or(prompt),
+            )
         }
+    };
+    OverlayLine::new(text, LineRole::Title).with_caret(caret)
+}
+
+#[must_use]
+pub fn rename_line(labels: PickerLabels, buffer: &str, at: usize, cursor: Cursor) -> OverlayLine {
+    if cursor.glyph() {
+        return OverlayLine::new(
+            format!("  {} {RENAME_ECHO}{buffer}\u{258f}", NOTICE.say(labels)),
+            LineRole::Hint,
+        );
     }
+    let head = match labels {
+        PickerLabels::Symbols => "  \u{2254} ".to_owned(),
+        PickerLabels::Words => format!("  {RENAME_ECHO}"),
+    };
+    let at = head.chars().count() + at.min(buffer.chars().count());
+    OverlayLine::new(format!("{head}{buffer}"), LineRole::Title).with_caret(
+        cursor.prompt_shape().map(|shape| Caret {
+            at,
+            shape: if shape == CaretShape::Block
+                && at >= head.chars().count() + buffer.chars().count()
+            {
+                CaretShape::Bar
+            } else {
+                shape
+            },
+        }),
+    )
 }
 
 #[must_use]
@@ -357,6 +497,9 @@ pub struct SessionCard<'a> {
     pub footer: Option<&'a str>,
     pub max_cols: usize,
     pub search: Option<&'a View>,
+    pub cursor: Cursor,
+    pub keymap: Keymap,
+    pub rename: Option<(&'a str, usize)>,
 }
 
 fn card_cols(lines: &[OverlayLine], max_cols: usize) -> usize {
@@ -378,10 +521,18 @@ fn highlights(query: &str, text: &str) -> Vec<usize> {
     }
 }
 
-fn help_line(labels: PickerLabels, mode: Option<Mode>, surface: Surface) -> Option<OverlayLine> {
+fn help_line(
+    labels: PickerLabels,
+    mode: Option<Mode>,
+    surface: Surface,
+    keymap: Keymap,
+) -> Option<OverlayLine> {
     mode.map(|m| {
         OverlayLine::new(
-            format!("  {}", crate::picker::keys::help_in(m, surface, labels)),
+            format!(
+                "  {}",
+                crate::picker::keys::help_with(m, surface, labels, keymap)
+            ),
             LineRole::Hint,
         )
     })
@@ -394,7 +545,9 @@ impl SessionCard<'_> {
     ) -> Vec<OverlayLine> {
         let labels = self.labels;
         let mut body: Vec<OverlayLine> = Vec::new();
-        if let Some(msg) = self.notice {
+        if let Some((buffer, at)) = self.rename {
+            body.push(rename_line(labels, buffer, at, self.cursor));
+        } else if let Some(msg) = self.notice {
             body.push(OverlayLine::new(
                 format!("  {} {msg}", NOTICE.say(labels)),
                 LineRole::Hint,
@@ -438,7 +591,7 @@ impl SessionCard<'_> {
         if let Some(f) = self.footer {
             body.push(OverlayLine::new(format!("  {f}"), LineRole::Hint));
         }
-        let help = help_line(labels, self.mode, Surface::Session);
+        let help = help_line(labels, self.mode, Surface::Session, self.keymap);
         let mut measured: Vec<OverlayLine> = body.clone();
         measured.extend(help.clone());
         let cols = card_cols(&measured, self.max_cols);
@@ -447,17 +600,15 @@ impl SessionCard<'_> {
         }
         let count = (!self.disabled).then_some((self.selected, self.results.len()));
         let mut lines = Vec::with_capacity(body.len() + 2);
-        lines.push(OverlayLine::new(
-            title_in(
-                labels,
-                SESSION,
-                self.query,
-                self.mode,
-                count,
-                cols,
-                self.search,
-            ),
-            LineRole::Title,
+        lines.push(title_line(
+            labels,
+            SESSION,
+            self.query,
+            self.mode,
+            count,
+            cols,
+            self.search,
+            self.cursor,
         ));
         lines.extend(body);
         lines.extend(help);
@@ -474,6 +625,8 @@ pub struct DirCard<'a> {
     pub home: Option<&'a std::path::Path>,
     pub max_cols: usize,
     pub search: Option<&'a View>,
+    pub cursor: Cursor,
+    pub keymap: Keymap,
 }
 
 impl DirCard<'_> {
@@ -503,15 +656,21 @@ impl DirCard<'_> {
                 );
             }
         }
-        let help = help_line(labels, self.mode, Surface::Dir);
+        let help = help_line(labels, self.mode, Surface::Dir, self.keymap);
         let mut measured = body.clone();
         measured.extend(help.clone());
         let cols = card_cols(&measured, self.max_cols);
         let count = Some((self.selected, self.results.len()));
         let mut lines = Vec::with_capacity(body.len() + 2);
-        lines.push(OverlayLine::new(
-            title_in(labels, DIR, self.query, self.mode, count, cols, self.search),
-            LineRole::Title,
+        lines.push(title_line(
+            labels,
+            DIR,
+            self.query,
+            self.mode,
+            count,
+            cols,
+            self.search,
+            self.cursor,
         ));
         lines.extend(body);
         lines.extend(help);
@@ -539,10 +698,8 @@ pub fn glyphs() -> Vec<char> {
     for (_, g) in KEYS {
         take(g);
     }
-    for b in crate::picker::keys::BINDINGS
-        .iter()
-        .chain(crate::picker::keys::RENAME_BINDINGS)
-    {
+    take("\u{258f}");
+    for b in crate::picker::keys::BINDINGS {
         take(b.kind.glyph());
     }
     take(crate::picker::component::MARKER);
@@ -648,8 +805,11 @@ mod tests {
             disabled: false,
             notice: None,
             footer: Some("\u{26a0} grafana-alerts\u{2717} 2\u{25cc}"),
+            rename: None,
             max_cols: 96,
             search: None,
+            cursor: Cursor::default(),
+            keymap: Keymap::default(),
         }
         .lines(&mut |_| (255, None))
     }
@@ -672,8 +832,38 @@ mod tests {
             disabled: false,
             notice: None,
             footer: None,
+            rename: None,
             max_cols: 96,
             search: Some(search),
+            cursor: Cursor::default(),
+            keymap: Keymap::default(),
+        }
+        .lines(&mut |_| (255, None))
+    }
+
+    fn edited<'a>(
+        labels: PickerLabels,
+        mode: Option<Mode>,
+        query: &'a str,
+        at: usize,
+        rename: Option<(&'a str, usize)>,
+    ) -> Vec<OverlayLine> {
+        SessionCard {
+            labels,
+            mode,
+            query,
+            results: &[],
+            selected: 0,
+            shown: 0..0,
+            below: 0,
+            disabled: false,
+            notice: None,
+            footer: None,
+            rename,
+            max_cols: 96,
+            search: None,
+            cursor: Cursor::new(PickerCursor::Vim, Some(at)),
+            keymap: Keymap::default(),
         }
         .lines(&mut |_| (255, None))
     }
@@ -704,6 +894,14 @@ mod tests {
                         .collect();
                     out.push_str(&format!("\n/|{}", under.trim_end()));
                 }
+                if let Some(caret) = l.caret {
+                    let col: usize = l.text.chars().take(caret.at).map(char_width).sum();
+                    let mark = match caret.shape {
+                        CaretShape::Bar => "\u{258f}",
+                        CaretShape::Block => "\u{2588}",
+                    };
+                    out.push_str(&format!("\nc|{}{mark}", " ".repeat(col)));
+                }
                 out
             })
             .collect::<Vec<_>>()
@@ -733,6 +931,8 @@ mod tests {
                     home: Some(std::path::Path::new("/home/op")),
                     max_cols: 96,
                     search: None,
+                    cursor: Cursor::default(),
+                    keymap: Keymap::default(),
                 }
                 .lines(),
             )
@@ -748,22 +948,28 @@ mod tests {
             disabled: true,
             notice: Some("tear refused the switch"),
             footer: None,
+            rename: None,
             max_cols: 96,
             search: None,
+            cursor: Cursor::default(),
+            keymap: Keymap::default(),
         }
         .lines(&mut |_| (255, None));
         let prompt = View {
             prompt: Some("/ti".to_owned()),
+            cursor: Some(3),
             pattern: Some("ti".to_owned()),
             wrapped: false,
         };
         let confirmed = View {
             prompt: None,
+            cursor: None,
             pattern: Some("Mado".to_owned()),
             wrapped: true,
         };
         let lower = View {
             prompt: None,
+            cursor: None,
             pattern: Some("mado".to_owned()),
             wrapped: false,
         };
@@ -777,6 +983,8 @@ mod tests {
                 home: Some(std::path::Path::new("/home/op")),
                 max_cols: 96,
                 search: Some(&lower),
+                cursor: Cursor::default(),
+                keymap: Keymap::default(),
             }
             .lines(),
         );
@@ -831,6 +1039,28 @@ mod tests {
                 render(&searched(labels, Mode::Normal, &rows[..4], 0, &lower)),
             ),
             ("dirs searched, normal", dir_search),
+            (
+                "normal, block on the cursor mid-line",
+                render(&edited(labels, Some(Mode::Normal), "alpha beta", 6, None)),
+            ),
+            (
+                "normal, empty line",
+                render(&edited(labels, Some(Mode::Normal), "", 0, None)),
+            ),
+            (
+                "insert, bar mid-line",
+                render(&edited(labels, Some(Mode::Insert), "alpha beta", 5, None)),
+            ),
+            (
+                "rename prompt",
+                render(&edited(
+                    labels,
+                    Some(Mode::Rename),
+                    "",
+                    0,
+                    Some(("tide pool", 4)),
+                )),
+            ),
         ]
         .iter()
         .map(|(name, body)| format!("## {name}\n{body}\n"))
@@ -852,6 +1082,103 @@ mod tests {
         assert!(
             got == want,
             "{path} differs; the card renders as:\n<<<\n{got}>>>"
+        );
+    }
+
+    #[test]
+    fn the_cursor_is_drawn_in_every_mode_at_the_edit_point() {
+        use CaretShape::{Bar, Block};
+        let at = |mode, style, q: &str, c: Option<usize>| {
+            title_line(
+                PickerLabels::Symbols,
+                SESSION,
+                q,
+                mode,
+                None,
+                40,
+                None,
+                Cursor::new(style, c),
+            )
+        };
+        let caret = |mode, style, q: &str, c| at(mode, style, q, c).caret;
+        assert_eq!(
+            caret(Some(Mode::Normal), PickerCursor::Vim, "tide", Some(1)),
+            Some(Caret {
+                at: 3,
+                shape: Block
+            })
+        );
+        assert_eq!(
+            caret(Some(Mode::Insert), PickerCursor::Vim, "tide", Some(1)),
+            Some(Caret { at: 3, shape: Bar })
+        );
+        assert_eq!(
+            caret(None, PickerCursor::Vim, "tide", None),
+            Some(Caret { at: 6, shape: Bar }),
+            "plain keys: a bar at the end"
+        );
+        assert_eq!(
+            caret(Some(Mode::Normal), PickerCursor::Bar, "tide", Some(1)).map(|c| c.shape),
+            Some(Bar)
+        );
+        assert_eq!(
+            caret(Some(Mode::Insert), PickerCursor::Block, "tide", Some(1)).map(|c| c.shape),
+            Some(Block)
+        );
+        assert_eq!(
+            caret(Some(Mode::Normal), PickerCursor::Glyph, "tide", Some(1)),
+            None
+        );
+        assert!(
+            at(Some(Mode::Insert), PickerCursor::Glyph, "ti", None)
+                .text
+                .starts_with("\u{25b6} ti\u{2588}")
+        );
+        assert!(
+            !at(Some(Mode::Insert), PickerCursor::Vim, "ti", None)
+                .text
+                .contains(CURSOR)
+        );
+        let prompt = View {
+            prompt: Some("/ab".into()),
+            cursor: Some(2),
+            pattern: Some("ab".into()),
+            wrapped: false,
+        };
+        let line = title_line(
+            PickerLabels::Symbols,
+            SESSION,
+            "",
+            Some(Mode::Search),
+            None,
+            40,
+            Some(&prompt),
+            Cursor::default(),
+        );
+        assert_eq!(
+            line.caret,
+            Some(Caret { at: 4, shape: Bar }),
+            "{}",
+            line.text
+        );
+        let words = title_line(
+            PickerLabels::Words,
+            SESSION,
+            "tide",
+            Some(Mode::Normal),
+            None,
+            40,
+            None,
+            Cursor::new(PickerCursor::Vim, Some(0)),
+        );
+        assert_eq!(words.text.chars().nth(words.caret.unwrap().at), Some('t'));
+        let rename = rename_line(PickerLabels::Symbols, "tide", 2, Cursor::default());
+        assert_eq!(rename.text.chars().nth(rename.caret.unwrap().at), Some('d'));
+        assert!(
+            rename_line(PickerLabels::Words, "tide", 4, Cursor::GLYPH)
+                .text
+                .ends_with("tide\u{258f}"),
+            "glyph keeps the previous rename echo"
         );
     }
 
@@ -938,6 +1265,7 @@ mod tests {
         assert!(n.ends_with("\u{27e8}N\u{27e9}"), "{n}");
         let prompt = View {
             prompt: Some("/fl".into()),
+            cursor: None,
             pattern: Some("fl".into()),
             wrapped: false,
         };
@@ -954,6 +1282,7 @@ mod tests {
         assert!(p.ends_with("\u{27e8}/\u{27e9}"), "{p}");
         let wrapped = View {
             prompt: None,
+            cursor: None,
             pattern: Some("fl".into()),
             wrapped: true,
         };
