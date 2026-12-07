@@ -85,6 +85,29 @@ pub enum Kind {
 }
 
 impl Kind {
+    #[must_use]
+    pub fn glyph(self) -> &'static str {
+        match self {
+            Self::Down | Self::Up => "\u{2195}",
+            Self::First | Self::Last => "\u{21a5}\u{21a7}",
+            Self::HalfDown | Self::HalfUp => "\u{bd}",
+            Self::PageDown | Self::PageUp => "\u{21de}\u{21df}",
+            Self::Accept => "\u{2192}",
+            Self::Close => "\u{2715}",
+            Self::Insert => crate::picker::card::INSERT.symbol,
+            Self::Normal => crate::picker::card::NORMAL.symbol,
+            Self::Delete => "\u{2326}",
+            Self::Rename => "\u{2254}",
+            Self::Reattach => "\u{2299}",
+            Self::Yank => "\u{22a1}",
+            Self::Repeat => "\u{21aa}",
+            Self::Mark => "\u{25c8}",
+            Self::Jump => "\u{2197}",
+            Self::Backspace | Self::DeleteWord => "\u{232b}",
+            Self::ClearQuery => "\u{2205}",
+        }
+    }
+
     fn verb(self, arg: Option<char>) -> Verb {
         match self {
             Self::Down => Verb::Down,
@@ -392,21 +415,40 @@ pub fn rename_verb(token: &str) -> Option<Verb> {
     }
 }
 
-#[must_use]
-pub fn help(mode: Mode, surface: Surface) -> String {
-    let mut groups: Vec<(&'static str, Vec<&'static str>)> = Vec::new();
+fn help_groups(mode: Mode, surface: Surface) -> Vec<(&'static str, Kind, Vec<&'static str>)> {
+    let mut groups: Vec<(&'static str, Kind, Vec<&'static str>)> = Vec::new();
     for b in BINDINGS {
         if b.mode != mode || b.help.is_empty() || (b.session_only && surface != Surface::Session) {
             continue;
         }
-        match groups.iter_mut().find(|(h, _)| *h == b.help) {
-            Some((_, keys)) => keys.push(b.keys),
-            None => groups.push((b.help, vec![b.keys])),
+        match groups.iter_mut().find(|(h, _, _)| *h == b.help) {
+            Some((_, _, keys)) => keys.push(b.keys),
+            None => groups.push((b.help, b.kind, vec![b.keys])),
         }
     }
     groups
+}
+
+#[must_use]
+pub fn help(mode: Mode, surface: Surface) -> String {
+    help_in(mode, surface, crate::config::PickerLabels::Words)
+}
+
+#[must_use]
+pub fn help_in(mode: Mode, surface: Surface, labels: crate::config::PickerLabels) -> String {
+    help_groups(mode, surface)
         .iter()
-        .map(|(h, keys)| format!("{} {h}", keys.join("/")))
+        .map(|(h, kind, keys)| match labels {
+            crate::config::PickerLabels::Words => format!("{} {h}", keys.join("/")),
+            crate::config::PickerLabels::Symbols => format!(
+                "{} {}",
+                keys.iter()
+                    .map(|k| crate::picker::card::key(k))
+                    .collect::<Vec<_>>()
+                    .join("/"),
+                kind.glyph()
+            ),
+        })
         .collect::<Vec<_>>()
         .join("  ")
 }
@@ -426,6 +468,7 @@ pub fn word_cut(text: &str) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use unicode_width::UnicodeWidthStr;
 
     fn feed_all(state: &mut VimState, keys: &str, surface: Surface) -> Vec<(Verb, usize)> {
         split(keys)
@@ -603,6 +646,46 @@ mod tests {
             "no delete on dirs"
         );
         assert!(help(Mode::Insert, Surface::Session).contains("<Esc> normal"));
+    }
+
+    #[test]
+    fn the_symbol_help_line_pairs_each_key_glyph_with_its_verb_glyph() {
+        use crate::config::PickerLabels;
+        let normal = help_in(Mode::Normal, Surface::Session, PickerLabels::Symbols);
+        for b in BINDINGS
+            .iter()
+            .filter(|b| b.mode == Mode::Normal && !b.help.is_empty())
+        {
+            let k = crate::picker::card::key(b.keys);
+            assert!(normal.contains(&k), "{} missing from {normal}", k);
+            assert!(
+                normal.contains(b.kind.glyph()),
+                "{:?} missing from {normal}",
+                b.kind
+            );
+            assert!(
+                !normal.contains(b.help),
+                "the word {} leaked into {normal}",
+                b.help
+            );
+        }
+        assert!(normal.contains("j/k \u{2195}"), "{normal}");
+        assert!(normal.contains("\u{238b}/q \u{2715}"), "{normal}");
+        assert!(
+            !normal.contains('<'),
+            "no <Key> spelling in symbols: {normal}"
+        );
+        let insert = help_in(Mode::Insert, Surface::Session, PickerLabels::Symbols);
+        assert!(insert.starts_with("\u{238b} \u{27e8}N\u{27e9}"), "{insert}");
+        assert!(insert.contains("\u{2303}n/\u{2303}p \u{2195}"), "{insert}");
+        assert_eq!(
+            help_in(Mode::Normal, Surface::Session, PickerLabels::Words),
+            help(Mode::Normal, Surface::Session),
+        );
+        assert!(
+            UnicodeWidthStr::width(normal.as_str())
+                < UnicodeWidthStr::width(help(Mode::Normal, Surface::Session).as_str())
+        );
     }
 
     #[test]

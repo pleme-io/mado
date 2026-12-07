@@ -76,7 +76,7 @@ impl Tier {
     /// for, because it is what keeps the board legible to a colour-blind
     /// reader and in a washed-out theme.
     #[must_use]
-    pub fn glyph(self) -> &'static str {
+    pub const fn glyph(self) -> &'static str {
         match self {
             Tier::Critical => "\u{25b2}", // ▲ filled
             Tier::High => "\u{25b3}",     // △ hollow
@@ -90,16 +90,16 @@ impl Tier {
 pub enum State {
     /// Waiting for you (○).
     Latent,
-    /// A session is open on it (◐).
+    /// A session is open on it (◉).
     Working,
 }
 
 impl State {
     #[must_use]
-    pub fn glyph(self) -> &'static str {
+    pub const fn glyph(self) -> &'static str {
         match self {
             State::Latent => "\u{25cb}",  // ○
-            State::Working => "\u{25d0}", // ◐
+            State::Working => "\u{25c9}", // ◉
         }
     }
 }
@@ -200,7 +200,7 @@ fn render_one(row: &BoardRow, body_width: usize) -> String {
         field(&mut out, d, &mut sep);
     }
     if row.repeats >= 2 {
-        let mut r = String::from("\u{d7}"); // ×
+        let mut r = String::from(REPEATS);
         r.push_str(&row.repeats.to_string());
         field(&mut out, &r, &mut sep);
     }
@@ -211,6 +211,27 @@ fn render_one(row: &BoardRow, body_width: usize) -> String {
 }
 
 // ── Lane health ──────────────────────────────────────────────────────
+
+pub const DEGRADED: &str = "\u{25cc}";
+pub const WARN: &str = "\u{26a0}";
+pub const REPEATS: &str = "\u{d7}";
+
+pub const CHROME: &[&str] = &[
+    Tier::Critical.glyph(),
+    Tier::High.glyph(),
+    State::Latent.glyph(),
+    State::Working.glyph(),
+    DEGRADED,
+    WARN,
+    REPEATS,
+];
+
+pub const EMOJI: &[crate::suggest::SourceStatus] = &[
+    crate::suggest::SourceStatus::TimedOut,
+    crate::suggest::SourceStatus::AuthMissing,
+    crate::suggest::SourceStatus::Unconfigured,
+    crate::suggest::SourceStatus::Error,
+];
 
 /// Why a source lane is not reporting, as one glyph.
 ///
@@ -258,7 +279,7 @@ pub fn health_line(
         return None;
     }
     const NAMED: usize = 3;
-    let mut line = String::from("\u{26a0} "); // ⚠
+    let mut line = format!("{WARN} ");
     for (i, (slug, status)) in blind.iter().take(NAMED).enumerate() {
         if i > 0 {
             line.push(' ');
@@ -277,11 +298,8 @@ pub fn health_line(
         if !blind.is_empty() {
             line.push_str("  ");
         }
-        // ◑ = works sometimes. Distinct from ◐ (a row being worked on):
-        // different half, different meaning, and they never co-occur in
-        // one line.
         line.push_str(&degraded.to_string());
-        line.push('\u{25d1}');
+        line.push_str(DEGRADED);
     }
     Some(line)
 }
@@ -424,7 +442,7 @@ mod tests {
             "un-named blind lanes are counted: {line}"
         );
         assert!(
-            line.contains("4\u{25d1}"),
+            line.contains("4\u{25cc}"),
             "degraded collapse to a count: {line}"
         );
         // The prose is gone.
@@ -442,6 +460,6 @@ mod tests {
     #[test]
     fn degraded_only_footer_has_no_leading_gap() {
         let line = health_line(&[], 3).unwrap();
-        assert_eq!(line, "\u{26a0} 3\u{25d1}");
+        assert_eq!(line, "\u{26a0} 3\u{25cc}");
     }
 }

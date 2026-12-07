@@ -25,6 +25,7 @@
 //! `tear-picker` crate, which the other "curated data + live fuzzy search" tools (frost
 //! pickers, Ctrl-R history, skim-tab, tend) consume the same way.
 
+pub mod card;
 pub mod component;
 pub mod jump;
 pub mod keys;

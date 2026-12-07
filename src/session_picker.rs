@@ -441,7 +441,7 @@ impl PracaPickerBridge {
                 body.push_str(st.item.title.trim());
                 let age = now.saturating_sub(st.first_seen_ms / 1000);
                 crate::board_row::BoardRow {
-                    // ◐ in progress (accepted, session open) vs ○ latent —
+                    // ◉ in progress (accepted, session open) vs ○ latent —
                     // the board legibly separates "waiting" from "worked".
                     state: if matches!(st.state, crate::suggest::SuggestionState::Accepted { .. }) {
                         crate::board_row::State::Working
@@ -1761,7 +1761,7 @@ mod tests {
         assert!(footer.contains("datadog-monitors\u{1f511}"), "{footer}");
         // Both blind lanes are NAMED — naming is what makes them actionable.
         assert!(
-            !footer.contains('\u{25d1}'),
+            !footer.contains('\u{25cc}'),
             "nothing is merely degraded here: {footer}"
         );
     }
@@ -1790,7 +1790,7 @@ mod tests {
         let footer = bridge
             .health_footer()
             .expect("a degraded lane still surfaces");
-        assert!(footer.contains("1\u{25d1}"), "{footer}");
+        assert!(footer.contains("1\u{25cc}"), "{footer}");
         assert!(
             !footer.contains("jira-sprint"),
             "weather is a count, not a name: {footer}"
@@ -1805,7 +1805,7 @@ mod tests {
         let footer = bridge.health_footer().expect("blind lanes surface");
         assert!(footer.contains("grafana-alerts\u{1f511}"), "{footer}");
         assert!(
-            footer.contains("1\u{25d1}"),
+            footer.contains("1\u{25cc}"),
             "both halves coexist: {footer}"
         );
     }

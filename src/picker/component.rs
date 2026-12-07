@@ -44,6 +44,7 @@ pub struct OverlayStyle {
     /// list — what makes juggling sessions feel sleek).
     pub selected_bg: Color,
     pub matched: Color,
+    pub secondary: Color,
 }
 
 impl OverlayStyle {
@@ -62,6 +63,7 @@ impl OverlayStyle {
             border: Color::new(0x88, 0xC0, 0xD0),      // Nord frost (edge)
             selected_bg: Color::new(0x43, 0x4C, 0x5E), // Nord polar 2 (highlight bar)
             matched: Color::new(0x88, 0xC0, 0xD0),
+            secondary: Color::new(0x7B, 0x88, 0xA1),
         }
     }
 }
@@ -106,6 +108,7 @@ pub struct OverlayLine {
     /// view renders byte-identically to before).
     pub highlights: Vec<usize>,
     pub row: Option<usize>,
+    pub dim: Option<std::ops::Range<usize>>,
 }
 
 impl OverlayLine {
@@ -118,7 +121,14 @@ impl OverlayLine {
             color: None,
             highlights: Vec::new(),
             row: None,
+            dim: None,
         }
+    }
+
+    #[must_use]
+    pub fn with_dim(mut self, dim: Option<std::ops::Range<usize>>) -> Self {
+        self.dim = dim.filter(|r| !r.is_empty());
+        self
     }
 
     #[must_use]
@@ -163,6 +173,10 @@ impl OverlayLine {
         if let Some(body) = body {
             line.text = format!("{}{body}", if on { MARKER } else { UNMARKED });
         }
+        line.highlights.retain(|&p| p != 0);
+        if on {
+            line.highlights.insert(0, 0);
+        }
         line.role = if on {
             LineRole::Selected
         } else {
@@ -200,36 +214,43 @@ pub fn mix(a: Color, b: Color, t: f32) -> Color {
 /// from a set of matched CHAR positions. The renderer turns each run into a
 /// glyphon span (matched runs get the accent colour). Pure — the unit the
 /// highlight render is tested through.
+#[cfg(test)]
 #[must_use]
 pub fn highlight_runs(text: &str, positions: &[usize]) -> Vec<(std::ops::Range<usize>, bool)> {
-    if positions.is_empty() {
-        return if text.is_empty() {
-            Vec::new()
-        } else {
-            vec![(0..text.len(), false)]
-        };
-    }
+    style_runs(text, positions, None)
+        .into_iter()
+        .map(|(r, run)| (r, run == Run::Matched))
+        .collect()
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Run {
+    Plain,
+    Matched,
+    Dim,
+}
+
+#[must_use]
+pub fn style_runs(
+    text: &str,
+    positions: &[usize],
+    dim: Option<&std::ops::Range<usize>>,
+) -> Vec<(std::ops::Range<usize>, Run)> {
     let set: std::collections::HashSet<usize> = positions.iter().copied().collect();
-    let mut runs: Vec<(std::ops::Range<usize>, bool)> = Vec::new();
-    let mut run_start = 0usize;
-    let mut run_hl: Option<bool> = None;
-    for (ci, (byte, _ch)) in text.char_indices().enumerate() {
-        let hl = set.contains(&ci);
-        match run_hl {
-            None => {
-                run_hl = Some(hl);
-                run_start = byte;
-            }
-            Some(prev) if prev != hl => {
-                runs.push((run_start..byte, prev));
-                run_hl = Some(hl);
-                run_start = byte;
-            }
-            _ => {}
+    let mut runs: Vec<(std::ops::Range<usize>, Run)> = Vec::new();
+    for (ci, (byte, ch)) in text.char_indices().enumerate() {
+        let run = if set.contains(&ci) {
+            Run::Matched
+        } else if dim.is_some_and(|d| d.contains(&ci)) {
+            Run::Dim
+        } else {
+            Run::Plain
+        };
+        let end = byte + ch.len_utf8();
+        match runs.last_mut() {
+            Some((r, last)) if *last == run => r.end = end,
+            _ => runs.push((byte..end, run)),
         }
-    }
-    if let Some(prev) = run_hl {
-        runs.push((run_start..text.len(), prev));
     }
     runs
 }
@@ -530,6 +551,37 @@ mod tests {
         assert_eq!(clip_span(50.0, 10.0, (10.0, 50.0)), None);
         assert_eq!(w.rows(40), 2..7);
         assert_eq!(layout.row_y(6.0, 10.0), Some(45.0));
+    }
+
+    #[test]
+    fn style_runs_dim_the_secondary_text_and_let_a_match_win() {
+        let text = "\u{203a} tide    mado";
+        let runs = style_runs(text, &[2, 11], Some(&(10..14)));
+        let kinds: Vec<(&str, Run)> = runs.iter().map(|(r, k)| (&text[r.clone()], *k)).collect();
+        assert_eq!(
+            kinds,
+            vec![
+                ("\u{203a} ", Run::Plain),
+                ("t", Run::Matched),
+                ("ide    ", Run::Plain),
+                ("m", Run::Dim),
+                ("a", Run::Matched),
+                ("do", Run::Dim),
+            ]
+        );
+        assert_eq!(style_runs("abc", &[], None), vec![(0..3, Run::Plain)]);
+        assert!(style_runs("", &[1], Some(&(0..4))).is_empty());
+    }
+
+    #[test]
+    fn the_marked_row_wears_the_accent_on_its_marker() {
+        let line = OverlayLine::new(format!("{UNMARKED}tide"), LineRole::Row)
+            .with_row(0)
+            .with_highlights(vec![3]);
+        let on = line.marked(true);
+        assert_eq!(on.highlights, vec![0, 3], "the marker glows in the accent");
+        let off = on.marked(false);
+        assert_eq!(off.highlights, vec![3], "and stops when the bar leaves");
     }
 
     #[test]

@@ -431,6 +431,8 @@ struct OverlayShapeKey {
     text: String,
     highlights: Vec<usize>,
     accent: [u8; 4],
+    dim: Option<std::ops::Range<usize>>,
+    secondary: [u8; 4],
     family: String,
     size_bits: u32,
     line_bits: u32,
@@ -440,22 +442,35 @@ impl OverlayShapeKey {
     fn new(
         line: &crate::picker::component::OverlayLine,
         max_chars: usize,
-        accent: Color,
+        (accent, secondary): (Color, Color),
         accent_alpha: u8,
         family: &str,
         size: f32,
         line_h: f32,
     ) -> Self {
         let (text, highlights) = truncate_overlay_text(&line.text, &line.highlights, max_chars);
+        let kept = text.chars().count();
+        let dim = line
+            .dim
+            .clone()
+            .map(|d| d.start.min(kept)..d.end.min(kept))
+            .filter(|d| !d.is_empty());
         let accent = if highlights.is_empty() {
             [0; 4]
         } else {
             [accent.r, accent.g, accent.b, accent_alpha]
         };
+        let secondary = if dim.is_none() {
+            [0; 4]
+        } else {
+            [secondary.r, secondary.g, secondary.b, accent_alpha]
+        };
         Self {
             text,
             highlights,
             accent,
+            dim,
+            secondary,
             family: family.to_owned(),
             size_bits: size.to_bits(),
             line_bits: line_h.to_bits(),
@@ -516,20 +531,42 @@ fn max_overlay_content_w(width: u32, pad: f32, pad_x: f32) -> f32 {
 fn truncate_overlay_text(
     text: &str,
     highlights: &[usize],
-    max_chars: usize,
+    max_cols: usize,
 ) -> (String, Vec<usize>) {
-    let char_count = text.chars().count();
-    if char_count <= max_chars {
+    use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
+    if UnicodeWidthStr::width(text) <= max_cols {
         return (text.to_string(), highlights.to_vec());
     }
-    if max_chars == 0 {
+    if max_cols == 0 {
         return (String::new(), Vec::new());
     }
-    let keep = max_chars.saturating_sub(1);
+    let budget = max_cols - 1;
+    let mut clusters: Vec<(usize, String)> = Vec::new();
+    let mut joined = false;
+    for (i, c) in text.chars().enumerate() {
+        let zero = UnicodeWidthChar::width(c).unwrap_or(0) == 0;
+        match clusters.last_mut() {
+            Some(last) if zero || joined => last.1.push(c),
+            _ => clusters.push((i, c.to_string())),
+        }
+        joined = c == '\u{200d}';
+    }
+    let mut used = 0usize;
+    let mut keep = 0usize;
+    for (k, (_, cluster)) in clusters.iter().enumerate() {
+        let w = UnicodeWidthStr::width(cluster.as_str());
+        if used + w > budget {
+            break;
+        }
+        used += w;
+        keep = clusters
+            .get(k + 1)
+            .map_or_else(|| text.chars().count(), |next| next.0);
+    }
     let truncated: String = text
         .chars()
         .take(keep)
-        .chain(std::iter::once('…'))
+        .chain(std::iter::once('\u{2026}'))
         .collect();
     let kept_highlights = highlights.iter().copied().filter(|&p| p < keep).collect();
     (truncated, kept_highlights)
@@ -1596,6 +1633,7 @@ pub struct TerminalRenderer {
     overlay_focus: Arc<Mutex<crate::ux::modes::Overlay>>,
     overlay_hits: Arc<Mutex<crate::picker::pointer::OverlayHits>>,
     picker_mode: Arc<Mutex<Option<crate::picker::keys::Mode>>>,
+    picker_labels: crate::config::PickerLabels,
     recovery: Arc<Mutex<crate::recovery::RecoveryMenuState>>,
     /// Floating browser panels to composite this frame (engine-written mirror,
     /// in z draw-order). Empty ⇒ the float pass is skipped entirely.
@@ -2518,6 +2556,7 @@ impl TerminalRenderer {
             overlay_focus: Arc::new(Mutex::new(crate::ux::modes::Overlay::None)),
             overlay_hits: Arc::new(Mutex::new(crate::picker::pointer::OverlayHits::default())),
             picker_mode: Arc::new(Mutex::new(None)),
+            picker_labels: crate::config::PickerLabels::default(),
             recovery: Arc::new(Mutex::new(crate::recovery::RecoveryMenuState::new())),
             float_panels: Arc::new(Mutex::new(Vec::new())),
             hover_link: Arc::new(Mutex::new(None)),
@@ -2742,6 +2781,7 @@ impl TerminalRenderer {
         self.bell_flash_peak = config.motion.bell_flash.peak_alpha.clamp(0.0, 1.0);
         self.bell_flash_curve = config.motion.bell_flash.easing.curve();
         self.session_picker_anchor = config.tear.session_picker_anchor;
+        self.picker_labels = config.picker.labels;
         self.suggestion_shade_in_ms = config.suggestions.shade_in_ms;
         self.set_seam_config(
             config.display.seam_auto_tune,
@@ -3682,26 +3722,19 @@ impl TerminalRenderer {
         }
     }
 
-    fn picker_title(&self, label: &str, query: &str) -> crate::picker::component::OverlayLine {
-        use crate::picker::component::{LineRole, OverlayLine, mix};
+    fn tint_title(&self, lines: &mut [crate::picker::component::OverlayLine]) {
+        use crate::picker::component::mix;
         use crate::picker::keys::Mode;
         let mode = self.picker_mode.lock().ok().and_then(|g| *g);
         let normal =
             self.overlay_motion
                 .mode_mix(if mode == Some(Mode::Normal) { 1.0 } else { 0.0 });
-        let text = match mode {
-            None => format!("\u{25b6} {label}  {query}\u{2588}"),
-            Some(Mode::Insert) => format!("\u{25b6} {label}  {query}\u{2588}   INSERT"),
-            Some(Mode::Normal) => format!("\u{25b6} {label}  {query}   NORMAL"),
-        };
-        let line = OverlayLine::new(text, LineRole::Title);
-        match mode {
-            None => line,
-            Some(_) => line.with_color(Some(mix(
+        if let (Some(_), Some(title)) = (mode, lines.first_mut()) {
+            title.color = Some(mix(
                 self.overlay_style.query,
                 self.overlay_style.selected,
                 normal,
-            ))),
+            ));
         }
     }
 
@@ -3712,9 +3745,19 @@ impl TerminalRenderer {
         use crate::picker::component::{LineRole, OverlayLine};
         let mode = self.picker_mode.lock().ok().and_then(|g| *g)?;
         Some(OverlayLine::new(
-            format!("  {}", crate::picker::keys::help(mode, surface)),
+            format!(
+                "  {}",
+                crate::picker::keys::help_in(mode, surface, self.picker_labels)
+            ),
             LineRole::Hint,
         ))
+    }
+
+    fn overlay_max_cols(&self, width: u32) -> usize {
+        (max_overlay_content_w(width, self.padding_px(), self.cell_width * 2.0)
+            / self.cell_width.max(1.0))
+        .floor()
+        .max(0.0) as usize
     }
 
     pub fn set_picker_mode(&mut self, mode: Arc<Mutex<Option<crate::picker::keys::Mode>>>) {
@@ -3783,9 +3826,7 @@ impl TerminalRenderer {
         // report. Truncating the STRING up front (not just clamping the
         // panel rect) means `vis_max_w()` below can never exceed this ceiling
         // in the first place — sealed the same way `max_lines` seals height.
-        let max_chars = (max_overlay_content_w(width, pad, pad_x) / self.cell_width.max(1.0))
-            .floor()
-            .max(0.0) as usize;
+        let max_chars = self.overlay_max_cols(width);
 
         let pad_y = line_h * 0.5;
         // Cap the rendered lines to those that fit the viewport (panel height
@@ -3860,7 +3901,7 @@ impl TerminalRenderer {
                 OverlayShapeKey::new(
                     line,
                     max_chars,
-                    self.overlay_style.matched,
+                    (self.overlay_style.matched, self.overlay_style.secondary),
                     ((f32::from(line.alpha)) * progress) as u8,
                     &self.font_family,
                     fs,
@@ -3878,7 +3919,7 @@ impl TerminalRenderer {
                 }
                 let (text, highlights) = (&key.text, &key.highlights);
                 let base = Attrs::new().family(Family::Name(&self.font_family));
-                let mut buf = if highlights.is_empty() {
+                let mut buf = if highlights.is_empty() && key.dim.is_none() {
                     // Common path (no query / no match): one run, unchanged. The
                     // line's colour comes from the TextArea default_color below.
                     frame.create_rich_buffer(&[(text.as_str(), base)], fs, line_h)
@@ -3887,17 +3928,21 @@ impl TerminalRenderer {
                     // the row's shade-in); unmatched runs carry no colour so they
                     // fall back to default_color (the role / urgency tint). This is
                     // the fzf-style "here's why this row matched" highlight.
+                    use crate::picker::component::Run;
                     let [r, g, b, a] = key.accent;
                     let accent = GlyphonColor::rgba(r, g, b, a);
-                    let runs = crate::picker::component::highlight_runs(text, highlights);
+                    let [r, g, b, a] = key.secondary;
+                    let secondary = GlyphonColor::rgba(r, g, b, a);
+                    let runs =
+                        crate::picker::component::style_runs(text, highlights, key.dim.as_ref());
                     let spans: Vec<(&str, Attrs)> = runs
                         .iter()
-                        .map(|(r, hl)| {
+                        .map(|(r, run)| {
                             let seg = &text[r.clone()];
-                            if *hl {
-                                (seg, base.clone().color(accent))
-                            } else {
-                                (seg, base.clone())
+                            match run {
+                                Run::Matched => (seg, base.clone().color(accent)),
+                                Run::Dim => (seg, base.clone().color(secondary)),
+                                Run::Plain => (seg, base.clone()),
                             }
                         })
                         .collect();
@@ -4166,31 +4211,19 @@ impl TerminalRenderer {
         height: u32,
         encoder: &mut wgpu::CommandEncoder,
     ) {
-        use crate::picker::component::{LineRole, OverlayLine, OverlaySpec};
-        // Screen-size-aware: build as many rows as the live surface affords
-        // (draw_overlay windows the built lines to the same fit), not a fixed 12.
-        let max_rows = self.overlay_row_budget(height).get();
-
-        let mut lines: Vec<OverlayLine> = Vec::with_capacity(max_rows + 1);
-        lines.push(self.picker_title("cd", query));
-        if results.is_empty() {
-            lines.push(OverlayLine::new(
-                "  (no matching directories)",
-                LineRole::Hint,
-            ));
-        } else {
-            for (i, (path, _score)) in results.iter().enumerate() {
-                let (marker, role) = if i == selected {
-                    ("\u{203a} ", LineRole::Selected)
-                } else {
-                    ("  ", LineRole::Row)
-                };
-                lines.push(
-                    OverlayLine::new(format!("{marker}{}", path.display()), role).with_row(i),
-                );
-            }
+        use crate::picker::component::OverlaySpec;
+        let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+        let mut lines = crate::picker::card::DirCard {
+            labels: self.picker_labels,
+            mode: self.picker_mode.lock().ok().and_then(|g| *g),
+            query,
+            results,
+            selected,
+            home: home.as_deref(),
+            max_cols: self.overlay_max_cols(width),
         }
-        lines.extend(self.picker_help(crate::picker::keys::Surface::Dir));
+        .lines();
+        self.tint_title(&mut lines);
         // The dir picker keeps the legacy top-drop anchor.
         self.draw_overlay(
             &OverlaySpec::new(crate::config::PickerAnchor::Top, lines),
@@ -4250,50 +4283,15 @@ impl TerminalRenderer {
         height: u32,
         encoder: &mut wgpu::CommandEncoder,
     ) {
-        use crate::picker::component::{LineRole, OverlayLine, OverlaySpec};
-        // Screen-size-aware visible cap: the Ctrl-S board fills a tall window
-        // and shrinks on a short one (was a fixed `WINDOW_ROWS = 12`).
+        use crate::picker::component::OverlaySpec;
+        use crate::session_picker::RowKind;
         let max_rows = self.overlay_row_budget(height).get();
-
-        // +4: title, possible notice, possible "… +N more", possible health.
+        let mode = self.picker_mode.lock().ok().and_then(|g| *g);
         let mut spec_scroll = None;
-        let mut lines: Vec<OverlayLine> = Vec::with_capacity(max_rows + 4);
-        lines.push(self.picker_title("session", query));
-        // A failed accept's one-line explanation — the board tells the
-        // operator instead of silently closing.
-        if let Some(msg) = notice {
-            let mut line = String::from("  \u{26a0} "); // ⚠
-            line.push_str(msg);
-            lines.push(OverlayLine::new(line, LineRole::Hint));
-        }
-        if disabled {
-            lines.push(OverlayLine::new(
-                "  (session switching disabled — set tear.session_switching = true)",
-                LineRole::Hint,
-            ));
-        } else if results.is_empty() {
-            lines.push(OverlayLine::new(
-                "  (type a name to create a session)",
-                LineRole::Hint,
-            ));
-        } else {
-            // Shade-in: ramp each suggestion row's alpha from when it first
-            // appeared on screen, so it dissolves in from the panel rather than
-            // popping. Prune the fade map to the currently-visible suggestion
-            // ids so a row that leaves + returns re-fades. Sessions/presets stay
-            // solid (alpha 255).
-            use crate::session_picker::RowKind;
-            // Frame-clock seconds (the sum of every presented frame's `dt`);
-            // the fade is a pure fn of this, so two renders at the same clock
-            // produce identical alpha.
-            let now = elapsed;
-            let mut fade = self.suggestion_fade.borrow_mut();
-            // Scroll window: keep the selected row visible even when the result
-            // set is longer than max_rows. Without this, selecting past row 12
-            // left the highlight off-screen (invisible selection). `start` puts
-            // `selected` at the window's bottom while scrolling down, then pins
-            // to the last full page so we never show blank rows past the end.
-            let help = usize::from(self.picker_mode.lock().is_ok_and(|g| g.is_some()));
+        let mut shown = 0..0;
+        let mut below = 0;
+        if !disabled && !results.is_empty() {
+            let help = usize::from(mode.is_some());
             let fixed = 1 + usize::from(notice.is_some()) + usize::from(footer.is_some()) + help;
             let room = max_rows.saturating_sub(fixed).max(1);
             let capacity = if results.len() <= room {
@@ -4305,9 +4303,12 @@ impl TerminalRenderer {
                 .overlay_motion
                 .scroll_window(selected, results.len(), capacity);
             spec_scroll = Some(scroll);
-            let shown = scroll.rows(results.len());
-            let start = shown.start;
-            let window = &results[shown];
+            shown = scroll.rows(results.len());
+            below = results.len().saturating_sub(scroll.start + scroll.capacity);
+        }
+        let now = elapsed;
+        let mut fade = self.suggestion_fade.borrow_mut();
+        if !disabled && !results.is_empty() {
             crate::picker::motion::keep_listed(
                 &mut fade,
                 results.iter().filter_map(|r| match r.kind {
@@ -4315,74 +4316,36 @@ impl TerminalRenderer {
                     _ => None,
                 }),
             );
-            for (i, row) in window.iter().enumerate() {
-                let abs = start + i;
-                let (marker, role) = if abs == selected {
-                    ("\u{203a} ", LineRole::Selected)
-                } else {
-                    ("  ", LineRole::Row)
-                };
-                let (alpha, color) = match row.kind {
-                    RowKind::Suggestion(id) => {
-                        let born = *fade.entry(id).or_insert(now);
-                        // Seconds → ms for shade_ramp. `now >= born` always
-                        // (monotonic render clock; `born` captured from the same
-                        // `elapsed`), so the max(0.0) is belt-and-suspenders.
-                        let a = crate::picker::motion::shade_alpha(
-                            now - born,
-                            self.suggestion_shade_in_ms,
-                        );
-                        // Urgency tint: an on-fire task glows hot; routine ones
-                        // keep the calm row colour (urgency_tint → None). Read
-                        // from the row itself — the bridge stamped it at list
-                        // time, so the frame loop takes no store lock.
-                        let tint = row
-                            .urgency
-                            .and_then(crate::theme::urgency_tint)
-                            .map(|(r, g, b)| Color::new(r, g, b));
-                        (a, tint)
-                    }
-                    _ => (255, None),
-                };
-                let text = format!("{marker}{}", row.label);
-                // Highlight the chars this query matched (the SAME praça matcher
-                // the rows are ranked by, so the highlight is exactly the match).
-                // Empty query → no positions → renders solid, unchanged.
-                let highlights = if query.trim().is_empty() {
-                    Vec::new()
-                } else {
-                    praca::index::fuzzy_indices(query, &text)
-                        .map(|(_, p)| p)
-                        .unwrap_or_default()
-                };
-                lines.push(
-                    OverlayLine::new(text, role)
-                        .with_alpha(alpha)
-                        .with_color(color)
-                        .with_highlights(highlights)
-                        .with_row(abs),
-                );
-            }
-            // Overflow affordance: how many rows lie below the window. A tiny
-            // "… +N more" footer tells the operator the stack continues.
-            let below = results.len().saturating_sub(scroll.start + scroll.capacity);
-            if below > 0 {
-                lines.push(OverlayLine::new(
-                    format!("  \u{2026} +{below} more"),
-                    LineRole::Hint,
-                ));
-            }
         }
-
-        // Health footer: one dim line naming blind lanes (erroring / needs
-        // auth / needs config), so a board that cannot see never reads as
-        // calm. Chrome, not a row — never selectable.
-        if let Some(f) = footer {
-            let mut line = String::from("  ");
-            line.push_str(f);
-            lines.push(OverlayLine::new(line, LineRole::Hint));
+        let shade_in_ms = self.suggestion_shade_in_ms;
+        let mut shade = |row: &crate::session_picker::SessionPickerRow| match row.kind {
+            RowKind::Suggestion(id) => {
+                let born = *fade.entry(id).or_insert(now);
+                let a = crate::picker::motion::shade_alpha(now - born, shade_in_ms);
+                let tint = row
+                    .urgency
+                    .and_then(crate::theme::urgency_tint)
+                    .map(|(r, g, b)| Color::new(r, g, b));
+                (a, tint)
+            }
+            _ => (255, None),
+        };
+        let mut lines = crate::picker::card::SessionCard {
+            labels: self.picker_labels,
+            mode,
+            query,
+            results,
+            selected,
+            shown,
+            below,
+            disabled,
+            notice,
+            footer,
+            max_cols: self.overlay_max_cols(width),
         }
-        lines.extend(self.picker_help(crate::picker::keys::Surface::Session));
+        .lines(&mut shade);
+        drop(fade);
+        self.tint_title(&mut lines);
 
         // Anchor per config — Center (default) floats the popup; Bottom /
         // Top keep the edge-anchored feel. The shared draw_overlay owns the
@@ -9236,7 +9199,10 @@ mod render_invariants {
             OverlayShapeKey::new(
                 line,
                 80,
-                crate::picker::component::OverlayStyle::nord_default().matched,
+                (
+                    crate::picker::component::OverlayStyle::nord_default().matched,
+                    crate::picker::component::OverlayStyle::nord_default().secondary,
+                ),
                 alpha,
                 "mono",
                 size,
@@ -9273,12 +9239,23 @@ mod render_invariants {
         assert_eq!(r.overlay_style.matched, cyan);
         assert_ne!(cyan, Color::new(0x88, 0xC0, 0xD0));
         let line = OverlayLine::new("  alpha", LineRole::Row).with_highlights(vec![2]);
-        let key = OverlayShapeKey::new(&line, 80, r.overlay_style.matched, 200, "mono", 14.0, 16.8);
+        let key = OverlayShapeKey::new(
+            &line,
+            80,
+            (r.overlay_style.matched, r.overlay_style.secondary),
+            200,
+            "mono",
+            14.0,
+            16.8,
+        );
         assert_eq!(key.accent, [cyan.r, cyan.g, cyan.b, 200]);
         let other = OverlayShapeKey::new(
             &line,
             80,
-            crate::picker::component::OverlayStyle::nord_default().matched,
+            (
+                crate::picker::component::OverlayStyle::nord_default().matched,
+                crate::picker::component::OverlayStyle::nord_default().secondary,
+            ),
             200,
             "mono",
             14.0,
@@ -11207,6 +11184,31 @@ mod render_invariants {
         assert!(
             (r.overlay_progress.get() - 1.0).abs() < 1e-6,
             "reduce_motion shows the picker at once"
+        );
+    }
+
+    #[test]
+    fn the_picker_labels_follow_the_config() {
+        let (mut r, _t) = harness(20, 5);
+        assert_eq!(r.picker_labels, crate::config::PickerLabels::Symbols);
+        let mut config = crate::config::MadoConfig::default();
+        config.picker.labels = crate::config::PickerLabels::Words;
+        r.apply_effects_and_accessibility(&config);
+        assert_eq!(r.picker_labels, crate::config::PickerLabels::Words);
+        *r.picker_mode.lock().unwrap() = Some(crate::picker::keys::Mode::Insert);
+        let words = r
+            .picker_help(crate::picker::keys::Surface::Session)
+            .expect("a help line in vim mode");
+        assert!(words.text.contains("<Esc> normal"), "{}", words.text);
+        config.picker.labels = crate::config::PickerLabels::Symbols;
+        r.apply_effects_and_accessibility(&config);
+        let symbols = r
+            .picker_help(crate::picker::keys::Surface::Session)
+            .expect("a help line in vim mode");
+        assert!(
+            symbols.text.contains("\u{238b} \u{27e8}N\u{27e9}"),
+            "{}",
+            symbols.text
         );
     }
 
@@ -15956,8 +15958,37 @@ mod tests {
         // Every char in "🌊wave" is a valid boundary; a naive byte-slice
         // truncation would panic mid-codepoint on the wave emoji.
         let (text, _hl) = truncate_overlay_text("🌊wave board", &[], 5);
-        assert_eq!(text.chars().count(), 5);
+        assert_eq!(text, "\u{1f30a}wa\u{2026}");
         assert!(text.ends_with('…'));
+    }
+
+    #[test]
+    fn truncate_overlay_text_budgets_cells_and_never_splits_a_glyph() {
+        use unicode_width::UnicodeWidthStr;
+        let wide = "\u{1f30a}\u{1f30a}\u{1f30a}\u{1f30a} tide";
+        for cols in 1..12 {
+            let (text, _) = truncate_overlay_text(wide, &[], cols);
+            assert!(
+                UnicodeWidthStr::width(text.as_str()) <= cols,
+                "{cols}: {text}"
+            );
+        }
+        let (text, _) = truncate_overlay_text(wide, &[], 4);
+        assert_eq!(text, "\u{1f30a}\u{2026}", "a wide glyph is never half kept");
+        let family = "ab\u{1f469}\u{200d}\u{1f4bb}cdef";
+        let (text, _) = truncate_overlay_text(family, &[], 5);
+        assert_eq!(
+            text, "ab\u{1f469}\u{200d}\u{1f4bb}\u{2026}",
+            "a ZWJ sequence stays whole"
+        );
+        let (text, _) = truncate_overlay_text(family, &[], 4);
+        assert_eq!(text, "ab\u{2026}", "or goes whole");
+        let warn = "x\u{26a0}\u{fe0f}yz";
+        let (text, _) = truncate_overlay_text(warn, &[], 4);
+        assert_eq!(
+            text, "x\u{26a0}\u{fe0f}\u{2026}",
+            "a variation selector rides its base"
+        );
     }
 }
 
