@@ -71,6 +71,7 @@ pub struct UxBehavior {
     pub attachment_pill: bool,
     pub session_picker_jump_keys: bool,
     pub picker_keys: crate::config::PickerKeys,
+    pub picker_labels: crate::config::PickerLabels,
 }
 
 impl UxBehavior {
@@ -142,6 +143,7 @@ impl From<&MadoConfig> for UxBehavior {
             attachment_pill: config.attachments.pill,
             session_picker_jump_keys: config.tear.session_picker_jump_keys,
             picker_keys: config.picker.keys,
+            picker_labels: config.picker.labels,
         }
     }
 }

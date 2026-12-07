@@ -5,6 +5,7 @@ use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 use crate::config::PickerLabels;
 use crate::picker::component::{LineRole, OverlayLine};
 use crate::picker::keys::{Mode, Surface};
+use crate::picker::search::View;
 use crate::session_picker::{RowKind, SessionPickerRow};
 use crate::terminal::Color;
 
@@ -35,6 +36,8 @@ pub const SESSION: Term = Term::new("\u{25b6}", "session");
 pub const DIR: Term = Term::new("\u{2302}", "cd");
 pub const INSERT: Term = Term::new("\u{27e8}I\u{27e9}", "INSERT");
 pub const NORMAL: Term = Term::new("\u{27e8}N\u{27e9}", "NORMAL");
+pub const SEARCH: Term = Term::new("\u{27e8}/\u{27e9}", "SEARCH");
+pub const WRAP: Term = Term::new("\u{21a9}", "wrapped");
 pub const CREATE: Term = Term::new("\u{2295} ", "\u{ff0b} create ");
 pub const MORE: Term = Term::new("\u{2193}", "more");
 pub const NOTHING: Term = Term::new("\u{2205}", "no matching directories");
@@ -52,7 +55,7 @@ pub const SEPARATOR: &str = "/";
 pub const HOME: &str = "~";
 
 pub const TERMS: &[Term] = &[
-    SESSION, DIR, INSERT, NORMAL, CREATE, MORE, NOTHING, OFF, EMPTY, NOTICE,
+    SESSION, DIR, INSERT, NORMAL, SEARCH, WRAP, CREATE, MORE, NOTHING, OFF, EMPTY, NOTICE,
 ];
 
 pub const CTRL: &str = "\u{2303}";
@@ -67,6 +70,7 @@ pub const KEYS: &[(&str, &str)] = &[
     ("<PageDown>", "\u{21df}"),
     ("<Home>", "\u{2196}"),
     ("<End>", "\u{2198}"),
+    ("<Space>", "\u{2423}"),
 ];
 
 pub const NAME_COLUMN_MAX: usize = 40;
@@ -90,6 +94,7 @@ pub fn mode_term(mode: Mode) -> Term {
     match mode {
         Mode::Insert => INSERT,
         Mode::Normal => NORMAL,
+        Mode::Search => SEARCH,
     }
 }
 
@@ -120,25 +125,68 @@ pub fn title(
     count: Option<(usize, usize)>,
     cols: usize,
 ) -> String {
+    title_in(labels, surface, query, mode, count, cols, None)
+}
+
+#[must_use]
+pub fn title_in(
+    labels: PickerLabels,
+    surface: Term,
+    query: &str,
+    mode: Option<Mode>,
+    count: Option<(usize, usize)>,
+    cols: usize,
+    search: Option<&View>,
+) -> String {
+    let shown = search
+        .filter(|_| matches!(mode, Some(Mode::Normal | Mode::Search)))
+        .and_then(View::shown);
+    let wrapped = search.is_some_and(|v| v.wrapped) && mode == Some(Mode::Normal);
+    let prompt_cursor = if mode == Some(Mode::Search) {
+        CURSOR
+    } else {
+        ""
+    };
     match labels {
         PickerLabels::Words => {
             let label = surface.word;
+            let tail = shown
+                .map(|s| {
+                    let gap = if query.is_empty() { "" } else { "  " };
+                    format!("{gap}{s}{prompt_cursor}")
+                })
+                .unwrap_or_default();
+            let wrap = if wrapped {
+                format!("  {}", WRAP.word)
+            } else {
+                String::new()
+            };
             match mode {
                 None => format!("{PROMPT} {label}  {query}{CURSOR}"),
                 Some(Mode::Insert) => format!("{PROMPT} {label}  {query}{CURSOR}   INSERT"),
-                Some(Mode::Normal) => format!("{PROMPT} {label}  {query}   NORMAL"),
+                Some(m) => format!("{PROMPT} {label}  {query}{tail}   {}{wrap}", m.tag()),
             }
         }
         PickerLabels::Symbols => {
-            let cursor = if mode == Some(Mode::Normal) {
+            let cursor = if matches!(mode, Some(Mode::Normal | Mode::Search)) {
                 ""
             } else {
                 CURSOR
             };
-            let left = format!("{} {query}{cursor}", surface.symbol);
+            let mut left = format!("{} {query}{cursor}", surface.symbol);
+            if let Some(s) = shown {
+                if !query.is_empty() {
+                    left.push_str("  ");
+                }
+                left.push_str(&s);
+                left.push_str(prompt_cursor);
+            }
             let mut right: Vec<String> = Vec::new();
             if let Some((at, total)) = count.filter(|(_, total)| *total > 0) {
                 right.push(format!("{}{SEPARATOR}{total}", (at + 1).min(total)));
+            }
+            if wrapped {
+                right.push(WRAP.symbol.to_owned());
             }
             if let Some(m) = mode {
                 right.push(mode_term(m).symbol.to_owned());
@@ -146,6 +194,51 @@ pub fn title(
             right_aligned(&left, &right.join("  "), cols)
         }
     }
+}
+
+#[must_use]
+pub fn session_haystacks(labels: PickerLabels, results: &[SessionPickerRow]) -> Vec<String> {
+    let name_col = name_column(results);
+    results
+        .iter()
+        .map(|r| session_row(labels, r, name_col).0)
+        .collect()
+}
+
+#[must_use]
+pub fn dir_haystacks(
+    labels: PickerLabels,
+    results: &[(std::path::PathBuf, f64)],
+    home: Option<&std::path::Path>,
+) -> Vec<String> {
+    results
+        .iter()
+        .map(|(p, _)| dir_row(labels, p, home).0)
+        .collect()
+}
+
+#[must_use]
+pub fn session_name(label: &str) -> String {
+    let name = split_name(label).map_or(label, |(name, _)| name);
+    let words: Vec<&str> = name.split_whitespace().collect();
+    let first = words
+        .iter()
+        .position(|w| w.chars().any(char::is_alphanumeric))
+        .unwrap_or(words.len());
+    words[first..].join(" ")
+}
+
+#[must_use]
+pub fn found(search: Option<&View>, text: &str, offset: usize) -> Vec<usize> {
+    search
+        .and_then(|v| v.pattern.as_deref())
+        .map(|p| {
+            crate::picker::search::positions(p, text)
+                .into_iter()
+                .map(|i| i + offset)
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 #[must_use]
@@ -263,6 +356,7 @@ pub struct SessionCard<'a> {
     pub notice: Option<&'a str>,
     pub footer: Option<&'a str>,
     pub max_cols: usize,
+    pub search: Option<&'a View>,
 }
 
 fn card_cols(lines: &[OverlayLine], max_cols: usize) -> usize {
@@ -324,12 +418,14 @@ impl SessionCard<'_> {
                 let (alpha, color) = shade(row);
                 let (rest, dim) = session_row(labels, row, name_col);
                 let text = format!("{marker}{rest}");
-                let found = highlights(self.query, &text);
+                let lit = highlights(self.query, &text);
+                let hl = found(self.search, &rest, marker.chars().count());
                 body.push(
                     OverlayLine::new(text, role)
                         .with_alpha(alpha)
                         .with_color(color)
-                        .with_highlights(found)
+                        .with_highlights(lit)
+                        .with_found(hl)
                         .with_dim(shift(dim, marker.chars().count()))
                         .with_row(abs),
                 );
@@ -352,7 +448,15 @@ impl SessionCard<'_> {
         let count = (!self.disabled).then_some((self.selected, self.results.len()));
         let mut lines = Vec::with_capacity(body.len() + 2);
         lines.push(OverlayLine::new(
-            title(labels, SESSION, self.query, self.mode, count, cols),
+            title_in(
+                labels,
+                SESSION,
+                self.query,
+                self.mode,
+                count,
+                cols,
+                self.search,
+            ),
             LineRole::Title,
         ));
         lines.extend(body);
@@ -369,6 +473,7 @@ pub struct DirCard<'a> {
     pub selected: usize,
     pub home: Option<&'a std::path::Path>,
     pub max_cols: usize,
+    pub search: Option<&'a View>,
 }
 
 impl DirCard<'_> {
@@ -389,8 +494,10 @@ impl DirCard<'_> {
                     (crate::picker::component::UNMARKED, LineRole::Row)
                 };
                 let (rest, dim) = dir_row(labels, path, self.home);
+                let hl = found(self.search, &rest, marker.chars().count());
                 body.push(
                     OverlayLine::new(format!("{marker}{rest}"), role)
+                        .with_found(hl)
                         .with_dim(shift(dim, marker.chars().count()))
                         .with_row(i),
                 );
@@ -403,7 +510,7 @@ impl DirCard<'_> {
         let count = Some((self.selected, self.results.len()));
         let mut lines = Vec::with_capacity(body.len() + 2);
         lines.push(OverlayLine::new(
-            title(labels, DIR, self.query, self.mode, count, cols),
+            title_in(labels, DIR, self.query, self.mode, count, cols, self.search),
             LineRole::Title,
         ));
         lines.extend(body);
@@ -542,6 +649,31 @@ mod tests {
             notice: None,
             footer: Some("\u{26a0} grafana-alerts\u{2717} 2\u{25cc}"),
             max_cols: 96,
+            search: None,
+        }
+        .lines(&mut |_| (255, None))
+    }
+
+    fn searched<'a>(
+        labels: PickerLabels,
+        mode: Mode,
+        results: &'a [SessionPickerRow],
+        selected: usize,
+        search: &'a View,
+    ) -> Vec<OverlayLine> {
+        SessionCard {
+            labels,
+            mode: Some(mode),
+            query: "",
+            results,
+            selected,
+            shown: 0..results.len(),
+            below: 0,
+            disabled: false,
+            notice: None,
+            footer: None,
+            max_cols: 96,
+            search: Some(search),
         }
         .lines(&mut |_| (255, None))
     }
@@ -556,7 +688,23 @@ mod tests {
                     LineRole::Row => " ",
                     LineRole::Hint => "-",
                 };
-                format!("{mark}|{}", l.text.trim_end())
+                let mut out = format!("{mark}|{}", l.text.trim_end());
+                if !l.found.is_empty() {
+                    let under: String = l
+                        .text
+                        .chars()
+                        .enumerate()
+                        .map(|(i, c)| {
+                            if l.found.contains(&i) {
+                                "^".repeat(char_width(c).max(1))
+                            } else {
+                                " ".repeat(char_width(c))
+                            }
+                        })
+                        .collect();
+                    out.push_str(&format!("\n/|{}", under.trim_end()));
+                }
+                out
             })
             .collect::<Vec<_>>()
             .join("\n")
@@ -584,6 +732,7 @@ mod tests {
                     selected: 0,
                     home: Some(std::path::Path::new("/home/op")),
                     max_cols: 96,
+                    search: None,
                 }
                 .lines(),
             )
@@ -600,8 +749,37 @@ mod tests {
             notice: Some("tear refused the switch"),
             footer: None,
             max_cols: 96,
+            search: None,
         }
         .lines(&mut |_| (255, None));
+        let prompt = View {
+            prompt: Some("/ti".to_owned()),
+            pattern: Some("ti".to_owned()),
+            wrapped: false,
+        };
+        let confirmed = View {
+            prompt: None,
+            pattern: Some("Mado".to_owned()),
+            wrapped: true,
+        };
+        let lower = View {
+            prompt: None,
+            pattern: Some("mado".to_owned()),
+            wrapped: false,
+        };
+        let dir_search = render(
+            &DirCard {
+                labels,
+                mode: Some(Mode::Normal),
+                query: "",
+                results: &paths,
+                selected: 0,
+                home: Some(std::path::Path::new("/home/op")),
+                max_cols: 96,
+                search: Some(&lower),
+            }
+            .lines(),
+        );
         [
             (
                 "board, insert",
@@ -640,6 +818,19 @@ mod tests {
             ("disabled with notice", render(&disabled)),
             ("dirs, insert", dir(Some(Mode::Insert), "", &paths)),
             ("dirs, no match", dir(Some(Mode::Insert), "zzz", &[])),
+            (
+                "search prompt, every row kept",
+                render(&searched(labels, Mode::Search, &rows[..4], 0, &prompt)),
+            ),
+            (
+                "search confirmed, smartcase finds nothing, wrapped",
+                render(&searched(labels, Mode::Normal, &rows[..4], 0, &confirmed)),
+            ),
+            (
+                "search confirmed, hlsearch",
+                render(&searched(labels, Mode::Normal, &rows[..4], 0, &lower)),
+            ),
+            ("dirs searched, normal", dir_search),
         ]
         .iter()
         .map(|(name, body)| format!("## {name}\n{body}\n"))
@@ -745,6 +936,59 @@ mod tests {
             "normal mode does not edit the filter: {n}"
         );
         assert!(n.ends_with("\u{27e8}N\u{27e9}"), "{n}");
+        let prompt = View {
+            prompt: Some("/fl".into()),
+            pattern: Some("fl".into()),
+            wrapped: false,
+        };
+        let p = title_in(
+            PickerLabels::Symbols,
+            SESSION,
+            "",
+            Some(Mode::Search),
+            Some((1, 12)),
+            40,
+            Some(&prompt),
+        );
+        assert!(p.starts_with("\u{25b6} /fl\u{2588}"), "{p}");
+        assert!(p.ends_with("\u{27e8}/\u{27e9}"), "{p}");
+        let wrapped = View {
+            prompt: None,
+            pattern: Some("fl".into()),
+            wrapped: true,
+        };
+        let w = title_in(
+            PickerLabels::Symbols,
+            SESSION,
+            "",
+            Some(Mode::Normal),
+            Some((1, 12)),
+            40,
+            Some(&wrapped),
+        );
+        assert!(w.starts_with("\u{25b6} /fl "), "{w}");
+        assert!(!w.contains(CURSOR), "{w}");
+        assert!(w.ends_with("2/12  \u{21a9}  \u{27e8}N\u{27e9}"), "{w}");
+        assert_eq!(
+            title_in(
+                PickerLabels::Symbols,
+                SESSION,
+                "ti",
+                Some(Mode::Insert),
+                Some((1, 12)),
+                40,
+                Some(&wrapped),
+            ),
+            title(
+                PickerLabels::Symbols,
+                SESSION,
+                "ti",
+                Some(Mode::Insert),
+                Some((1, 12)),
+                40
+            ),
+            "insert mode shows the filter, not the search"
+        );
         let tight = title(
             PickerLabels::Symbols,
             SESSION,
@@ -796,6 +1040,31 @@ mod tests {
             session_row(PickerLabels::Symbols, &create("billing"), name_col).0,
             "\u{2295} billing"
         );
+    }
+
+    #[test]
+    fn star_takes_the_session_name_without_its_status_glyphs() {
+        assert_eq!(session_name("\u{25cf} \u{1f30a} tide  mado"), "tide");
+        assert_eq!(session_name("tide  mado"), "tide");
+        assert_eq!(session_name("plain"), "plain");
+        assert_eq!(session_name("\u{25cf}  x"), "");
+    }
+
+    #[test]
+    fn the_search_haystack_is_the_text_the_row_shows() {
+        let rows = board();
+        let hay = session_haystacks(PickerLabels::Symbols, &rows);
+        let lines = card(
+            PickerLabels::Symbols,
+            Some(Mode::Normal),
+            "",
+            &rows,
+            0..rows.len(),
+            0,
+        );
+        for (h, line) in hay.iter().zip(lines.iter().skip(1)) {
+            assert!(line.text.ends_with(h.as_str()), "{h:?} vs {:?}", line.text);
+        }
     }
 
     #[test]

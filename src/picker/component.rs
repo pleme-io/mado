@@ -45,6 +45,7 @@ pub struct OverlayStyle {
     pub selected_bg: Color,
     pub matched: Color,
     pub secondary: Color,
+    pub found: Color,
 }
 
 impl OverlayStyle {
@@ -64,6 +65,7 @@ impl OverlayStyle {
             selected_bg: Color::new(0x43, 0x4C, 0x5E), // Nord polar 2 (highlight bar)
             matched: Color::new(0x88, 0xC0, 0xD0),
             secondary: Color::new(0x7B, 0x88, 0xA1),
+            found: Color::new(0xEB, 0xCB, 0x8B),
         }
     }
 }
@@ -109,6 +111,7 @@ pub struct OverlayLine {
     pub highlights: Vec<usize>,
     pub row: Option<usize>,
     pub dim: Option<std::ops::Range<usize>>,
+    pub found: Vec<usize>,
 }
 
 impl OverlayLine {
@@ -122,7 +125,14 @@ impl OverlayLine {
             highlights: Vec::new(),
             row: None,
             dim: None,
+            found: Vec::new(),
         }
+    }
+
+    #[must_use]
+    pub fn with_found(mut self, found: Vec<usize>) -> Self {
+        self.found = found;
+        self
     }
 
     #[must_use]
@@ -217,7 +227,7 @@ pub fn mix(a: Color, b: Color, t: f32) -> Color {
 #[cfg(test)]
 #[must_use]
 pub fn highlight_runs(text: &str, positions: &[usize]) -> Vec<(std::ops::Range<usize>, bool)> {
-    style_runs(text, positions, None)
+    style_runs(text, positions, &[], None)
         .into_iter()
         .map(|(r, run)| (r, run == Run::Matched))
         .collect()
@@ -227,6 +237,7 @@ pub fn highlight_runs(text: &str, positions: &[usize]) -> Vec<(std::ops::Range<u
 pub enum Run {
     Plain,
     Matched,
+    Found,
     Dim,
 }
 
@@ -234,12 +245,16 @@ pub enum Run {
 pub fn style_runs(
     text: &str,
     positions: &[usize],
+    found: &[usize],
     dim: Option<&std::ops::Range<usize>>,
 ) -> Vec<(std::ops::Range<usize>, Run)> {
     let set: std::collections::HashSet<usize> = positions.iter().copied().collect();
+    let hits: std::collections::HashSet<usize> = found.iter().copied().collect();
     let mut runs: Vec<(std::ops::Range<usize>, Run)> = Vec::new();
     for (ci, (byte, ch)) in text.char_indices().enumerate() {
-        let run = if set.contains(&ci) {
+        let run = if hits.contains(&ci) {
+            Run::Found
+        } else if set.contains(&ci) {
             Run::Matched
         } else if dim.is_some_and(|d| d.contains(&ci)) {
             Run::Dim
@@ -556,7 +571,7 @@ mod tests {
     #[test]
     fn style_runs_dim_the_secondary_text_and_let_a_match_win() {
         let text = "\u{203a} tide    mado";
-        let runs = style_runs(text, &[2, 11], Some(&(10..14)));
+        let runs = style_runs(text, &[2, 11], &[], Some(&(10..14)));
         let kinds: Vec<(&str, Run)> = runs.iter().map(|(r, k)| (&text[r.clone()], *k)).collect();
         assert_eq!(
             kinds,
@@ -569,8 +584,13 @@ mod tests {
                 ("do", Run::Dim),
             ]
         );
-        assert_eq!(style_runs("abc", &[], None), vec![(0..3, Run::Plain)]);
-        assert!(style_runs("", &[1], Some(&(0..4))).is_empty());
+        assert_eq!(style_runs("abc", &[], &[], None), vec![(0..3, Run::Plain)]);
+        assert_eq!(
+            style_runs("abcd", &[1, 2], &[2, 3], Some(&(0..1))),
+            vec![(0..1, Run::Dim), (1..2, Run::Matched), (2..4, Run::Found)],
+            "a search hit outranks the filter tint and the dim"
+        );
+        assert!(style_runs("", &[1], &[], Some(&(0..4))).is_empty());
     }
 
     #[test]

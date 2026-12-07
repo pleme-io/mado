@@ -248,6 +248,9 @@ pub struct InputEngine {
     overlay_focus: Arc<Mutex<Overlay>>,
     picker_mode: Arc<Mutex<Option<crate::picker::keys::Mode>>>,
     vim: crate::picker::keys::VimState,
+    picker_search: Arc<Mutex<crate::picker::search::View>>,
+    search_origin: usize,
+    search_wrapped: bool,
     marks: std::collections::HashMap<char, PickerMark>,
     overlay_hits: Arc<Mutex<crate::picker::pointer::OverlayHits>>,
     picker_wheel: crate::picker::pointer::WheelSteps,
@@ -344,6 +347,8 @@ impl InputEngine {
         renderer.set_overlay_focus(Arc::clone(&overlay_focus));
         let picker_mode = Arc::new(Mutex::new(None));
         renderer.set_picker_mode(Arc::clone(&picker_mode));
+        let picker_search = Arc::new(Mutex::new(crate::picker::search::View::default()));
+        renderer.set_picker_search(Arc::clone(&picker_search));
         let overlay_hits = Arc::new(Mutex::new(crate::picker::pointer::OverlayHits::default()));
         renderer.set_overlay_hits(Arc::clone(&overlay_hits));
         let recovery = Arc::new(Mutex::new(crate::recovery::RecoveryMenuState::new()));
@@ -418,6 +423,9 @@ impl InputEngine {
             overlay_focus,
             picker_mode,
             vim: crate::picker::keys::VimState::opened(),
+            picker_search,
+            search_origin: 0,
+            search_wrapped: false,
             marks: std::collections::HashMap::new(),
             overlay_hits,
             picker_wheel: crate::picker::pointer::WheelSteps::default(),
@@ -1027,7 +1035,8 @@ impl InputEngine {
         self.apply_overlay_step(step);
         if self.overlay != before && !matches!(self.overlay, Overlay::SessionRename) {
             if !matches!(before, Overlay::SessionRename) {
-                self.vim = crate::picker::keys::VimState::opened();
+                self.vim = self.vim.reopened();
+                self.search_wrapped = false;
             }
             self.publish_picker_mode();
         }
@@ -1045,14 +1054,104 @@ impl InputEngine {
     }
 
     fn publish_picker_mode(&self) {
+        use crate::picker::keys::{Mode, Surface};
         let mode = (self.behavior.picker_keys == crate::config::PickerKeys::Vim)
             .then(|| self.picker_surface())
             .flatten()
-            .map(|surface| match surface {
-                crate::picker::keys::Surface::Recovery => crate::picker::keys::Mode::Normal,
-                _ => self.vim.mode,
+            .map(|surface| match (surface, self.vim.mode) {
+                (Surface::Recovery, Mode::Insert) => Mode::Normal,
+                (_, mode) => mode,
             });
+        let view = mode
+            .map(|_| self.vim.search.view(self.search_wrapped))
+            .unwrap_or_default();
         *self.picker_mode.lock().unwrap() = mode;
+        *self.picker_search.lock().unwrap() = view;
+    }
+
+    fn picker_haystacks(&self) -> Vec<String> {
+        let labels = self.behavior.picker_labels;
+        match self.overlay {
+            Overlay::SessionPicker => crate::picker::card::session_haystacks(
+                labels,
+                &self.session_picker.lock().unwrap().results,
+            ),
+            Overlay::DirPicker => {
+                let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+                crate::picker::card::dir_haystacks(
+                    labels,
+                    &self.dir_picker.lock().unwrap().results,
+                    home.as_deref(),
+                )
+            }
+            Overlay::Recovery => self
+                .recovery
+                .lock()
+                .unwrap()
+                .results
+                .iter()
+                .map(ToString::to_string)
+                .collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    fn selected_name(&self) -> Option<String> {
+        match self.overlay {
+            Overlay::SessionPicker => self
+                .session_picker
+                .lock()
+                .unwrap()
+                .selected_row()
+                .map(|r| crate::picker::card::session_name(&r.label)),
+            Overlay::DirPicker => {
+                let dp = self.dir_picker.lock().unwrap();
+                dp.results.get(dp.selected).map(|(p, _)| {
+                    p.file_name().map_or_else(
+                        || p.display().to_string(),
+                        |n| n.to_string_lossy().into_owned(),
+                    )
+                })
+            }
+            Overlay::Recovery => {
+                let menu = self.recovery.lock().unwrap();
+                menu.results.get(menu.selected).map(ToString::to_string)
+            }
+            _ => None,
+        }
+        .filter(|n| !n.is_empty())
+    }
+
+    fn incsearch(&mut self) {
+        let origin = self.search_origin;
+        let found = self.vim.search.pattern().and_then(|p| {
+            crate::picker::search::find(
+                &self.picker_haystacks(),
+                p,
+                origin,
+                self.vim.search.dir(),
+                true,
+            )
+        });
+        self.picker_select(found.map_or(origin, |f| f.row));
+    }
+
+    fn search_step(&mut self, dir: crate::picker::search::Direction, n: usize) {
+        let Some(pattern) = self.vim.search.last.as_ref().map(|(_, p)| p.clone()) else {
+            return;
+        };
+        let rows = self.picker_haystacks();
+        let mut at = self.picker_selected().map_or(0, |(s, _)| s);
+        for _ in 0..n {
+            match crate::picker::search::find(&rows, &pattern, at, dir, false) {
+                Some(found) => {
+                    at = found.row;
+                    self.search_wrapped |= found.wrapped;
+                }
+                None => break,
+            }
+        }
+        self.picker_select(at);
     }
 
     fn toggles_open_picker(&self, action: Option<Action>) -> bool {
@@ -1124,7 +1223,21 @@ impl InputEngine {
                 engine.picker_key(class, None);
             }
         };
+        self.search_wrapped = false;
         match verb {
+            Verb::SearchOpen(_) => {
+                self.search_origin = self.picker_selected().map_or(0, |(s, _)| s);
+            }
+            Verb::SearchEdit | Verb::SearchConfirm => self.incsearch(),
+            Verb::SearchCancel => self.picker_select(self.search_origin),
+            Verb::NextMatch => self.search_step(self.vim.search.dir(), n),
+            Verb::PrevMatch => self.search_step(self.vim.search.dir().reversed(), n),
+            Verb::SearchName(dir) => {
+                if let Some(name) = self.selected_name() {
+                    self.vim.search.set(dir, &name);
+                    self.search_step(dir, n);
+                }
+            }
             Verb::Down => repeat(self, C::Down, n),
             Verb::Up => repeat(self, C::Up, n),
             Verb::First => self.picker_key(C::Home, None),
@@ -4033,6 +4146,7 @@ mod tests {
                         attachment_pill: true,
                         session_picker_jump_keys: true,
                         picker_keys: crate::config::PickerKeys::Plain,
+                        picker_labels: crate::config::PickerLabels::Words,
                     },
                     // Links on in the harness so the click/hover paths are exercised.
                     links: crate::config::MadoLinksConfig::prescribed(),
@@ -6294,6 +6408,223 @@ mod tests {
         press(&mut h, "jl");
         assert_eq!(switched.lock().unwrap().as_slice(), &[sid("b")]);
         assert_eq!(h.engine.overlay, Overlay::None);
+    }
+
+    const SEARCH_BOARD: [&str; 6] = [
+        "tide  mado",
+        "frost  nix",
+        "flow  tear",
+        "Tidal  web",
+        "ember  mado",
+        "riptide  sea",
+    ];
+
+    fn search_board() -> Harness {
+        let roster: Vec<(SessionId, &str)> = SEARCH_BOARD.iter().map(|l| (sid(l), *l)).collect();
+        let (bridge, _) = RecordingBridge::new(roster);
+        let mut h = Harness::new_with_bridge(SinkKind::Closure, Some(Box::new(bridge)));
+        h.engine.behavior.picker_keys = crate::config::PickerKeys::Vim;
+        h.engine
+            .apply_action(Action::SessionPickerOpen, &mut h.renderer);
+        h.key(KeyCode::Escape, None, no_mods());
+        h
+    }
+
+    fn view(h: &Harness) -> crate::picker::search::View {
+        h.engine.picker_search.lock().unwrap().clone()
+    }
+
+    fn enter(h: &mut Harness) {
+        h.key(KeyCode::Enter, None, no_mods());
+    }
+
+    #[test]
+    fn vim_slash_from_normal_opens_a_prompt_and_never_filters() {
+        let mut h = search_board();
+        press(&mut h, "/fl");
+        assert_eq!(mode(&h), Some(crate::picker::keys::Mode::Search));
+        assert_ne!(mode(&h), Some(crate::picker::keys::Mode::Insert));
+        let sp = h.engine.session_picker.lock().unwrap();
+        assert_eq!(sp.query, "", "the prompt does not touch the filter");
+        assert_eq!(sp.results.len(), SEARCH_BOARD.len(), "every row stays");
+        drop(sp);
+        assert_eq!(view(&h).prompt.as_deref(), Some("/fl"));
+        assert!(h.sent_bytes().is_empty());
+    }
+
+    #[test]
+    fn vim_incsearch_moves_the_selection_as_the_pattern_grows() {
+        let mut h = search_board();
+        press(&mut h, "/f");
+        assert_eq!(
+            selected(&h),
+            1,
+            "frost is the first f at or after the cursor"
+        );
+        press(&mut h, "l");
+        assert_eq!(selected(&h), 2, "fl moves on to flow");
+        press(&mut h, "zz");
+        assert_eq!(selected(&h), 0, "no match rests on the origin");
+        h.key(KeyCode::Backspace, None, no_mods());
+        h.key(KeyCode::Backspace, None, no_mods());
+        assert_eq!(selected(&h), 2);
+    }
+
+    #[test]
+    fn vim_question_mark_searches_backward() {
+        let mut h = search_board();
+        press(&mut h, "?mado");
+        assert_eq!(selected(&h), 0, "at the cursor first");
+        h.key(KeyCode::Escape, None, no_mods());
+        press(&mut h, "G?mado");
+        assert_eq!(selected(&h), 4);
+        h.key(KeyCode::Escape, None, no_mods());
+        press(&mut h, "k?mado");
+        assert_eq!(selected(&h), 4);
+    }
+
+    #[test]
+    fn vim_enter_keeps_the_match_in_normal_mode_with_highlights() {
+        let mut h = search_board();
+        press(&mut h, "/flow");
+        enter(&mut h);
+        assert_eq!(selected(&h), 2);
+        assert_eq!(mode(&h), Some(crate::picker::keys::Mode::Normal));
+        assert_eq!(
+            h.engine.overlay,
+            Overlay::SessionPicker,
+            "enter does not open"
+        );
+        let v = view(&h);
+        assert_eq!(v.prompt, None);
+        assert_eq!(v.pattern.as_deref(), Some("flow"), "hlsearch stays");
+        press(&mut h, "j");
+        assert_eq!(selected(&h), 3, "normal motions work after the search");
+    }
+
+    #[test]
+    fn vim_esc_in_the_prompt_restores_the_old_selection() {
+        let mut h = search_board();
+        press(&mut h, "j/ember");
+        assert_eq!(selected(&h), 4);
+        h.key(KeyCode::Escape, None, no_mods());
+        assert_eq!(selected(&h), 1);
+        assert_eq!(mode(&h), Some(crate::picker::keys::Mode::Normal));
+        assert_eq!(
+            h.engine.overlay,
+            Overlay::SessionPicker,
+            "esc leaves the prompt only"
+        );
+        assert_eq!(view(&h).prompt, None);
+    }
+
+    #[test]
+    fn vim_n_and_shift_n_step_through_matches_and_wrap_with_a_cue() {
+        let mut h = search_board();
+        press(&mut h, "/mado");
+        enter(&mut h);
+        assert_eq!(selected(&h), 0);
+        press(&mut h, "n");
+        assert_eq!(selected(&h), 4);
+        assert!(!view(&h).wrapped);
+        press(&mut h, "n");
+        assert_eq!(selected(&h), 0, "n wraps to the top");
+        assert!(view(&h).wrapped, "the wrap shows a cue");
+        press(&mut h, "j");
+        assert!(!view(&h).wrapped, "the cue clears on the next motion");
+        press(&mut h, "k");
+        press(&mut h, "N");
+        assert_eq!(selected(&h), 4, "N wraps to the bottom");
+        assert!(view(&h).wrapped);
+        press(&mut h, "N");
+        assert_eq!(selected(&h), 0);
+        press(&mut h, "?mado");
+        enter(&mut h);
+        press(&mut h, "n");
+        assert_eq!(selected(&h), 4, "n follows a backward search backward");
+    }
+
+    #[test]
+    fn vim_star_searches_for_the_selected_session_name() {
+        let mut h = search_board();
+        press(&mut h, "*");
+        assert_eq!(selected(&h), 5, "riptide is the next row holding tide");
+        assert_eq!(view(&h).pattern.as_deref(), Some("tide"));
+        press(&mut h, "n");
+        assert_eq!(selected(&h), 0);
+        press(&mut h, "#");
+        assert_eq!(selected(&h), 5, "# searches backward and wraps");
+        assert!(view(&h).wrapped);
+    }
+
+    #[test]
+    fn vim_search_is_smartcase() {
+        let mut h = search_board();
+        press(&mut h, "j/tidal");
+        assert_eq!(selected(&h), 3, "lowercase ignores case");
+        h.key(KeyCode::Escape, None, no_mods());
+        press(&mut h, "/Tide");
+        assert_eq!(
+            selected(&h),
+            1,
+            "an uppercase letter makes it exact: no row has Tide"
+        );
+        h.key(KeyCode::Escape, None, no_mods());
+        press(&mut h, "/Tid");
+        assert_eq!(selected(&h), 3);
+    }
+
+    #[test]
+    fn vim_search_history_recalls_with_ctrl_p() {
+        let mut h = search_board();
+        press(&mut h, "/frost");
+        enter(&mut h);
+        press(&mut h, "gg/");
+        h.key(KeyCode::Char('p'), Some("\u{10}"), ctrl());
+        assert_eq!(view(&h).prompt.as_deref(), Some("/frost"));
+        assert_eq!(selected(&h), 1);
+        h.key(KeyCode::Char('n'), Some("\u{e}"), ctrl());
+        assert_eq!(view(&h).prompt.as_deref(), Some("/"));
+    }
+
+    #[test]
+    fn vim_i_and_a_still_filter_after_a_search() {
+        let mut h = search_board();
+        press(&mut h, "/flow");
+        enter(&mut h);
+        press(&mut h, "inix");
+        assert_eq!(mode(&h), Some(crate::picker::keys::Mode::Insert));
+        assert_eq!(h.engine.session_picker.lock().unwrap().query, "nix");
+    }
+
+    #[test]
+    fn vim_search_works_on_the_dir_picker() {
+        let mut h = board(1);
+        h.engine.behavior.picker_keys = crate::config::PickerKeys::Vim;
+        h.engine
+            .apply_action(Action::DirPickerOpen, &mut h.renderer);
+        assert_eq!(h.engine.overlay, Overlay::DirPicker);
+        h.engine.dir_picker.lock().unwrap().results = ["/srv/a", "/srv/mado", "/srv/b"]
+            .iter()
+            .map(|p| (std::path::PathBuf::from(p), 1.0))
+            .collect();
+        h.key(KeyCode::Escape, None, no_mods());
+        press(&mut h, "/mad");
+        assert_eq!(h.engine.dir_picker.lock().unwrap().selected, 1);
+        assert_eq!(h.engine.dir_picker.lock().unwrap().query, "");
+        enter(&mut h);
+        assert_eq!(h.engine.overlay, Overlay::DirPicker);
+        assert_eq!(mode(&h), Some(crate::picker::keys::Mode::Normal));
+    }
+
+    #[test]
+    fn plain_keys_type_a_slash_into_the_filter() {
+        let mut h = board(3);
+        h.engine
+            .apply_action(Action::SessionPickerOpen, &mut h.renderer);
+        press(&mut h, "/");
+        assert_eq!(h.engine.session_picker.lock().unwrap().query, "/");
+        assert_eq!(view(&h), crate::picker::search::View::default());
     }
 
     #[test]
