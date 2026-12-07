@@ -623,21 +623,26 @@
     },
     "picker": {
       "default": {
+        "close": {
+          "damping": 1.0,
+          "response_ms": 80
+        },
         "resize": {
           "damping": 1.0,
-          "response_ms": 250
+          "response_ms": 120
         },
         "reveal": {
           "damping": 1.0,
-          "response_ms": 250
+          "response_ms": 110
         },
+        "reveal_from": 0.30000001192092896,
         "scroll": {
           "damping": 1.0,
-          "response_ms": 150
+          "response_ms": 90
         },
         "selection": {
           "damping": 1.0,
-          "response_ms": 150
+          "response_ms": 70
         }
       },
       "description": "The springs that move the Ctrl-S picker: the selection bar, the card resize, and the open/close reveal. Each is a damped spring stepped by real frame time; picker_animate = false or accessibility.reduce_motion snaps them.",

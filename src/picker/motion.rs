@@ -13,7 +13,9 @@ pub struct PickerSprings {
     pub selection: SpringParams,
     pub resize: SpringParams,
     pub reveal: SpringParams,
+    pub close: SpringParams,
     pub scroll: SpringParams,
+    pub reveal_from: f32,
 }
 
 impl PickerSprings {
@@ -24,7 +26,13 @@ impl PickerSprings {
             selection: p(&c.selection, ROW_REST),
             resize: p(&c.resize, PIXEL_REST),
             reveal: p(&c.reveal, UNIT_REST),
+            close: p(&c.close, UNIT_REST),
             scroll: p(&c.scroll, ROW_REST),
+            reveal_from: if c.reveal_from.is_finite() {
+                c.reveal_from.clamp(0.0, 1.0)
+            } else {
+                0.0
+            },
         }
     }
 }
@@ -67,6 +75,7 @@ pub struct OverlayMotion {
     card_h: Cell<Spring>,
     reveal: Cell<Spring>,
     scroll: Cell<Spring>,
+    springs: Cell<PickerSprings>,
     closing: Cell<bool>,
     ghost: RefCell<Option<OverlaySpec>>,
 }
@@ -95,6 +104,7 @@ impl OverlayMotion {
             card_h: Cell::new(Spring::new(0.0, springs.resize)),
             reveal: Cell::new(Spring::new(0.0, springs.reveal)),
             scroll: Cell::new(Spring::new(0.0, springs.scroll)),
+            springs: Cell::new(springs),
             closing: Cell::new(false),
             ghost: RefCell::new(None),
         }
@@ -112,19 +122,17 @@ impl OverlayMotion {
             s.set_params(params);
             cell.set(s);
         }
+        self.springs.set(springs);
     }
 
     #[must_use]
     pub fn springs(&self) -> PickerSprings {
-        PickerSprings {
-            selection: self.bar.get().params(),
-            resize: self.card_w.get().params(),
-            reveal: self.reveal.get().params(),
-            scroll: self.scroll.get().params(),
-        }
+        self.springs.get()
     }
 
     pub fn begin_frame(&self, now: f64, open: bool, enabled: bool) {
+        let was_open = self.open.get();
+        let springs = self.springs.get();
         self.clock.set(now);
         self.enabled.set(enabled);
         if open {
@@ -139,7 +147,11 @@ impl OverlayMotion {
         self.open.set(open);
         let target = if open { 1.0 } else { 0.0 };
         let mut r = self.reveal.get();
+        r.set_params(if open { springs.reveal } else { springs.close });
         if enabled && (open || self.closing.get()) {
+            if open && !was_open && r.at_rest() && r.value() < springs.reveal_from {
+                r.snap(springs.reveal_from, now);
+            }
             r.update(target, now);
         } else {
             r.snap(target, now);
@@ -353,7 +365,11 @@ mod tests {
     fn opening_reveals_the_card_from_nothing_and_settles_fully_open() {
         let m = OverlayMotion::new();
         m.begin_frame(1.0, true, true);
-        assert_eq!(m.reveal(), 0.0);
+        assert_eq!(
+            m.reveal(),
+            crate::config::PickerMotionConfig::REVEAL_FROM,
+            "the first frame already shows the card"
+        );
         let mut now = 1.0;
         let mut prev = 0.0;
         for _ in 0..60 {
@@ -446,25 +462,61 @@ mod tests {
     }
 
     #[test]
-    fn every_default_spring_period_is_a_shared_motion_token() {
-        let d = ishou_tokens::motion::Motion::default().duration;
-        let tokens: Vec<f32> = [d.instant_ms, d.fast_ms, d.base_ms, d.slow_ms, d.hero_ms]
-            .iter()
-            .map(|v| f32::from(*v) / 1000.0)
-            .collect();
+    fn the_default_springs_are_quick_critically_damped_and_close_beats_open() {
         let s = OverlayMotion::new().springs();
-        for (name, p) in [
-            ("selection", s.selection),
-            ("resize", s.resize),
-            ("reveal", s.reveal),
-        ] {
-            assert!(
-                tokens.iter().any(|tok| (tok - p.response()).abs() < 1e-6),
-                "{name} = {}s is not an ishou motion token",
-                p.response()
-            );
-            assert_eq!(p.damping(), 1.0, "{name} is critically damped by default");
+        let ms = |p: SpringParams| (p.response() * 1000.0).round() as u32;
+        assert_eq!(ms(s.selection), 70);
+        assert_eq!(ms(s.scroll), 90);
+        assert_eq!(ms(s.resize), 120);
+        assert_eq!(ms(s.reveal), 110);
+        assert_eq!(ms(s.close), 80);
+        assert!(s.close.response() < s.reveal.response());
+        for p in [s.selection, s.scroll, s.resize, s.reveal, s.close] {
+            assert_eq!(p.damping(), 1.0, "no overshoot by default");
         }
+        assert!((s.reveal_from - 0.3).abs() < 1e-6);
+    }
+
+    #[test]
+    fn closing_runs_on_the_close_spring_and_is_quicker_than_opening() {
+        let frames_to = |open: bool| {
+            let m = OverlayMotion::new();
+            m.begin_frame(1.0, true, true);
+            m.remember(&spec());
+            m.begin_frame(5.0, true, true);
+            m.remember(&spec());
+            m.end_frame();
+            let mut now = 5.0;
+            if !open {
+                m.begin_frame(now, false, true);
+            } else {
+                m.begin_frame(now, false, false);
+                now += FRAME;
+                m.begin_frame(now, true, true);
+            }
+            let mut n = 0;
+            while m.in_flight() {
+                now += FRAME;
+                m.begin_frame(now, open, true);
+                n += 1;
+                assert!(n < 120);
+            }
+            n
+        };
+        let (open, close) = (frames_to(true), frames_to(false));
+        assert!(close < open, "close {close} frames, open {open} frames");
+    }
+
+    #[test]
+    fn a_key_moves_the_bar_on_the_first_frame_after_it() {
+        let m = OverlayMotion::new();
+        frame(&m, 1.0, 0.0);
+        frame(&m, 2.0, 0.0);
+        let first = frame(&m, 3.0, 1.0);
+        assert!(
+            first > 0.3,
+            "the first frame after a key covers a third of the way: {first}"
+        );
     }
 
     #[test]
@@ -675,7 +727,7 @@ mod tests {
         frame(&m, start, 1.0);
         let mut now = start;
         let mut xs = Vec::new();
-        for _ in 0..8 {
+        for _ in 0..5 {
             now += FRAME;
             xs.push(frame(&m, now, 1.0));
         }

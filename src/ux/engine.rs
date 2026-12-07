@@ -47,6 +47,7 @@ use crate::ux::{
 };
 
 const BOARD_TICK: Duration = Duration::from_secs(3);
+const OPEN_REFRESH_DELAY: Duration = Duration::from_millis(150);
 
 /// Translate a windowing-layer [`ScrollDelta`] (madori, typed by source)
 /// into the scroll system's [`ScrollGesture`]. The ONE boundary where
@@ -1424,10 +1425,6 @@ impl InputEngine {
                 // not whenever the next interval lands. Paced per-watcher, so
                 // rapid Ctrl-S taps can never hammer an API.
                 crate::suggest::request_board_refresh();
-                // Sync the index to the live session set first, so a
-                // session spawned out-of-band (MCP / tear) shows up the
-                // moment the switcher opens — "always tracking + curating".
-                bridge.refresh(now);
                 let rows = bridge.list("", now);
                 let footer = bridge.health_footer();
                 {
@@ -1435,7 +1432,10 @@ impl InputEngine {
                     sp.open(rows, false);
                     sp.footer = footer;
                 }
-                self.last_board_tick = Some(Instant::now());
+                let opened = Instant::now();
+                self.last_board_tick = opened
+                    .checked_sub(BOARD_TICK)
+                    .map(|t| t + OPEN_REFRESH_DELAY);
                 self.board_shift_at = None;
             }
             None => {
@@ -5866,6 +5866,53 @@ mod tests {
             // Create is not exercised by the switch-path tests; record
             // nothing and report no-op.
             false
+        }
+    }
+
+    struct CountingBridge {
+        refreshed: Arc<StdMutex<usize>>,
+    }
+
+    impl SessionPickerBridge for CountingBridge {
+        fn list(&self, _query: &str, _now: u64) -> Vec<SessionPickerRow> {
+            Vec::new()
+        }
+
+        fn switch_to(&self, _session: SessionId) -> bool {
+            false
+        }
+
+        fn create_and_switch(&self, _spec: CreateSpec, _now: u64) -> bool {
+            false
+        }
+
+        fn refresh(&self, _now: u64) {
+            *self.refreshed.lock().unwrap() += 1;
+        }
+    }
+
+    #[test]
+    fn ctrl_s_opens_without_a_registry_round_trip_and_reconciles_right_after() {
+        let refreshed = Arc::new(StdMutex::new(0));
+        let bridge = CountingBridge {
+            refreshed: Arc::clone(&refreshed),
+        };
+        let mut h = Harness::new_with_bridge(SinkKind::Closure, Some(Box::new(bridge)));
+        let before = Instant::now();
+        h.engine
+            .apply_action(Action::SessionPickerOpen, &mut h.renderer);
+        assert!(h.engine.session_picker.lock().unwrap().open);
+        assert_eq!(
+            *refreshed.lock().unwrap(),
+            0,
+            "the first frame never waits on the session registry"
+        );
+        match h.engine.frame_demand() {
+            madori::FrameDemand::At(at) => assert!(
+                at <= Instant::now() + OPEN_REFRESH_DELAY && at >= before + OPEN_REFRESH_DELAY,
+                "the reconcile is due {OPEN_REFRESH_DELAY:?} after open"
+            ),
+            other => panic!("an open board schedules its reconcile, got {other:?}"),
         }
     }
 

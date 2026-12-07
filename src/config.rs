@@ -2352,9 +2352,9 @@ pub struct SpringConfig {
 
 impl SpringConfig {
     #[must_use]
-    pub fn critical(response_ms: u16) -> Self {
+    pub fn critical(response_ms: u32) -> Self {
         Self {
-            response_ms: u32::from(response_ms),
+            response_ms,
             damping: 1.0,
         }
     }
@@ -2362,7 +2362,7 @@ impl SpringConfig {
 
 impl Default for SpringConfig {
     fn default() -> Self {
-        Self::critical(ishou_tokens::motion::Motion::default().duration.base_ms)
+        Self::critical(PickerMotionConfig::REVEAL_MS)
     }
 }
 
@@ -2373,22 +2373,38 @@ pub struct PickerMotionConfig {
     pub selection: SpringConfig,
     #[schemars(description = "The card resizing when the rows change.")]
     pub resize: SpringConfig,
-    #[schemars(description = "The card fading and lifting in on open and out on close.")]
+    #[schemars(description = "The card fading and lifting in on open.")]
     pub reveal: SpringConfig,
+    #[schemars(description = "The card fading and dropping out on close.")]
+    pub close: SpringConfig,
+    #[schemars(
+        description = "The opacity the card opens at on its first frame, so the open shows at once; 0 fades in from nothing. Bounded to 0..1."
+    )]
+    pub reveal_from: f32,
     #[schemars(
         description = "The row list gliding to keep the selection in view when it passes the top or bottom visible row."
     )]
     pub scroll: SpringConfig,
 }
 
+impl PickerMotionConfig {
+    pub const SELECTION_MS: u32 = 70;
+    pub const SCROLL_MS: u32 = 90;
+    pub const RESIZE_MS: u32 = 120;
+    pub const REVEAL_MS: u32 = 110;
+    pub const CLOSE_MS: u32 = 80;
+    pub const REVEAL_FROM: f32 = 0.3;
+}
+
 impl Default for PickerMotionConfig {
     fn default() -> Self {
-        let d = ishou_tokens::motion::Motion::default().duration;
         Self {
-            selection: SpringConfig::critical(d.fast_ms),
-            resize: SpringConfig::critical(d.base_ms),
-            reveal: SpringConfig::critical(d.base_ms),
-            scroll: SpringConfig::critical(d.fast_ms),
+            selection: SpringConfig::critical(Self::SELECTION_MS),
+            resize: SpringConfig::critical(Self::RESIZE_MS),
+            reveal: SpringConfig::critical(Self::REVEAL_MS),
+            close: SpringConfig::critical(Self::CLOSE_MS),
+            scroll: SpringConfig::critical(Self::SCROLL_MS),
+            reveal_from: Self::REVEAL_FROM,
         }
     }
 }
@@ -8326,10 +8342,13 @@ mod coverage {
         "motion.bell_flash.duration_ms",
         "motion.bell_flash.easing",
         "motion.bell_flash.peak_alpha",
+        "motion.picker.close.damping",
+        "motion.picker.close.response_ms",
         "motion.picker.resize.damping",
         "motion.picker.resize.response_ms",
         "motion.picker.reveal.damping",
         "motion.picker.reveal.response_ms",
+        "motion.picker.reveal_from",
         "motion.picker.scroll.damping",
         "motion.picker.scroll.response_ms",
         "motion.picker.selection.damping",

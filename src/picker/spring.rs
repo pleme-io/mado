@@ -1,5 +1,7 @@
 use std::f64::consts::TAU;
 
+pub const INPUT_LEAD: f64 = 1.0 / 60.0;
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SpringParams {
     response: f32,
@@ -123,8 +125,13 @@ impl Spring {
     }
 
     pub fn update(&mut self, target: f32, now: f64) -> f32 {
+        if target.is_finite() && target != self.target {
+            if let Some(at) = self.at {
+                self.advance_to(at.max(now - INPUT_LEAD));
+            }
+            self.retarget(target);
+        }
         self.advance_to(now);
-        self.retarget(target);
         self.value
     }
 
@@ -237,6 +244,27 @@ mod tests {
     }
 
     #[test]
+    fn a_new_target_moves_on_the_frame_it_arrives_not_one_frame_later() {
+        let mut s = Spring::new(0.0, params(1.0));
+        s.update(0.0, 10.0);
+        let first = s.update(1.0, 30.0);
+        assert!(
+            first > 0.0,
+            "the first frame after input already moves: {first}"
+        );
+        let mut lead = Spring::new(0.0, params(1.0));
+        lead.update(0.0, 30.0 - INPUT_LEAD);
+        lead.update(1.0, 30.0 - INPUT_LEAD);
+        assert!(
+            (lead.update(1.0, 30.0) - first).abs() < 1e-6,
+            "as if the input landed one frame before, never more"
+        );
+        let mut same = Spring::new(0.0, params(1.0));
+        same.update(0.0, 5.0);
+        assert_eq!(same.update(1.0, 5.0), 0.0, "no time, no travel");
+    }
+
+    #[test]
     fn a_held_key_keeps_the_motion_moving_instead_of_restarting_it() {
         let mut s = Spring::new(0.0, params(1.0));
         let mut now = 0.0;
@@ -267,10 +295,17 @@ mod tests {
     fn a_resting_spring_ignores_any_gap_and_starts_from_where_it_rests() {
         let mut s = Spring::new(2.0, params(1.0));
         s.update(2.0, 0.0);
-        assert_eq!(s.update(7.0, 1_000_000.0), 2.0);
+        let first = s.update(7.0, 1_000_000.0);
+        let mut fresh = Spring::new(2.0, params(1.0));
+        fresh.update(2.0, 1_000_000.0 - INPUT_LEAD);
+        fresh.update(7.0, 1_000_000.0 - INPUT_LEAD);
+        assert_eq!(
+            first,
+            fresh.update(7.0, 1_000_000.0),
+            "a million idle seconds count as one frame of lead, never more"
+        );
+        assert!(first > 2.0 && first < 7.0, "{first}");
         assert!(!s.at_rest());
-        let next = s.update(7.0, 1_000_000.0 + FRAME);
-        assert!(next > 2.0 && next < 7.0, "{next}");
     }
 
     #[test]
