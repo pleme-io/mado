@@ -2455,6 +2455,29 @@ pub struct PickerConfig {
         description = "vim: the picker opens in insert mode (typing filters), Esc goes to normal mode (j/k, gg/G, counts, dd, cw, yy, marks), Esc or q in normal mode closes. plain: the previous keys, one Esc closes."
     )]
     pub keys: PickerKeys,
+    #[schemars(
+        description = "symbols: the card speaks in glyphs (state, mode badge, key-and-glyph help, right-aligned counts). words: the card's words (INSERT, NORMAL, <Esc> normal, + create, (type a name to create a session))."
+    )]
+    pub labels: PickerLabels,
+}
+
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    Default,
+    Serialize,
+    Deserialize,
+    schemars::JsonSchema,
+    pleme_allvariants_derive::AllVariants,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum PickerLabels {
+    #[default]
+    Symbols,
+    Words,
 }
 
 #[derive(
@@ -4487,6 +4510,7 @@ impl MadoConfig {
             motion: MotionConfig::bare(),
             picker: PickerConfig {
                 keys: PickerKeys::Plain,
+                labels: PickerLabels::Words,
             },
             // bare = floating-browser subsystem fully off.
             browser: BrowserConfig::bare(),
@@ -6985,6 +7009,16 @@ window:
     }
 
     #[test]
+    fn the_picker_speaks_in_symbols_by_default_and_words_stay_one_knob_away() {
+        assert_eq!(MadoConfig::default().picker.labels, PickerLabels::Symbols);
+        assert_eq!(MadoConfig::bare().picker.labels, PickerLabels::Words);
+        let cfg: PickerConfig = serde_yaml_ng::from_str("labels: words\n").unwrap();
+        assert_eq!(cfg.labels, PickerLabels::Words);
+        assert_eq!(cfg.keys, PickerKeys::Vim);
+        assert!(serde_yaml_ng::from_str::<PickerConfig>("labels: emoji\n").is_err());
+    }
+
+    #[test]
     fn test_default_config_values() {
         let config = MadoConfig::default();
         // Ghostty-aligned fleet font (FleetDefaults::prescribed): the
@@ -8439,6 +8473,7 @@ mod coverage {
         "performance.target_fps",
         "performance.vsync",
         "picker.keys",
+        "picker.labels",
         "quick_terminal.animation_ms",
         "quick_terminal.autohide_on_blur",
         "quick_terminal.edge",

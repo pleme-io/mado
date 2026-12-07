@@ -858,6 +858,15 @@
         "vim",
         "plain"
       ]
+    },
+    "labels": {
+      "default": "symbols",
+      "description": "symbols: the card speaks in glyphs (state, mode badge, key-and-glyph help, right-aligned counts). words: the card's words (INSERT, NORMAL, <Esc> normal, + create, (type a name to create a session)).",
+      "type": "enum",
+      "values": [
+        "symbols",
+        "words"
+      ]
     }
   },
   "quick_terminal": {

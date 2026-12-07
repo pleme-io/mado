@@ -155,6 +155,24 @@ pub fn urgency_tint(u: izumi::Urgency) -> Option<(u8, u8, u8)> {
     }
 }
 
+#[must_use]
+pub fn overlay_style(theme: &Theme) -> crate::picker::component::OverlayStyle {
+    let blue = theme.ansi[4];
+    let bright_blue = theme.ansi[12];
+    let row = blend(theme.foreground, theme.ansi[15], 0.45);
+    crate::picker::component::OverlayStyle {
+        query: theme.ansi[14],
+        row,
+        selected: theme.ansi[15],
+        hint: theme.ansi[8],
+        panel: blend(theme.background, blue, 0.10),
+        border: bright_blue,
+        selected_bg: blend(theme.background, blue, 0.32),
+        matched: theme.ansi[6],
+        secondary: blend(row, theme.ansi[8], 0.5),
+    }
+}
+
 pub fn apply_config_theme(
     renderer: &mut crate::render::TerminalRenderer,
     terminal: &crate::render::SharedTerminal,
@@ -219,20 +237,7 @@ pub fn apply_config_theme(
     //                 blue bar, rows = ink lifted out of grey toward snow,
     //   selected_bg = bg pulled ~32% toward the theme blue (the highlight
     //                 bar that tracks the selection as you juggle sessions).
-    let blue = theme.ansi[4];
-    let bright_blue = theme.ansi[12];
-    let panel = blend(theme.background, blue, 0.10);
-    let selected_bg = blend(theme.background, blue, 0.32);
-    renderer.set_overlay_style(crate::picker::component::OverlayStyle {
-        query: theme.ansi[14],
-        row: blend(theme.foreground, theme.ansi[15], 0.45),
-        selected: theme.ansi[15],
-        hint: theme.ansi[8],
-        panel,
-        border: bright_blue,
-        selected_bg,
-        matched: theme.ansi[6],
-    });
+    renderer.set_overlay_style(overlay_style(theme));
     // Theme bg through the typed Srgb → Linear path (no gamma confusion).
     let theme_bg: wgpu::Color =
         ishou_tokens::Srgb::new(theme.background.r, theme.background.g, theme.background.b)
@@ -477,6 +482,21 @@ mod tests {
             urgency_tint(Urgency::High),
             "the two urgent tiers are visually distinct"
         );
+    }
+
+    #[test]
+    fn secondary_text_sits_between_the_row_ink_and_the_hint() {
+        let luma = |c: Color| 299 * u32::from(c.r) + 587 * u32::from(c.g) + 114 * u32::from(c.b);
+        for t in Theme::available() {
+            let s = overlay_style(t);
+            let (row, sec, hint) = (luma(s.row), luma(s.secondary), luma(s.hint));
+            assert!(
+                (row.min(hint)..=row.max(hint)).contains(&sec),
+                "{}: secondary {sec} outside row {row} .. hint {hint}",
+                t.name
+            );
+            assert_ne!(s.secondary, s.row, "{}", t.name);
+        }
     }
 
     #[test]
