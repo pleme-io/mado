@@ -3265,6 +3265,23 @@ pub struct ResizeConfig {
     /// `coalesce`: the latest a pending grid commits, from its first change.
     #[serde(default = "default_resize_max_wait_ms")]
     pub max_wait_ms: u32,
+    /// Re-lay out the grid after a system wake, a display change or a backing-scale change: re-measure the cells, re-assert the pane size, repaint.
+    #[serde(default = "default_true")]
+    pub follow_display: bool,
+    /// `follow_display`: milliseconds without a display event before the one relayout pass runs.
+    #[serde(default = "default_display_settle_ms")]
+    pub display_settle_ms: u32,
+    /// `follow_display`: the latest the relayout pass runs, from the first display event of a burst.
+    #[serde(default = "default_display_max_wait_ms")]
+    pub display_max_wait_ms: u32,
+}
+
+fn default_display_settle_ms() -> u32 {
+    150
+}
+
+fn default_display_max_wait_ms() -> u32 {
+    1000
 }
 
 fn default_resize_quiet_ms() -> u32 {
@@ -3281,6 +3298,9 @@ impl Default for ResizeConfig {
             commit: ResizeCommit::default(),
             quiet_ms: default_resize_quiet_ms(),
             max_wait_ms: default_resize_max_wait_ms(),
+            follow_display: true,
+            display_settle_ms: default_display_settle_ms(),
+            display_max_wait_ms: default_display_max_wait_ms(),
         }
     }
 }
@@ -8688,6 +8708,9 @@ mod coverage {
         "window.macos.titlebar",
         "window.padding",
         "window.resize.commit",
+        "window.resize.display_max_wait_ms",
+        "window.resize.display_settle_ms",
+        "window.resize.follow_display",
         "window.resize.max_wait_ms",
         "window.resize.quiet_ms",
         "window.rim.color",

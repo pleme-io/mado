@@ -479,8 +479,12 @@ where
 {
     Box::new(move |cols: u16, rows: u16| {
         let pane = current.get();
-        if let Err(e) = control.pane_resize_absolute(pane, cols, rows) {
-            crate::perf::tear_write_failed(crate::perf::TearWrite::Resize, pane, 0, &e);
+        match control.pane_resize_absolute(pane, cols, rows) {
+            Ok(()) => true,
+            Err(e) => {
+                crate::perf::tear_write_failed(crate::perf::TearWrite::Resize, pane, 0, &e);
+                false
+            }
         }
     })
 }
@@ -1004,6 +1008,7 @@ where
         });
     let mut window = madori::App::builder(renderer);
     crate::ring::WINDOW.connect(window.waker());
+    crate::relayout::install_observers();
     crate::perf::watch_window(window.visibility(), config.performance.pacing);
     let bell = crate::perf::window_bell(window.waker());
     // The engate Live-attach builder, factored so the switchable path
@@ -2400,7 +2405,10 @@ mod tests {
         let keys = TEAR_WRITE_FAILURES.get(TearWrite::Keys);
         let resizes = TEAR_WRITE_FAILURES.get(TearWrite::Resize);
         tear_pty_sink(Arc::clone(&control), gone.clone()).write(b"x");
-        tear_resize_sink(control, gone).resize(80, 24);
+        assert_eq!(
+            tear_resize_sink(control, gone).resize(80, 24),
+            crate::ux::Delivery::Lost
+        );
         assert!(TEAR_WRITE_FAILURES.get(TearWrite::Keys) > keys);
         assert!(TEAR_WRITE_FAILURES.get(TearWrite::Resize) > resizes);
     }

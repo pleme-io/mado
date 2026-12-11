@@ -2,7 +2,7 @@
   "schema_version": 2,
   "cargo_lock_sha256": "6c2bd9ce46b6ab9bcc72a071a8d46ede61a5ca27549616428030bbc11ba6e76f",
   "manifest_sha256": {
-    "Cargo.toml": "47f0f1bafa2ec1fddce12213cd2fe780ffa82fd2f008427b121e2df2f1372434"
+    "Cargo.toml": "efd4804f90eeee7f9e57cf135f23ccb179bca98febef94ca016345d6380da61f"
   },
   "target_resolves": {
     "base": {
@@ -29163,6 +29163,7 @@
                   "NSSound",
                   "NSView",
                   "NSWindow",
+                  "NSWorkspace",
                   "block2"
                 ],
                 "uses_default_features": true,
@@ -29180,6 +29181,7 @@
                   "NSData",
                   "NSDictionary",
                   "NSError",
+                  "NSNotification",
                   "NSOperation",
                   "NSProcessInfo",
                   "NSString",
@@ -44804,6 +44806,7 @@
                   "NSSound",
                   "NSView",
                   "NSWindow",
+                  "NSWorkspace",
                   "block2"
                 ],
                 "uses_default_features": true,
@@ -44821,6 +44824,7 @@
                   "NSData",
                   "NSDictionary",
                   "NSError",
+                  "NSNotification",
                   "NSOperation",
                   "NSProcessInfo",
                   "NSString",

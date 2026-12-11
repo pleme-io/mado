@@ -47,17 +47,40 @@ where
 /// answers CPR/XTWINOPS for a grid the PTY no longer has — the
 /// reedline fatal-CPR class).
 pub trait ResizeSink: Send + Sync {
-    /// Push the new grid. Best-effort, same failure accounting as
-    /// [`PtySink::write`].
-    fn resize(&self, cols: u16, rows: u16);
+    /// Push the new grid. A [`Delivery::Lost`] answer makes the engine
+    /// push the committed grid again until the pane takes it.
+    fn resize(&self, cols: u16, rows: u16) -> Delivery;
 }
 
-impl<F> ResizeSink for F
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Delivery {
+    Delivered,
+    Lost,
+}
+
+impl From<()> for Delivery {
+    fn from((): ()) -> Self {
+        Self::Delivered
+    }
+}
+
+impl From<bool> for Delivery {
+    fn from(delivered: bool) -> Self {
+        if delivered {
+            Self::Delivered
+        } else {
+            Self::Lost
+        }
+    }
+}
+
+impl<F, R> ResizeSink for F
 where
-    F: Fn(u16, u16) + Send + Sync,
+    F: Fn(u16, u16) -> R + Send + Sync,
+    R: Into<Delivery>,
 {
-    fn resize(&self, cols: u16, rows: u16) {
-        self(cols, rows);
+    fn resize(&self, cols: u16, rows: u16) -> Delivery {
+        self(cols, rows).into()
     }
 }
 
@@ -97,7 +120,13 @@ mod tests {
         let seen2 = Arc::clone(&seen);
         let sink: Box<dyn ResizeSink> =
             Box::new(move |c: u16, r: u16| seen2.lock().unwrap().push((c, r)));
-        sink.resize(120, 40);
+        assert_eq!(sink.resize(120, 40), Delivery::Delivered);
         assert_eq!(seen.lock().unwrap().as_slice(), &[(120, 40)]);
+    }
+
+    #[test]
+    fn a_closure_answering_false_reports_a_lost_push() {
+        let sink: Box<dyn ResizeSink> = Box::new(|_: u16, _: u16| false);
+        assert_eq!(sink.resize(120, 40), Delivery::Lost);
     }
 }

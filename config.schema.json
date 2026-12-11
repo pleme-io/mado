@@ -1513,6 +1513,9 @@
     "resize": {
       "default": {
         "commit": "coalesce",
+        "display_max_wait_ms": 1000,
+        "display_settle_ms": 150,
+        "follow_display": true,
         "max_wait_ms": 250,
         "quiet_ms": 40
       },

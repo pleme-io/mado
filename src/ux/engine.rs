@@ -47,6 +47,7 @@ use crate::ux::{
 };
 
 const BOARD_TICK: Duration = Duration::from_secs(3);
+const REDELIVER_AFTER: Duration = Duration::from_millis(250);
 
 #[derive(Debug, Clone, PartialEq)]
 enum PickerMark {
@@ -270,6 +271,10 @@ pub struct InputEngine {
     /// documented fake-`1;1` wheel-coordinate gap).
     last_mouse_pos: (f64, f64),
     grid: madori::resize::GridReconciler,
+    delivered: Option<madori::grid::Grid>,
+    redeliver_at: Option<Instant>,
+    relayout: crate::relayout::RelayoutLatch,
+    regrid: bool,
     /// Last-seen [`Terminal::grid_generation`] — the search
     /// re-anchoring seam. A resize (rewrap or truncate) renumbers
     /// absolute grid rows, so the active search's match list goes
@@ -443,6 +448,13 @@ impl InputEngine {
             last_mods: Modifiers::default(),
             last_mouse_pos: (0.0, 0.0),
             grid: madori::resize::GridReconciler::default(),
+            delivered: None,
+            redeliver_at: None,
+            relayout: crate::relayout::RelayoutLatch::new(
+                crate::relayout::Settle::from_ms(150, 1000),
+                crate::relayout::DISPLAY.epoch(),
+            ),
+            regrid: false,
             search_grid_gen: None,
             scroll,
             last_scroll_tick: None,
@@ -3655,10 +3667,20 @@ impl InputEngine {
 
     #[must_use]
     pub fn frame_demand(&self) -> madori::FrameDemand {
-        let grid = self
-            .grid
-            .deadline()
-            .map_or(madori::FrameDemand::Idle, madori::FrameDemand::At);
+        let grid = [
+            self.grid.deadline(),
+            self.redeliver_at,
+            self.relayout.deadline(),
+        ]
+        .into_iter()
+        .flatten()
+        .min()
+        .map_or(madori::FrameDemand::Idle, madori::FrameDemand::At);
+        let grid = if self.regrid {
+            madori::FrameDemand::Now
+        } else {
+            grid
+        };
         if self.scroll.is_active() {
             return madori::FrameDemand::Continuous;
         }
@@ -3688,14 +3710,9 @@ impl InputEngine {
         // the wrong cell. A mirror that is only sampled at boot is a snapshot;
         // this is the tick every other mirror in this function refreshes on.
         self.padding = renderer.padding();
-        if let Some((w, h)) = renderer.last_surface_size() {
-            #[allow(clippy::cast_precision_loss)]
-            {
-                self.last_viewport = egaku::Rect::new(0.0, 0.0, w as f32, h as f32);
-            }
-            self.grid.set_policy(renderer.resize_commit());
-            self.reconcile_grid(renderer.grid_for_window_phys(w, h), Instant::now());
-        }
+        let now = Instant::now();
+        self.follow_display(renderer, crate::relayout::DISPLAY.epoch(), now);
+        self.settle_display(renderer, now);
         // AFTER any grid push: re-anchor the active search if the
         // grid geometry moved this tick (the push above bumps the
         // generation synchronously, so the matches converge within
@@ -3935,21 +3952,77 @@ impl InputEngine {
         st.set_query(&query, &rows, cols, first_abs);
     }
 
+    pub(crate) fn follow_display(&mut self, renderer: &TerminalRenderer, epoch: u64, now: Instant) {
+        let Some(settle) = renderer.follow_display() else {
+            self.relayout.rebase(epoch);
+            self.regrid = false;
+            return;
+        };
+        self.relayout.set_settle(settle);
+        self.relayout.observe(epoch, now);
+        if self.relayout.due(now) {
+            renderer.request_relayout();
+            self.regrid = true;
+        }
+    }
+
+    pub(crate) fn settle_display(&mut self, renderer: &TerminalRenderer, now: Instant) {
+        if let Some((w, h)) = renderer.last_surface_size() {
+            #[allow(clippy::cast_precision_loss)]
+            {
+                self.last_viewport = egaku::Rect::new(0.0, 0.0, w as f32, h as f32);
+            }
+            self.grid.set_policy(renderer.resize_commit());
+            if self.regrid && !renderer.relayout_pending() && renderer.measured_grid().is_some() {
+                self.regrid = false;
+                self.grid = madori::resize::GridReconciler::new(renderer.resize_commit());
+                self.delivered = None;
+                self.redeliver_at = None;
+            }
+            self.reconcile_grid(renderer.grid_for_window_phys(w, h), now);
+        }
+        self.redeliver(now);
+    }
+
     pub(crate) fn reconcile_grid(&mut self, target: madori::grid::Grid, now: Instant) {
         if let Some(grid) = self
             .grid
             .observe(target, now)
             .or_else(|| self.grid.due(now))
         {
-            self.push_grid(grid);
+            self.push_grid_at(grid, now);
         }
     }
 
     pub(crate) fn push_grid(&mut self, grid: madori::grid::Grid) {
+        self.push_grid_at(grid, Instant::now());
+    }
+
+    fn push_grid_at(&mut self, grid: madori::grid::Grid, now: Instant) {
         self.terminal
             .write()
             .resize(usize::from(grid.cols()), usize::from(grid.rows()));
-        self.resize.resize(grid.cols(), grid.rows());
+        match self.resize.resize(grid.cols(), grid.rows()) {
+            crate::ux::Delivery::Delivered => {
+                self.delivered = Some(grid);
+                self.redeliver_at = None;
+            }
+            crate::ux::Delivery::Lost => {
+                self.redeliver_at = Some(now + REDELIVER_AFTER);
+            }
+        }
+    }
+
+    fn redeliver(&mut self, now: Instant) {
+        let Some(committed) = self.grid.committed() else {
+            return;
+        };
+        if self.delivered == Some(committed) || self.grid.deadline().is_some() {
+            return;
+        }
+        if self.redeliver_at.is_none_or(|at| now >= at) {
+            self.push_grid_at(committed, now);
+        }
     }
 }
 
@@ -7947,6 +8020,179 @@ mod tests {
             (term.cols(), term.rows()),
             (usize::from(last.0), usize::from(last.1))
         );
+    }
+
+    fn refusing_sink(
+        h: &mut Harness,
+        refuse: &Arc<std::sync::atomic::AtomicUsize>,
+    ) -> Arc<StdMutex<Vec<(u16, u16)>>> {
+        use std::sync::atomic::Ordering;
+        let pushes: Arc<StdMutex<Vec<(u16, u16)>>> = Arc::new(StdMutex::new(Vec::new()));
+        let seen = Arc::clone(&pushes);
+        let refuse = Arc::clone(refuse);
+        h.engine.resize = Box::new(move |c: u16, r: u16| {
+            seen.lock().unwrap().push((c, r));
+            refuse
+                .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1))
+                .is_err()
+        });
+        pushes
+    }
+
+    fn display(h: &mut Harness, w: u32, px: u32, cell: (f32, f32)) {
+        h.renderer.set_surface_size_for_test(w, px);
+        h.renderer.set_measured_cell_for_test(cell.0, cell.1);
+    }
+
+    #[test]
+    fn a_resize_the_pane_refused_is_pushed_again_until_it_lands() {
+        let mut h = Harness::new(SinkKind::Control);
+        let refuse = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let pushes = refusing_sink(&mut h, &refuse);
+        h.renderer.set_resize_commit(madori::resize::Commit::Live);
+        display(&mut h, 800, 600, (10.0, 20.0));
+        let t0 = Instant::now();
+        h.engine.settle_display(&h.renderer, t0);
+        let first = h.renderer.cells_for_window_phys(800, 600);
+        assert_eq!(pushes.lock().unwrap().clone(), vec![first]);
+
+        refuse.store(1, std::sync::atomic::Ordering::SeqCst);
+        display(&mut h, 1200, 600, (10.0, 20.0));
+        let t1 = t0 + Duration::from_millis(16);
+        h.engine.settle_display(&h.renderer, t1);
+        let wide = h.renderer.cells_for_window_phys(1200, 600);
+        assert_ne!(first, wide);
+        assert_eq!(pushes.lock().unwrap().clone(), vec![first, wide]);
+        assert_eq!(
+            h.engine.frame_demand(),
+            madori::FrameDemand::At(t1 + REDELIVER_AFTER),
+            "a refused push owes a retry frame"
+        );
+        h.engine
+            .settle_display(&h.renderer, t1 + REDELIVER_AFTER - Duration::from_millis(1));
+        assert_eq!(
+            pushes.lock().unwrap().len(),
+            2,
+            "no retry before the backoff"
+        );
+        for ms in 0..2000 {
+            h.engine.settle_display(
+                &h.renderer,
+                t1 + REDELIVER_AFTER + Duration::from_millis(ms),
+            );
+        }
+        assert_eq!(
+            pushes.lock().unwrap().clone(),
+            vec![first, wide, wide],
+            "the refused grid lands exactly once more, then the pane is settled"
+        );
+        assert_eq!(h.engine.frame_demand(), madori::FrameDemand::Idle);
+        let term = h.terminal.read();
+        assert_eq!(
+            (term.cols(), term.rows()),
+            (usize::from(wide.0), usize::from(wide.1))
+        );
+    }
+
+    fn burst(h: &mut Harness, t0: Instant, events: u64) -> Instant {
+        let mut epoch = crate::relayout::DISPLAY.epoch();
+        let mut now = t0;
+        for i in 0..events {
+            epoch += 1;
+            now = t0 + Duration::from_millis(i * 20);
+            h.engine.follow_display(&h.renderer, epoch, now);
+            h.engine.settle_display(&h.renderer, now);
+        }
+        let quiet = h
+            .renderer
+            .follow_display()
+            .map_or(Duration::ZERO, |s| s.quiet);
+        for ms in 1..=quiet.as_millis() as u64 + 50 {
+            let tick = now + Duration::from_millis(ms);
+            h.engine.follow_display(&h.renderer, epoch, tick);
+            h.engine.settle_display(&h.renderer, tick);
+        }
+        now + quiet + Duration::from_millis(50)
+    }
+
+    #[test]
+    fn a_burst_of_display_events_relays_out_the_grid_exactly_once() {
+        let mut h = Harness::new(SinkKind::Control);
+        let refuse = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let pushes = refusing_sink(&mut h, &refuse);
+        display(&mut h, 800, 600, (10.0, 20.0));
+        let t0 = Instant::now();
+        h.engine.settle_display(&h.renderer, t0);
+        let before = h.renderer.cells_for_window_phys(800, 600);
+        assert_eq!(pushes.lock().unwrap().clone(), vec![before]);
+
+        let settled = burst(&mut h, t0 + Duration::from_millis(16), 12);
+        assert_eq!(
+            pushes.lock().unwrap().len(),
+            1,
+            "nothing moves during the burst"
+        );
+        assert!(
+            h.renderer.relayout_pending(),
+            "the settle asks the renderer to re-measure"
+        );
+        assert_eq!(h.engine.frame_demand(), madori::FrameDemand::Now);
+
+        assert!(h.renderer.apply_relayout());
+        display(&mut h, 1600, 1200, (15.0, 30.0));
+        for ms in 0..500 {
+            h.engine
+                .settle_display(&h.renderer, settled + Duration::from_millis(ms));
+        }
+        let after = h.renderer.cells_for_window_phys(1600, 1200);
+        assert_ne!(before, after);
+        assert_eq!(
+            pushes.lock().unwrap().clone(),
+            vec![before, after],
+            "a burst of display events reaches the pane as one resize"
+        );
+        let term = h.terminal.read();
+        assert_eq!(
+            (term.cols(), term.rows()),
+            (usize::from(after.0), usize::from(after.1))
+        );
+        drop(term);
+        assert_eq!(h.engine.frame_demand(), madori::FrameDemand::Idle);
+    }
+
+    #[test]
+    fn a_display_burst_with_no_geometry_change_reasserts_the_pane_once() {
+        let mut h = Harness::new(SinkKind::Control);
+        let refuse = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let pushes = refusing_sink(&mut h, &refuse);
+        display(&mut h, 800, 600, (10.0, 20.0));
+        let t0 = Instant::now();
+        h.engine.settle_display(&h.renderer, t0);
+        let grid = h.renderer.cells_for_window_phys(800, 600);
+        let settled = burst(&mut h, t0 + Duration::from_millis(16), 5);
+        assert!(h.renderer.apply_relayout());
+        display(&mut h, 800, 600, (10.0, 20.0));
+        for ms in 0..500 {
+            h.engine
+                .settle_display(&h.renderer, settled + Duration::from_millis(ms));
+        }
+        assert_eq!(pushes.lock().unwrap().clone(), vec![grid, grid]);
+        assert!(!h.renderer.apply_relayout(), "one pass per burst");
+    }
+
+    #[test]
+    fn follow_display_off_ignores_display_events() {
+        let mut h = Harness::new(SinkKind::Control);
+        let refuse = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let pushes = refusing_sink(&mut h, &refuse);
+        h.renderer.set_follow_display(None);
+        display(&mut h, 800, 600, (10.0, 20.0));
+        let t0 = Instant::now();
+        h.engine.settle_display(&h.renderer, t0);
+        let _ = burst(&mut h, t0 + Duration::from_millis(16), 12);
+        assert!(!h.renderer.relayout_pending());
+        assert_eq!(pushes.lock().unwrap().len(), 1);
+        assert_eq!(h.engine.frame_demand(), madori::FrameDemand::Idle);
     }
 
     // ── Ported `apply_tear_action` seam invariants ───────────────

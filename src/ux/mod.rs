@@ -43,4 +43,4 @@ pub use scroll::{
 };
 pub use scroll_kinetics::ScrollKinetics;
 pub use side_effects::{CommandCompletion, TerminalSideEffects, apply_side_effects};
-pub use sinks::{PtySink, ResizeSink, ResponseWriter};
+pub use sinks::{Delivery, PtySink, ResizeSink, ResponseWriter};

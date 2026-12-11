@@ -47,6 +47,7 @@ mod keybind;
 mod kuse;
 mod pane_stream;
 mod recovery;
+mod relayout;
 mod ring;
 // L1 integration-test brick (docs/INTEGRATION-TESTING.md §L1): real
 // shell + real TerminalSink + probe counters, headless. Unit-test
@@ -1205,6 +1206,7 @@ fn main() -> anyhow::Result<()> {
     // one would look done while changing nothing the operator runs.
     let window = madori::App::builder(renderer);
     crate::ring::WINDOW.connect(window.waker());
+    crate::relayout::install_observers();
     let focus_window = crate::focus_server::FocusRelay::process(&config.notifications.focus)
         .join(Some(window.waker()));
     let mut window_identity = crate::platform::WindowIdentityLatch::default();

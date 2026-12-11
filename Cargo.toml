@@ -503,8 +503,8 @@ icy_sixel = "0.5.0"
 # macOS platform integration (safe Rust wrappers for Cocoa APIs)
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
-objc2-foundation = { version = "0.3", features = ["NSString", "NSUserDefaults", "NSBundle", "NSError", "NSUUID", "NSProcessInfo", "NSArray", "NSData", "NSDictionary", "NSURL", "NSOperation", "block2"] }
-objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSWindow", "NSDockTile", "NSResponder", "NSScreen", "NSSound", "NSGraphics", "NSProgressIndicator", "NSView", "NSMenu", "NSMenuItem", "NSPasteboard", "NSPasteboardItem", "NSDragging", "NSFilePromiseReceiver", "block2"] }
+objc2-foundation = { version = "0.3", features = ["NSString", "NSUserDefaults", "NSBundle", "NSError", "NSUUID", "NSProcessInfo", "NSArray", "NSData", "NSDictionary", "NSURL", "NSOperation", "NSNotification", "block2"] }
+objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSWindow", "NSDockTile", "NSResponder", "NSScreen", "NSSound", "NSGraphics", "NSProgressIndicator", "NSView", "NSMenu", "NSMenuItem", "NSPasteboard", "NSPasteboardItem", "NSDragging", "NSFilePromiseReceiver", "NSWorkspace", "block2"] }
 block2 = "0.6"
 # Native notifications via UNUserNotificationCenter — the mado-attributed,
 # rich path that replaces the osascript/Script-Editor shell-out. See

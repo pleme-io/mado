@@ -2121,6 +2121,8 @@ pub struct TerminalRenderer {
     row_scratch: RefCell<Vec<Vec<Cell>>>,
     painted_snapshot: Option<Snapshot>,
     resize_commit: madori::resize::Commit,
+    follow_display: Option<crate::relayout::Settle>,
+    relayout_requested: std::cell::Cell<bool>,
     /// P28 — last-rendered cursor_on bit. Cursor blink is a 1–4 Hz
     /// animation (period 500 ms default); we'd otherwise wake every
     /// 16 ms vsync just to repaint the SAME cursor state. Skip frames
@@ -2781,6 +2783,8 @@ impl TerminalRenderer {
             row_scratch: RefCell::new(Vec::new()),
             painted_snapshot: None,
             resize_commit: madori::resize::Commit::default(),
+            follow_display: Some(crate::relayout::Settle::from_ms(150, 1000)),
+            relayout_requested: std::cell::Cell::new(false),
             sync_output_deferred_since: std::cell::Cell::new(None),
             last_grid_epoch: 0,
             last_overlay_snapshot: OverlaySnapshot::default(),
@@ -2851,6 +2855,12 @@ impl TerminalRenderer {
         self.set_feedback_exit_glow(config.feedback.exit_code_glow);
         self.set_feedback_block_separators(config.feedback.block_separators);
         self.set_resize_commit(config.window.resize.commit_policy());
+        self.set_follow_display(config.window.resize.follow_display.then(|| {
+            crate::relayout::Settle::from_ms(
+                config.window.resize.display_settle_ms,
+                config.window.resize.display_max_wait_ms,
+            )
+        }));
         self.set_motion_unfocused_dim(config.motion.unfocused_dim);
         self.set_motion_picker_animate(config.motion.picker_animate);
         self.overlay_motion
@@ -3142,6 +3152,13 @@ impl TerminalRenderer {
     }
 
     #[cfg(test)]
+    pub(crate) fn set_measured_cell_for_test(&mut self, width: f32, height: f32) {
+        self.cell_width = width;
+        self.cell_height = height;
+        self.metrics_measured = true;
+    }
+
+    #[cfg(test)]
     pub(crate) fn set_surface_size_for_test(&mut self, width: u32, height: u32) {
         self.last_surface_w = width;
         self.last_surface_h = height;
@@ -3255,6 +3272,37 @@ impl TerminalRenderer {
 
     pub fn set_resize_commit(&mut self, commit: madori::resize::Commit) {
         self.resize_commit = commit;
+    }
+
+    #[must_use]
+    pub fn follow_display(&self) -> Option<crate::relayout::Settle> {
+        self.follow_display
+    }
+
+    pub fn set_follow_display(&mut self, settle: Option<crate::relayout::Settle>) {
+        self.follow_display = settle;
+    }
+
+    pub fn request_relayout(&self) {
+        self.relayout_requested.set(true);
+    }
+
+    #[must_use]
+    pub fn relayout_pending(&self) -> bool {
+        self.relayout_requested.get()
+    }
+
+    pub(crate) fn apply_relayout(&mut self) -> bool {
+        if !self.relayout_requested.replace(false) {
+            return false;
+        }
+        self.metrics_measured = false;
+        self.shape_cache.borrow_mut().clear();
+        self.box_draw_templates.borrow_mut().clear();
+        self.last_ratio_probe_wh = (0, 0);
+        self.last_seqno = 0;
+        self.force_paint_frames = self.force_paint_frames.max(EPOCH_FORCE_PAINT_FRAMES);
+        true
     }
 
     /// The grid the CURRENT surface actually supports —
@@ -7372,7 +7420,7 @@ impl TerminalRenderer {
         // content out of EVERY swapchain slot after a pane switch, and
         // skipping any of those frames is what leaves one slot showing the
         // previous session.
-        if self.force_paint_frames > 0 {
+        if self.force_paint_frames > 0 || self.relayout_requested.get() {
             return FrameDemand::Now;
         }
         // Never skipped a frame yet: `last_seqno == 0` is the "nothing has
@@ -7720,6 +7768,7 @@ impl RenderCallback for TerminalRenderer {
         // below re-measures glyph widths in the new pixel density.
         // This is the load-bearing fix for "rendered content only fills
         // 1/scale_factor of the window" on Retina displays.
+        self.apply_relayout();
         self.set_scale_factor(ctx.scale_factor as f32);
 
         // Seam auto-tune: on a surface-size change (startup, resize, or a move
