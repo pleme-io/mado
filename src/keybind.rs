@@ -539,13 +539,26 @@ pub fn kitty_encode_key(
     }
     let mod_val = 1 + mod_bits;
 
+    // Kitty flag 0b1000 (report all keys as escape codes) is the only
+    // mode in which plain text-producing keys leave their legacy forms.
+    // Under bare disambiguate (0b1) — what reedline shells such as frost
+    // push — Enter must stay CR, Tab HT, Backspace DEL, Space 0x20;
+    // sending CSI 13u there makes the line editor echo it literally.
+    // A modifier beyond shift also lifts the key into CSI-u.
+    const REPORT_ALL_KEYS_AS_ESCAPE_CODES: u32 = 0b1000;
+    let text_key_is_csi_u = mod_bits > 1 || (flags & REPORT_ALL_KEYS_AS_ESCAPE_CODES) != 0;
+
     // Map key to unicode codepoint or special key number
     match key {
-        madori::event::KeyCode::Enter => Some(kitty_key_seq(13, mod_val, b'u')),
-        madori::event::KeyCode::Tab => Some(kitty_key_seq(9, mod_val, b'u')),
-        madori::event::KeyCode::Backspace => Some(kitty_key_seq(127, mod_val, b'u')),
+        madori::event::KeyCode::Enter if text_key_is_csi_u => Some(kitty_key_seq(13, mod_val, b'u')),
+        madori::event::KeyCode::Tab if text_key_is_csi_u => Some(kitty_key_seq(9, mod_val, b'u')),
+        madori::event::KeyCode::Backspace if text_key_is_csi_u => {
+            Some(kitty_key_seq(127, mod_val, b'u'))
+        }
         madori::event::KeyCode::Escape => Some(kitty_key_seq(27, mod_val, b'u')),
-        madori::event::KeyCode::Space => Some(kitty_key_seq(b' ' as u32, mod_val, b'u')),
+        madori::event::KeyCode::Space if text_key_is_csi_u => {
+            Some(kitty_key_seq(b' ' as u32, mod_val, b'u'))
+        }
         madori::event::KeyCode::Delete => Some(kitty_tilde_seq(3, mod_val)),
         madori::event::KeyCode::Up => Some(kitty_key_seq(1, mod_val, b'A')),
         madori::event::KeyCode::Down => Some(kitty_key_seq(1, mod_val, b'B')),
@@ -1664,9 +1677,35 @@ mod tests {
 
     #[test]
     fn test_kitty_encode_enter() {
+        // Regression lock (2026-12-14, ryn/frost `^[[13u` echo): under bare
+        // disambiguate a plain Enter stays CR — the legacy path sends it.
         let m = madori::event::Modifiers::default();
         let result = kitty_encode_key(&madori::event::KeyCode::Enter, &None, &m, 1);
-        assert_eq!(result.as_deref(), Some(&b"\x1b[13u"[..]));
+        assert_eq!(result, None);
+    }
+
+    #[test]
+    fn kitty_flag8_plain_text_keys_are_csi_u() {
+        // 0b1001 = disambiguate + report-all-keys: now, and only now, do
+        // plain Enter/Tab/Backspace/Space become CSI-u.
+        let m = madori::event::Modifiers::default();
+        let flags = 0b1001;
+        assert_eq!(
+            kitty_encode_key(&madori::event::KeyCode::Enter, &None, &m, flags).as_deref(),
+            Some(&b"\x1b[13u"[..])
+        );
+        assert_eq!(
+            kitty_encode_key(&madori::event::KeyCode::Tab, &None, &m, flags).as_deref(),
+            Some(&b"\x1b[9u"[..])
+        );
+        assert_eq!(
+            kitty_encode_key(&madori::event::KeyCode::Backspace, &None, &m, flags).as_deref(),
+            Some(&b"\x1b[127u"[..])
+        );
+        assert_eq!(
+            kitty_encode_key(&madori::event::KeyCode::Space, &None, &m, flags).as_deref(),
+            Some(&b"\x1b[32u"[..])
+        );
     }
 
     #[test]
@@ -1697,14 +1736,14 @@ mod tests {
     fn test_kitty_encode_tab() {
         let m = madori::event::Modifiers::default();
         let result = kitty_encode_key(&madori::event::KeyCode::Tab, &None, &m, 1);
-        assert_eq!(result.as_deref(), Some(&b"\x1b[9u"[..]));
+        assert_eq!(result, None);
     }
 
     #[test]
     fn test_kitty_encode_backspace() {
         let m = madori::event::Modifiers::default();
         let result = kitty_encode_key(&madori::event::KeyCode::Backspace, &None, &m, 1);
-        assert_eq!(result.as_deref(), Some(&b"\x1b[127u"[..]));
+        assert_eq!(result, None);
     }
 
     #[test]
@@ -1844,9 +1883,10 @@ mod tests {
 
     #[test]
     fn kitty_space_is_csi_u() {
+        // Plain space under bare disambiguate stays 0x20 (legacy path).
         let m = madori::event::Modifiers::default();
         let bytes = kitty_encode_key(&madori::event::KeyCode::Space, &None, &m, 1);
-        assert_eq!(bytes.as_deref(), Some(&b"\x1b[32u"[..]));
+        assert_eq!(bytes, None);
     }
 
     #[test]
