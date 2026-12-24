@@ -80,7 +80,7 @@ measurements.
 - ✅ Picker motion reads ishou motion tokens; the query-match tint reads the theme (b234c96, e3b8833).
 - ✅ One `switch_to` helper builds every overlay open transition (8deb958); one `session_picker_reload` helper (e28e3b3).
 - ✅ Ctrl-S Home, End, PageUp, PageDown jumps, `tear.session_picker_jump_keys` (7e09305).
-- ✅ Ctrl-S is vim end to end: normal mode edits the selected session's name in place, `picker.normal_keys` and `picker.insert_keys` = `vim` by default.
+- ✅ Ctrl-S is vim end to end: normal mode edits the selected session's name in place, `picker.normal_keys` and `picker.insert_keys` = `vim` by default; every flow and key is a setting ([`PICKER.md`](PICKER.md)).
 - ✅ Glass: translucent window, full-strength text, rounded shape, rim, drawn band (7995ccc, `docs/GLASS.md`).
 - ✅ Frost rime on the glass, off by default (e1b5a55).
 - ✅ `mado.b`: new customization is blue; blue vigies start from `vigies/*.b` (0cead22, `docs/BLUE-WORLD.md`). This moves the P6 rows below.

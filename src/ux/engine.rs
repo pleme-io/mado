@@ -68,11 +68,33 @@ struct Rename {
     after: String,
 }
 
-#[derive(Debug, Clone, Default)]
-struct Renames {
-    undo: Vec<Rename>,
-    redo: Vec<Rename>,
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Change {
+    Name(Rename),
+    Dismissed(crate::suggest::SuggestionId),
+    Gone(String),
 }
+
+#[derive(Debug, Clone, Default)]
+struct Changes {
+    undo: Vec<Change>,
+    redo: Vec<Change>,
+}
+
+impl Changes {
+    fn push(&mut self, change: Change) {
+        self.undo.push(change);
+        self.redo.clear();
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Creating {
+    query: String,
+    row: Option<crate::session_picker::RowKind>,
+}
+
+const ROW_LOST_GRACE: Duration = Duration::from_millis(300);
 
 const OPEN_REFRESH_DELAY: Duration = Duration::from_millis(150);
 
@@ -275,7 +297,10 @@ pub struct InputEngine {
     filter_cursor: usize,
     rename_cursor: usize,
     rename_target: Option<NamedSession>,
-    renames: Renames,
+    changes: Changes,
+    creating: Option<Creating>,
+    delete_asked: Option<(crate::session_picker::RowKind, usize)>,
+    row_lost_at: Option<Instant>,
     line_history: crate::picker::line::History,
     search_origin: usize,
     search_wrapped: bool,
@@ -462,7 +487,10 @@ impl InputEngine {
             filter_cursor: 0,
             rename_cursor: 0,
             rename_target: None,
-            renames: Renames::default(),
+            changes: Changes::default(),
+            creating: None,
+            delete_asked: None,
+            row_lost_at: None,
             line_history: crate::picker::line::History::default(),
             search_origin: 0,
             search_wrapped: false,
@@ -1085,6 +1113,12 @@ impl InputEngine {
             if !renaming(self.overlay) && !renaming(before) {
                 self.vim = self.vim.reopened();
                 self.vim.keymap = self.behavior.picker_keymap;
+                if self.behavior.picker_flow.open_mode == crate::config::PickerOpenMode::Normal {
+                    self.vim.mode = crate::picker::keys::Mode::Normal;
+                }
+                self.creating = None;
+                self.delete_asked = None;
+                self.row_lost_at = None;
                 self.search_wrapped = false;
                 self.filter_cursor = 0;
                 self.rename_cursor = 0;
@@ -1248,7 +1282,19 @@ impl InputEngine {
             return Some(EventOutcome::consumed());
         }
         let surface = self.picker_surface()?;
-        let verbs = self.vim.feed(&token, surface);
+        for token in self.vim.expand(&token, surface) {
+            let Some(surface) = self.picker_surface() else {
+                break;
+            };
+            self.vim_token(&token, surface);
+        }
+        self.publish_picker_mode();
+        Some(EventOutcome::consumed())
+    }
+
+    fn vim_token(&mut self, token: &str, surface: crate::picker::keys::Surface) {
+        use crate::picker::keys;
+        let verbs = self.vim.feed(token, surface);
         if !verbs.is_empty() && self.edits_names() {
             self.session_picker.lock().unwrap().notice = None;
         }
@@ -1265,8 +1311,6 @@ impl InputEngine {
                 break;
             }
         }
-        self.publish_picker_mode();
-        Some(EventOutcome::consumed())
     }
 
     fn picker_query(&self) -> String {
@@ -1410,7 +1454,7 @@ impl InputEngine {
             return;
         }
         if matches!(edit, Edit::Undo | Edit::Redo) {
-            self.rename_history(edit == Edit::Redo, n);
+            self.change_history(edit == Edit::Redo, n);
             return;
         }
         let Some(target) = self.selected_session() else {
@@ -1419,6 +1463,12 @@ impl InputEngine {
             }
             return;
         };
+        if edit.is_change() && self.row_just_lost() {
+            if edit.enters_insert() {
+                self.vim.abort_insert();
+            }
+            return;
+        }
         let mut line = Line::new(&target.name, self.rename_cursor);
         line.normalize();
         let mut register = std::mem::take(&mut self.vim.register);
@@ -1447,51 +1497,94 @@ impl InputEngine {
             .as_ref()
             .is_some_and(|b| b.rename_session(session, name, now));
         self.board_shift_at = None;
+        let at = self.session_picker.lock().unwrap().selected;
         self.session_picker_reload(BoardPlacement::FollowRow);
+        let kind = crate::session_picker::RowKind::Switch(session);
+        let hidden = self.mark_index(&PickerMark::Session(kind)).is_none();
+        if hidden {
+            let mut sp = self.session_picker.lock().unwrap();
+            sp.selected = at.min(sp.results.len().saturating_sub(1));
+        }
         if !renamed {
             self.picker_notice("could not rename that session");
+        } else if hidden {
+            self.picker_notice("renamed; the filter hides it now");
         }
         renamed
     }
 
+    fn row_just_lost(&mut self) -> bool {
+        let lost = self
+            .row_lost_at
+            .take()
+            .is_some_and(|t| t.elapsed() < ROW_LOST_GRACE);
+        if lost {
+            self.picker_notice("the row under the cursor just went away; nothing changed");
+        }
+        lost
+    }
+
     fn rename_recorded(&mut self, target: NamedSession, after: &str) {
         if after != target.name && self.rename_now(target.session, after) {
-            self.renames.undo.push(Rename {
+            self.changes.push(Change::Name(Rename {
                 session: target.session,
                 before: target.shown,
                 after: after.to_owned(),
-            });
-            self.renames.redo.clear();
+            }));
         }
     }
 
-    fn rename_history(&mut self, redo: bool, n: usize) {
+    fn change_history(&mut self, redo: bool, n: usize) {
         for _ in 0..n {
             let popped = if redo {
-                self.renames.redo.pop()
+                self.changes.redo.pop()
             } else {
-                self.renames.undo.pop()
+                self.changes.undo.pop()
             };
             let Some(change) = popped else {
                 self.picker_notice(if redo {
-                    "already at the newest rename"
+                    "already at the newest change"
                 } else {
-                    "already at the oldest rename"
+                    "already at the oldest change"
                 });
                 return;
             };
-            let name = if redo { &change.after } else { &change.before };
-            if !self.rename_now(change.session, name) {
-                return;
-            }
-            let kind = crate::session_picker::RowKind::Switch(change.session);
+            let kind = match &change {
+                Change::Name(rename) => {
+                    let name = if redo { &rename.after } else { &rename.before };
+                    if !self.rename_now(rename.session, name) {
+                        return;
+                    }
+                    crate::session_picker::RowKind::Switch(rename.session)
+                }
+                Change::Dismissed(id) => {
+                    let store = crate::suggest::store();
+                    let done = if redo {
+                        store.dismiss(*id)
+                    } else {
+                        store.snooze(*id, 0)
+                    };
+                    if !done {
+                        self.picker_notice("that suggestion has already gone");
+                        return;
+                    }
+                    self.session_picker_reload(BoardPlacement::FollowRow);
+                    crate::session_picker::RowKind::Suggestion(*id)
+                }
+                Change::Gone(label) => {
+                    let mut why = String::from("a deleted session does not come back: ");
+                    why.push_str(label);
+                    self.picker_notice(&why);
+                    return;
+                }
+            };
             if let Some(index) = self.mark_index(&PickerMark::Session(kind)) {
                 self.picker_select(index);
             }
             if redo {
-                self.renames.undo.push(change);
+                self.changes.undo.push(change);
             } else {
-                self.renames.redo.push(change);
+                self.changes.redo.push(change);
             }
         }
     }
@@ -1526,6 +1619,7 @@ impl InputEngine {
             }
         };
         self.search_wrapped = false;
+        let asked = self.delete_asked.take();
         match verb {
             Verb::SearchOpen(_) => {
                 self.search_origin = self.picker_selected().map_or(0, |(s, _)| s);
@@ -1540,8 +1634,9 @@ impl InputEngine {
                     self.search_step(dir, n);
                 }
             }
-            Verb::Down => repeat(self, C::Down, n),
-            Verb::Up => repeat(self, C::Up, n),
+            Verb::Down => self.picker_walk(true, n),
+            Verb::Up => self.picker_walk(false, n),
+            Verb::Row(row) => self.picker_walk_to(row.saturating_sub(1)),
             Verb::First => self.picker_key(C::Home, None),
             Verb::Last => self.picker_key(C::End, None),
             Verb::PageDown => repeat(self, C::PageDown, n),
@@ -1549,12 +1644,7 @@ impl InputEngine {
             Verb::HalfDown | Verb::HalfUp => {
                 let page = self.overlay_hits.lock().unwrap().rows.len();
                 let half = (page / 2).max(1) * n;
-                let class = if verb == Verb::HalfDown {
-                    C::Down
-                } else {
-                    C::Up
-                };
-                repeat(self, class, half);
+                self.picker_walk(verb == Verb::HalfDown, half);
             }
             Verb::Accept => self.picker_key(C::Enter, None),
             Verb::Close => {
@@ -1563,7 +1653,12 @@ impl InputEngine {
                 }
                 self.picker_key(C::Escape, None);
             }
-            Verb::Delete => repeat(self, C::CtrlD, n),
+            Verb::Delete => self.delete_rows(asked, n),
+            Verb::New => self.create_begin(),
+            Verb::Discard => {
+                self.picker_key(C::Escape, None);
+                self.rename_cursor = self.rename_cursor.saturating_sub(1);
+            }
             Verb::Rename => self.picker_key(C::CtrlE, None),
             Verb::Reattach => self.picker_key(C::CtrlR, None),
             Verb::Edit(edit)
@@ -1604,8 +1699,117 @@ impl InputEngine {
             Verb::Normal if self.overlay == Overlay::SessionRename => {
                 self.picker_key(C::Enter, None);
             }
+            Verb::Normal if self.creating.is_some() => self.create_cancel(),
             Verb::Normal => self.filter_leave_insert(),
         }
+    }
+
+    fn picker_walk(&mut self, down: bool, n: usize) {
+        use crate::config::PickerWrap;
+        let wraps = match self.behavior.picker_flow.wrap {
+            PickerWrap::Always => true,
+            PickerWrap::Never => false,
+            PickerWrap::Insert => self.vim.mode == crate::picker::keys::Mode::Insert,
+        };
+        let Some((at, len)) = self.picker_selected().filter(|(_, len)| *len > 0) else {
+            return;
+        };
+        let target = match (wraps, down) {
+            (true, true) => (at + n) % len,
+            (true, false) => (at + len - n % len) % len,
+            (false, true) => (at + n).min(len - 1),
+            (false, false) => at.saturating_sub(n),
+        };
+        self.picker_select(target);
+    }
+
+    fn picker_walk_to(&mut self, row: usize) {
+        if let Some((_, len)) = self.picker_selected().filter(|(_, len)| *len > 0) {
+            self.picker_select(row.min(len - 1));
+        }
+    }
+
+    fn delete_rows(&mut self, asked: Option<(crate::session_picker::RowKind, usize)>, n: usize) {
+        if self.row_just_lost() {
+            return;
+        }
+        let (kind, label, left) = {
+            let sp = self.session_picker.lock().unwrap();
+            let Some(row) = sp.selected_row() else {
+                return;
+            };
+            (
+                row.kind.clone(),
+                row.label.clone(),
+                sp.results.len() - sp.selected,
+            )
+        };
+        let n = n.min(left);
+        let ask = (kind, n);
+        if self.behavior.picker_flow.confirm_delete && asked.as_ref() != Some(&ask) {
+            let mut text = String::from("again to delete ");
+            text.push_str(&label);
+            if n > 1 {
+                text.push_str(" and the rows below it, ");
+                text.push_str(&n.to_string());
+                text.push_str(" in all");
+            }
+            self.delete_asked = Some(ask);
+            self.picker_notice(&text);
+            return;
+        }
+        for _ in 0..n {
+            self.picker_key(modes::OverlayKeyClass::CtrlD, None);
+        }
+    }
+
+    fn create_begin(&mut self) {
+        let (query, row) = {
+            let sp = self.session_picker.lock().unwrap();
+            if sp.disabled {
+                drop(sp);
+                self.vim.abort_insert();
+                return;
+            }
+            (sp.query.clone(), sp.selected_row().map(|r| r.kind.clone()))
+        };
+        self.creating = Some(Creating { query, row });
+        self.filter_cursor = 0;
+        self.line_history = crate::picker::line::History::default();
+        self.session_picker.lock().unwrap().query.clear();
+        self.session_picker_recompute();
+    }
+
+    fn create_cancel(&mut self) {
+        let Some(before) = self.creating.take() else {
+            return;
+        };
+        self.filter_cursor = before.query.chars().count();
+        self.line_history = crate::picker::line::History::default();
+        self.session_picker.lock().unwrap().query = before.query;
+        self.session_picker_recompute();
+        if let Some(index) = before
+            .row
+            .and_then(|kind| self.mark_index(&PickerMark::Session(kind)))
+        {
+            self.picker_select(index);
+        }
+    }
+
+    fn create_rows(query: &str) -> Vec<crate::session_picker::SessionPickerRow> {
+        let name = query.trim();
+        if name.is_empty() {
+            return Vec::new();
+        }
+        vec![crate::session_picker::SessionPickerRow {
+            label: format!("{}{name}", crate::picker::card::CREATE.word),
+            kind: crate::session_picker::RowKind::Create(
+                crate::session_picker::CreateSpec::Named {
+                    name: name.to_owned(),
+                },
+            ),
+            urgency: None,
+        }]
     }
 
     fn selected_mark(&self) -> Option<PickerMark> {
@@ -2053,6 +2257,9 @@ impl InputEngine {
                     let mut sp = self.session_picker.lock().unwrap();
                     sp.open(rows, false);
                     sp.footer = footer;
+                    if self.behavior.picker_keys == crate::config::PickerKeys::Vim {
+                        sp.notice = self.behavior.picker_flow.refused.first().cloned();
+                    }
                 }
                 let opened = Instant::now();
                 self.last_board_tick = opened
@@ -2097,7 +2304,11 @@ impl InputEngine {
         };
         let query = self.session_picker.lock().unwrap().query.clone();
         let now = crate::auto_attach::now_unix_seconds();
-        let rows = bridge.list(&query, now);
+        let rows = if self.creating.is_some() {
+            Self::create_rows(&query)
+        } else {
+            bridge.list(&query, now)
+        };
         let footer = bridge.health_footer();
         let mut sp = self.session_picker.lock().unwrap();
         let prev_top = sp.results.first().map(|r| r.kind.clone());
@@ -2138,6 +2349,9 @@ impl InputEngine {
         // Stamp the positional-stability window when the operator's highlighted
         // row vanished (cursor clamped to a row they did not choose) or the top
         // row's identity changed — so a same-instant Enter is swallowed.
+        if shift.vanished {
+            self.row_lost_at = Some(Instant::now());
+        }
         if shift.vanished || shift.top_changed {
             self.board_shift_at = Some(Instant::now());
         }
@@ -2355,7 +2569,12 @@ impl InputEngine {
             }
         };
         // (deleted?, the notice when it was not)
+        let vim = self.edits_names();
         let (deleted, refusal) = match kind {
+            RowKind::Suggestion(id) if vim => (
+                crate::suggest::store().dismiss(id),
+                "that suggestion has already gone",
+            ),
             RowKind::Switch(session) => (
                 bridge.delete_session(session),
                 "could not delete that session — its tear backend did not answer",
@@ -2375,6 +2594,12 @@ impl InputEngine {
         } else {
             String::from(refusal)
         };
+        if deleted && vim {
+            self.changes.push(match kind {
+                RowKind::Suggestion(id) => Change::Dismissed(id),
+                _ => Change::Gone(label),
+            });
+        }
         // Re-list whatever the outcome: a refusal can still mean the row went
         // stale (a preset already deleted elsewhere), and the board must show
         // the world as it is now.
@@ -4518,6 +4743,7 @@ mod tests {
                         picker_labels: crate::config::PickerLabels::Words,
                         picker_keymap: crate::picker::keys::Keymap::default(),
                         picker_rename_prefill: false,
+                        picker_flow: crate::ux::behavior::PickerFlow::default(),
                     },
                     // Links on in the harness so the click/hover paths are exercised.
                     links: crate::config::MadoLinksConfig::prescribed(),
@@ -6622,6 +6848,7 @@ mod tests {
         crate::picker::keys::Keymap {
             insert: crate::config::PickerInsertKeys::Readline,
             normal: crate::config::PickerNormalKeys::Line,
+            ..Default::default()
         }
     }
 
@@ -6792,6 +7019,7 @@ mod tests {
                 crate::picker::keys::Keymap {
                     insert: crate::config::PickerInsertKeys::Motion,
                     normal: crate::config::PickerNormalKeys::List,
+                    ..Default::default()
                 },
                 true,
             ),
@@ -7055,10 +7283,16 @@ mod tests {
         assert!(h.drain_sent().is_empty());
     }
 
+    fn kinds(h: &Harness) -> Vec<RowKind> {
+        let sp = h.engine.session_picker.lock().unwrap();
+        sp.results.iter().map(|r| r.kind.clone()).collect()
+    }
+
     struct NamingBridge {
         roster: Arc<StdMutex<Vec<SessionPickerRow>>>,
         renamed: Arc<StdMutex<Vec<(SessionId, String)>>>,
         deleted: Arc<StdMutex<Vec<SessionId>>>,
+        created: Arc<StdMutex<Vec<CreateSpec>>>,
     }
 
     impl SessionPickerBridge for NamingBridge {
@@ -7073,8 +7307,9 @@ mod tests {
         fn switch_to(&self, _session: SessionId) -> bool {
             true
         }
-        fn create_and_switch(&self, _spec: CreateSpec, _now: u64) -> bool {
-            false
+        fn create_and_switch(&self, spec: CreateSpec, _now: u64) -> bool {
+            self.created.lock().unwrap().push(spec);
+            true
         }
         fn rename_session(&self, session: SessionId, name: &str, _now: u64) -> bool {
             let mut roster = self.roster.lock().unwrap();
@@ -7108,6 +7343,7 @@ mod tests {
         roster: Arc<StdMutex<Vec<SessionPickerRow>>>,
         renamed: Arc<StdMutex<Vec<(SessionId, String)>>>,
         deleted: Arc<StdMutex<Vec<SessionId>>>,
+        created: Arc<StdMutex<Vec<CreateSpec>>>,
     }
 
     impl Naming {
@@ -7127,7 +7363,9 @@ mod tests {
             ]));
             let renamed = Arc::new(StdMutex::new(Vec::new()));
             let deleted = Arc::new(StdMutex::new(Vec::new()));
+            let created = Arc::new(StdMutex::new(Vec::new()));
             let bridge = NamingBridge {
+                created: Arc::clone(&created),
                 roster: Arc::clone(&roster),
                 renamed: Arc::clone(&renamed),
                 deleted: Arc::clone(&deleted),
@@ -7146,6 +7384,7 @@ mod tests {
                 roster,
                 renamed,
                 deleted,
+                created,
             }
         }
 
@@ -7273,7 +7512,7 @@ mod tests {
         let saved = n.renamed.lock().unwrap().len();
         press(&mut n.h, "u");
         assert_eq!(n.renamed.lock().unwrap().len(), saved);
-        assert!(n.notice().is_some_and(|t| t.contains("oldest")));
+        assert!(n.notice().is_some_and(|t| t.contains("oldest change")));
         chord(&mut n.h, 'r');
         assert!(n.named("a", "sea"));
         assert_eq!(
@@ -7322,6 +7561,203 @@ mod tests {
         esc(&mut n.h);
         assert!(n.last().is_none(), "no other session takes the name");
         assert!(n.notice().is_some_and(|t| t.contains("could not rename")));
+    }
+
+    #[test]
+    fn vim_o_makes_a_session_with_the_name_typed_and_esc_puts_the_board_back() {
+        use crate::picker::keys::Mode;
+        let mut n = Naming::vim();
+        press(&mut n.h, "jo");
+        assert_eq!(mode(&n.h), Some(Mode::Insert));
+        assert!(kinds(&n.h).is_empty(), "the board waits for a name");
+        press(&mut n.h, "tide");
+        assert_eq!(
+            kinds(&n.h),
+            [RowKind::Create(CreateSpec::Named {
+                name: "tide".into()
+            })],
+            "an existing session never takes the Enter"
+        );
+        n.h.engine.session_picker_autorefresh();
+        assert_eq!(kinds(&n.h).len(), 1);
+        esc(&mut n.h);
+        assert_eq!(mode(&n.h), Some(Mode::Normal));
+        assert_eq!(kinds(&n.h).len(), 3);
+        assert_eq!(selected(&n.h), 1, "the cursor is back on its row");
+        press(&mut n.h, "onew");
+        enter(&mut n.h);
+        assert_eq!(
+            n.created.lock().unwrap().as_slice(),
+            &[CreateSpec::Named { name: "new".into() }]
+        );
+        assert_eq!(n.h.engine.overlay, Overlay::None);
+        n.h.engine
+            .apply_action(Action::SessionPickerOpen, &mut n.h.renderer);
+        assert_eq!(kinds(&n.h).len(), 3, "a reopened board lists sessions");
+    }
+
+    #[test]
+    fn vim_j_and_k_stop_at_the_ends_and_a_count_goes_to_its_row() {
+        use crate::config::PickerWrap;
+        for (wrap, normal, insert) in [
+            (PickerWrap::Insert, 0, 2),
+            (PickerWrap::Always, 2, 2),
+            (PickerWrap::Never, 0, 0),
+        ] {
+            let mut h = vim_board(3);
+            h.engine.behavior.picker_flow.wrap = wrap;
+            chord(&mut h, 'p');
+            assert_eq!(selected(&h), insert, "{wrap:?} insert");
+            esc(&mut h);
+            press(&mut h, "ggk");
+            assert_eq!(selected(&h), normal, "{wrap:?} normal");
+        }
+        let mut h = vim_board(5);
+        esc(&mut h);
+        for (keys, at) in [("99j", 4), ("2G", 1), ("4gg", 3), ("99k", 0), ("99G", 4)] {
+            press(&mut h, keys);
+            assert_eq!(selected(&h), at, "{keys}");
+        }
+    }
+
+    #[test]
+    fn vim_a_counted_dd_takes_the_rows_below_and_never_the_ones_above() {
+        let mut n = Naming::vim();
+        press(&mut n.h, "j9dd");
+        assert_eq!(n.deleted.lock().unwrap().as_slice(), &[sid("b")]);
+    }
+
+    #[test]
+    fn vim_u_after_dd_says_so_and_does_not_undo_an_older_rename() {
+        let mut n = Naming::vim();
+        press(&mut n.h, "cwsea");
+        esc(&mut n.h);
+        press(&mut n.h, "jdd");
+        let saved = n.renamed.lock().unwrap().len();
+        press(&mut n.h, "u");
+        assert_eq!(n.renamed.lock().unwrap().len(), saved);
+        assert!(n.notice().is_some_and(|t| t.contains("does not come back")));
+        press(&mut n.h, "u");
+        assert_eq!(n.renamed.lock().unwrap().len(), saved + 1);
+    }
+
+    #[test]
+    fn vim_dd_dismisses_a_suggestion_and_u_brings_it_back() {
+        let made = crate::suggest::inject(
+            serde_json::from_value(serde_json::json!({ "title": "picker undo row" })).unwrap(),
+        )
+        .unwrap();
+        let id = crate::suggest::SuggestionId(made["id"].as_str().unwrap().parse().unwrap());
+        let mut n = Naming::vim();
+        n.roster.lock().unwrap().insert(
+            0,
+            SessionPickerRow {
+                label: "picker undo row".into(),
+                kind: RowKind::Suggestion(id),
+                urgency: None,
+            },
+        );
+        n.h.engine.session_picker_relist();
+        press(&mut n.h, "ggdd");
+        assert!(crate::suggest::store().is_dismissed(id));
+        press(&mut n.h, "u");
+        assert!(!crate::suggest::store().is_dismissed(id));
+        chord(&mut n.h, 'r');
+        assert!(crate::suggest::store().is_dismissed(id));
+        assert!(n.deleted.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn vim_confirm_delete_needs_the_same_dd_twice() {
+        let mut n = Naming::vim();
+        n.h.engine.behavior.picker_flow.confirm_delete = true;
+        press(&mut n.h, "dd");
+        assert!(n.notice().is_some_and(|t| t.contains("tide")));
+        press(&mut n.h, "jdd");
+        assert!(
+            n.deleted.lock().unwrap().is_empty(),
+            "another row asks anew"
+        );
+        press(&mut n.h, "dd");
+        assert_eq!(n.deleted.lock().unwrap().as_slice(), &[sid("b")]);
+    }
+
+    #[test]
+    fn vim_a_row_that_dies_under_the_cursor_does_not_pass_the_dd_to_another() {
+        let mut n = Naming::vim();
+        press(&mut n.h, "jd");
+        n.roster
+            .lock()
+            .unwrap()
+            .retain(|r| r.kind != RowKind::Switch(sid("b")));
+        n.h.engine.session_picker_autorefresh();
+        press(&mut n.h, "d");
+        assert!(n.deleted.lock().unwrap().is_empty());
+        assert!(n.notice().is_some_and(|t| t.contains("went away")));
+    }
+
+    #[test]
+    fn vim_a_rename_out_of_the_filter_says_so_and_keeps_the_place() {
+        let mut n = Naming::vim();
+        press(&mut n.h, "gitide");
+        esc(&mut n.h);
+        press(&mut n.h, "ccsea");
+        esc(&mut n.h);
+        assert!(n.named("a", "sea"));
+        assert!(n.notice().is_some_and(|t| t.contains("filter hides")));
+        press(&mut n.h, "u");
+        assert_eq!(kinds(&n.h), [RowKind::Switch(sid("a"))]);
+    }
+
+    #[test]
+    fn vim_rename_escape_discard_drops_the_edit_and_enter_saves() {
+        let mut n = Naming::vim();
+        n.h.engine.vim.keymap.rename_escape = crate::config::PickerRenameEscape::Discard;
+        press(&mut n.h, "cwsea");
+        esc(&mut n.h);
+        assert!(n.last().is_none());
+        assert_eq!(mode(&n.h), Some(crate::picker::keys::Mode::Normal));
+        press(&mut n.h, "0cwsea");
+        enter(&mut n.h);
+        assert!(n.named("a", "sea"));
+    }
+
+    #[test]
+    fn vim_the_config_opens_in_normal_and_maps_keys_across_modes() {
+        use crate::picker::keys::Mode;
+        let picker: crate::config::PickerConfig = serde_yaml_ng::from_str(
+            "open_mode: normal\nbindings:\n  normal: { X: dd, dd: <Nop>, Q: 'xgi', S: 'ccsea<CR>', bad: '<C-z>' }\n  insert: { jk: <Esc> }\n",
+        )
+        .unwrap();
+        let config = crate::config::MadoConfig {
+            picker,
+            ..Default::default()
+        };
+        let behavior = UxBehavior::from(&config);
+        let mut n = Naming::vim();
+        esc(&mut n.h);
+        assert_eq!(n.h.engine.overlay, Overlay::None);
+        n.h.engine.behavior.picker_keymap = behavior.picker_keymap;
+        n.h.engine.behavior.picker_flow = behavior.picker_flow;
+        n.h.engine
+            .apply_action(Action::SessionPickerOpen, &mut n.h.renderer);
+        assert_eq!(mode(&n.h), Some(Mode::Normal));
+        assert!(
+            n.notice().is_some_and(|t| t.contains("\"bad\"")),
+            "a refused entry is named on the card"
+        );
+        press(&mut n.h, "dd");
+        assert!(n.deleted.lock().unwrap().is_empty(), "dd is off");
+        press(&mut n.h, "Q");
+        assert!(n.named("a", "ide"), "x reaches the name, not the filter");
+        assert_eq!(mode(&n.h), Some(Mode::Insert));
+        press(&mut n.h, "jk");
+        assert_eq!(mode(&n.h), Some(Mode::Normal));
+        assert_eq!(query(&n.h), "");
+        press(&mut n.h, "S");
+        assert!(n.named("a", "sea"));
+        press(&mut n.h, "X");
+        assert_eq!(n.deleted.lock().unwrap().as_slice(), &[sid("a")]);
     }
 
     #[test]

@@ -2446,7 +2446,7 @@ impl MotionConfig {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default, deny_unknown_fields)]
 pub struct PickerConfig {
     #[schemars(
@@ -2462,7 +2462,7 @@ pub struct PickerConfig {
     )]
     pub insert_keys: PickerInsertKeys,
     #[schemars(
-        description = "Normal-mode keys in picker.keys = vim. vim: the selected session's name is the line under the cursor. Every operator edits it in place (i/a/I/A, x, r, s, c{motion}, d{motion}, y{motion}, f/t, ciw, cc, C, D, p), Esc or Enter saves the rename, u and Ctrl-r undo and redo it, dd deletes the session, gr reattaches, gi returns to the filter; the directory picker edits its filter. line: the query line is edited with vim operators (h/l, w/b/e, 0/^/$, x, r, s, c{motion}, d{motion}, ciw, cc, C, D, u, Ctrl-r, p, .); the session actions are R rename, gd delete, gr reattach. list: the previous keys (l opens, dd deletes, cw and r rename, Ctrl-r reattaches)."
+        description = "Normal-mode keys in picker.keys = vim. vim: the selected session's name is the line under the cursor. Every operator edits it in place (i/a/I/A, x, r, s, c{motion}, d{motion}, y{motion}, f/t, ciw, cc, C, D, p), Esc or Enter saves the rename, u and Ctrl-r undo and redo it, dd deletes the row (a session, a preset, or a suggestion, which u brings back), o makes a session with the name you type, gr reattaches, gi returns to the filter; the directory picker edits its filter. line: the query line is edited with vim operators (h/l, w/b/e, 0/^/$, x, r, s, c{motion}, d{motion}, ciw, cc, C, D, u, Ctrl-r, p, .); the session actions are R rename, gd delete, gr reattach. list: the previous keys (l opens, dd deletes, cw and r rename, Ctrl-r reattaches)."
     )]
     pub normal_keys: PickerNormalKeys,
     #[schemars(
@@ -2477,6 +2477,121 @@ pub struct PickerConfig {
         description = "Seed the rename prompt with the session's current name (cursor at the end). false: the prompt starts empty. Applies to the rename prompt of normal_keys = line or list; normal_keys = vim always edits the name in place."
     )]
     pub rename_prefill: bool,
+    #[schemars(
+        description = "The mode a picker opens in, in picker.keys = vim. insert: typing filters at once. normal: the keys act on the selected row; gi goes to the filter."
+    )]
+    pub open_mode: PickerOpenMode,
+    #[schemars(
+        description = "What Esc does while a name is edited in place (normal_keys = vim). save: Esc ends the edit and saves the name, u takes it back. discard: Esc drops the edit, Enter saves."
+    )]
+    pub rename_escape: PickerRenameEscape,
+    #[schemars(
+        description = "Whether a move past the end of the list wraps, in picker.keys = vim. insert: Ctrl-n/p and Tab wrap in insert mode, j/k stop at the ends in normal mode. always or never: the same in both modes."
+    )]
+    pub wrap: PickerWrap,
+    #[schemars(
+        description = "Ask before a delete in picker.keys = vim: the first dd names what goes, the same dd again deletes it."
+    )]
+    pub confirm_delete: bool,
+    #[schemars(
+        description = "The key line at the bottom of the card. short: the core keys of the mode, and the card keeps one width in insert and normal mode. full: every key group. off: no line."
+    )]
+    pub help: PickerHelp,
+    #[schemars(
+        description = "Your own keys for picker.keys = vim, over the chosen key sets. One table per mode (insert, normal, search, rename), each `keys: keys` in vim notation, like noremap: { normal: { X: dd, dd: <Nop> }, insert: { jk: <Esc> } }. A bad entry is refused by name; the others stand."
+    )]
+    pub bindings: PickerBindings,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct PickerBindings {
+    #[schemars(description = "Keys of insert mode, on the filter.")]
+    pub insert: std::collections::BTreeMap<String, String>,
+    #[schemars(description = "Keys of normal mode.")]
+    pub normal: std::collections::BTreeMap<String, String>,
+    #[schemars(description = "Keys of the / and ? prompt.")]
+    pub search: std::collections::BTreeMap<String, String>,
+    #[schemars(description = "Keys while a name is edited in place (normal_keys = vim).")]
+    pub rename: std::collections::BTreeMap<String, String>,
+}
+
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    Default,
+    Serialize,
+    Deserialize,
+    schemars::JsonSchema,
+    pleme_allvariants_derive::AllVariants,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum PickerOpenMode {
+    #[default]
+    Insert,
+    Normal,
+}
+
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    Default,
+    Serialize,
+    Deserialize,
+    schemars::JsonSchema,
+    pleme_allvariants_derive::AllVariants,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum PickerRenameEscape {
+    #[default]
+    Save,
+    Discard,
+}
+
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    Default,
+    Serialize,
+    Deserialize,
+    schemars::JsonSchema,
+    pleme_allvariants_derive::AllVariants,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum PickerWrap {
+    #[default]
+    Insert,
+    Always,
+    Never,
+}
+
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    Default,
+    Serialize,
+    Deserialize,
+    schemars::JsonSchema,
+    pleme_allvariants_derive::AllVariants,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum PickerHelp {
+    #[default]
+    Short,
+    Full,
+    Off,
 }
 
 impl PickerConfig {
@@ -2493,6 +2608,12 @@ impl PickerConfig {
             cursor_blink: false,
             cursor_blink_ms: Self::BLINK_MS,
             rename_prefill: false,
+            open_mode: PickerOpenMode::Insert,
+            rename_escape: PickerRenameEscape::Save,
+            wrap: PickerWrap::Always,
+            confirm_delete: false,
+            help: PickerHelp::Full,
+            bindings: PickerBindings::default(),
         }
     }
 }
@@ -2508,6 +2629,12 @@ impl Default for PickerConfig {
             cursor_blink: false,
             cursor_blink_ms: Self::BLINK_MS,
             rename_prefill: true,
+            open_mode: PickerOpenMode::default(),
+            rename_escape: PickerRenameEscape::default(),
+            wrap: PickerWrap::default(),
+            confirm_delete: false,
+            help: PickerHelp::default(),
+            bindings: PickerBindings::default(),
         }
     }
 }
@@ -7164,6 +7291,18 @@ window:
         assert_eq!(bare.normal_keys, PickerNormalKeys::List);
         assert_eq!(bare.cursor, PickerCursor::Glyph);
         assert!(!bare.rename_prefill);
+        assert_eq!(bare.wrap, PickerWrap::Always);
+        assert_eq!(bare.help, PickerHelp::Full);
+        let own: PickerConfig = serde_yaml_ng::from_str(
+            "open_mode: normal\nrename_escape: discard\nwrap: never\nconfirm_delete: true\nhelp: \"off\"\nbindings: { normal: { X: dd } }\n",
+        )
+        .unwrap();
+        assert_eq!(own.open_mode, PickerOpenMode::Normal);
+        assert_eq!(own.rename_escape, PickerRenameEscape::Discard);
+        assert_eq!(own.wrap, PickerWrap::Never);
+        assert_eq!(own.help, PickerHelp::Off);
+        assert!(own.confirm_delete);
+        assert_eq!(own.bindings.normal["X"], "dd");
         let cfg: PickerConfig = serde_yaml_ng::from_str(
             "insert_keys: motion\nnormal_keys: list\ncursor: glyph\ncursor_blink: true\n",
         )
@@ -8639,6 +8778,11 @@ mod coverage {
         "picker.cursor_blink",
         "picker.cursor_blink_ms",
         "picker.rename_prefill",
+        "picker.open_mode",
+        "picker.rename_escape",
+        "picker.wrap",
+        "picker.confirm_delete",
+        "picker.help",
         "quick_terminal.animation_ms",
         "quick_terminal.autohide_on_blur",
         "quick_terminal.edge",

@@ -74,6 +74,15 @@ pub struct UxBehavior {
     pub picker_labels: crate::config::PickerLabels,
     pub picker_keymap: crate::picker::keys::Keymap,
     pub picker_rename_prefill: bool,
+    pub picker_flow: PickerFlow,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PickerFlow {
+    pub open_mode: crate::config::PickerOpenMode,
+    pub wrap: crate::config::PickerWrap,
+    pub confirm_delete: bool,
+    pub refused: Vec<String>,
 }
 
 impl UxBehavior {
@@ -123,6 +132,10 @@ impl UxBehavior {
 
 impl From<&MadoConfig> for UxBehavior {
     fn from(config: &MadoConfig) -> Self {
+        let (picker_keymap, refused) = crate::picker::keys::Keymap::resolve(&config.picker);
+        for entry in &refused {
+            tracing::warn!(entry = %entry, "picker binding refused");
+        }
         Self {
             copy_on_select: config.behavior.copy_on_select,
             deselect_on_copy: config.behavior.deselect_on_copy,
@@ -146,8 +159,14 @@ impl From<&MadoConfig> for UxBehavior {
             session_picker_jump_keys: config.tear.session_picker_jump_keys,
             picker_keys: config.picker.keys,
             picker_labels: config.picker.labels,
-            picker_keymap: crate::picker::keys::Keymap::of(&config.picker),
+            picker_keymap,
             picker_rename_prefill: config.picker.rename_prefill,
+            picker_flow: PickerFlow {
+                open_mode: config.picker.open_mode,
+                wrap: config.picker.wrap,
+                confirm_delete: config.picker.confirm_delete,
+                refused,
+            },
         }
     }
 }

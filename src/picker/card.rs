@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
-use crate::config::{PickerCursor, PickerLabels};
+use crate::config::{PickerCursor, PickerHelp, PickerLabels};
 use crate::picker::component::{LineRole, OverlayLine};
 use crate::picker::keys::{Keymap, Mode, Surface};
 use crate::picker::line::{Caret, CaretShape};
@@ -583,7 +583,7 @@ fn help_line(
     surface: Surface,
     keymap: Keymap,
 ) -> Option<OverlayLine> {
-    mode.map(|m| {
+    mode.filter(|_| keymap.help != PickerHelp::Off).map(|m| {
         OverlayLine::new(
             format!(
                 "  {}",
@@ -592,6 +592,21 @@ fn help_line(
             LineRole::Hint,
         )
     })
+}
+
+fn steady_help(
+    labels: PickerLabels,
+    mode: Option<Mode>,
+    surface: Surface,
+    keymap: Keymap,
+) -> Vec<OverlayLine> {
+    if keymap.help != PickerHelp::Short || mode.is_none() {
+        return Vec::new();
+    }
+    [Mode::Insert, Mode::Normal]
+        .into_iter()
+        .filter_map(|m| help_line(labels, Some(m), surface, keymap))
+        .collect()
 }
 
 impl SessionCard<'_> {
@@ -702,6 +717,12 @@ impl SessionCard<'_> {
         let help = help_line(labels, self.mode, Surface::Session, self.keymap);
         let mut measured: Vec<OverlayLine> = body.clone();
         measured.extend(help.clone());
+        measured.extend(steady_help(
+            labels,
+            self.mode,
+            Surface::Session,
+            self.keymap,
+        ));
         let cols = card_cols(&measured, self.max_cols);
         if let Some(at) = more_at {
             body[at].text = more(labels, self.below, cols);
@@ -771,6 +792,7 @@ impl DirCard<'_> {
         let help = help_line(labels, self.mode, Surface::Dir, self.keymap);
         let mut measured = body.clone();
         measured.extend(help.clone());
+        measured.extend(steady_help(labels, self.mode, Surface::Dir, self.keymap));
         let cols = card_cols(&measured, self.max_cols);
         let count = Some((self.selected, self.results.len()));
         let mut lines = Vec::with_capacity(body.len() + 2);
@@ -981,6 +1003,7 @@ mod tests {
             keymap: Keymap {
                 insert: crate::config::PickerInsertKeys::Readline,
                 normal: crate::config::PickerNormalKeys::Line,
+                ..Keymap::default()
             },
         }
         .lines(&mut |_| (255, None))

@@ -3911,6 +3911,9 @@ impl TerminalRenderer {
     ) -> Option<crate::picker::component::OverlayLine> {
         use crate::picker::component::{LineRole, OverlayLine};
         let mode = self.picker_mode.lock().ok().and_then(|g| *g)?;
+        if self.picker_keymap.help == crate::config::PickerHelp::Off {
+            return None;
+        }
         Some(OverlayLine::new(
             format!(
                 "  {}",
@@ -4541,7 +4544,9 @@ impl TerminalRenderer {
         let mut shown = 0..0;
         let mut below = 0;
         if !disabled && !results.is_empty() {
-            let help = usize::from(mode.is_some());
+            let help = usize::from(
+                mode.is_some() && self.picker_keymap.help != crate::config::PickerHelp::Off,
+            );
             let fixed = 1 + usize::from(notice.is_some()) + usize::from(footer.is_some()) + help;
             let room = max_rows.saturating_sub(fixed).max(1);
             let capacity = if results.len() <= room {

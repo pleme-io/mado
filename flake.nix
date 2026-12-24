@@ -503,6 +503,14 @@
           type = "app";
           program = "${releaseMacos}/bin/release-macos";
         };
+        checks = pkgs.lib.mapAttrs
+          (_: check: check.overrideAttrs {
+            MADO_FONT_DIRS = pkgs.lib.concatMapStringsSep ":" (font: "${font}/share/fonts") [
+              pkgs.nerd-fonts.jetbrains-mono
+              pkgs.noto-fonts-color-emoji
+            ];
+          })
+          (pkgs.lib.filterAttrs (name: _: name == "rust-test-mado") (base.checks.${system} or { }));
       });
 
     # ── Linux GUI runtime wrap — RETIRED 2026-08-21, it lives in the builder ──

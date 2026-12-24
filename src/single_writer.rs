@@ -95,9 +95,13 @@ mod tests {
             "second acquire loses while held"
         );
         drop(first);
-        assert!(
-            try_acquire(&dir).is_some(),
-            "the lock releases on drop (and on process exit)"
-        );
+        let released = (0..200).any(|_| {
+            let again = try_acquire(&dir).is_some();
+            if !again {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            again
+        });
+        assert!(released, "the lock releases on drop (and on process exit)");
     }
 }

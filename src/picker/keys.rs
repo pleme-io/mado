@@ -1,7 +1,8 @@
 use madori::event::{KeyCode, Modifiers};
 
-use crate::config::{PickerInsertKeys, PickerNormalKeys};
+use crate::config::{PickerHelp, PickerInsertKeys, PickerNormalKeys, PickerRenameEscape};
 use crate::picker::line::{Edit, Entry, Motion, Object, Span};
+use crate::picker::maps::{self, Map};
 pub use crate::picker::search::{Direction, Search};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -47,15 +48,28 @@ impl Surface {
 pub struct Keymap {
     pub insert: PickerInsertKeys,
     pub normal: PickerNormalKeys,
+    pub rename_escape: PickerRenameEscape,
+    pub help: PickerHelp,
+    pub maps: &'static [Map],
 }
 
 impl Keymap {
     #[must_use]
     pub fn of(config: &crate::config::PickerConfig) -> Self {
-        Self {
+        Self::resolve(config).0
+    }
+
+    #[must_use]
+    pub fn resolve(config: &crate::config::PickerConfig) -> (Self, Vec<String>) {
+        let base = Self {
             insert: config.insert_keys,
             normal: config.normal_keys,
-        }
+            rename_escape: config.rename_escape,
+            help: config.help,
+            maps: &[],
+        };
+        let (maps, refused) = maps::resolve(&config.bindings, base);
+        (Self { maps, ..base }, refused)
     }
 
     #[must_use]
@@ -76,7 +90,11 @@ impl Keymap {
                 PickerNormalKeys::Line,
                 PickerNormalKeys::List,
             ] {
-                out.push(Self { insert, normal });
+                out.push(Self {
+                    insert,
+                    normal,
+                    ..Self::default()
+                });
             }
         }
         out
@@ -89,6 +107,7 @@ pub enum Verb {
     Up,
     First,
     Last,
+    Row(usize),
     HalfDown,
     HalfUp,
     PageDown,
@@ -96,6 +115,8 @@ pub enum Verb {
     Accept,
     Close,
     Normal,
+    Discard,
+    New,
     Delete,
     Rename,
     Reattach,
@@ -145,6 +166,8 @@ pub enum Kind {
     Accept,
     Close,
     Normal,
+    Discard,
+    New,
     Delete,
     Rename,
     Reattach,
@@ -184,26 +207,29 @@ impl Kind {
         match self {
             Self::Down | Self::Up => 0,
             Self::Accept | Self::Confirm => 1,
-            Self::Search | Self::SearchBack => 2,
-            Self::Next | Self::Prev => 3,
-            Self::Close | Self::Normal | Self::Cancel => 4,
-            Self::Edit(Edit::Enter(_)) | Self::Filter => 5,
-            Self::Edit(Edit::Move(_)) | Self::Find { .. } => 6,
-            Self::Edit(Edit::Undo | Edit::Redo) => 8,
+            Self::Normal | Self::Discard | Self::Cancel => 2,
+            Self::Edit(Edit::Enter(_)) => 3,
+            Self::Edit(Edit::Undo | Edit::Redo) => 5,
+            Self::Delete => 6,
+            Self::New => 7,
+            Self::Filter => 8,
+            Self::Search | Self::SearchBack => 9,
+            Self::Close => 10,
+            Self::Next | Self::Prev => 11,
+            Self::Edit(Edit::Move(_)) | Self::Find { .. } => 12,
             Self::Edit(Edit::Put { .. } | Edit::Yank | Edit::Copy(_))
-            | Self::Operator(Op::Yank) => 16,
-            Self::Edit(_) | Self::Replace | Self::Operator(_) | Self::Backspace => 7,
-            Self::First | Self::Last | Self::Older | Self::Newer => 9,
-            Self::HalfDown | Self::HalfUp => 10,
-            Self::PageDown | Self::PageUp => 11,
-            Self::Star | Self::Hash => 12,
-            Self::Delete => 13,
-            Self::Rename => 14,
-            Self::Yank => 15,
-            Self::Repeat => 17,
-            Self::Reattach => 18,
-            Self::Mark => 19,
-            Self::Jump => 20,
+            | Self::Operator(Op::Yank) => 19,
+            Self::Edit(_) | Self::Replace | Self::Operator(_) | Self::Backspace => 4,
+            Self::First | Self::Last | Self::Older | Self::Newer => 13,
+            Self::HalfDown | Self::HalfUp => 14,
+            Self::PageDown | Self::PageUp => 15,
+            Self::Star | Self::Hash => 16,
+            Self::Rename => 17,
+            Self::Yank => 18,
+            Self::Repeat => 20,
+            Self::Reattach => 21,
+            Self::Mark => 22,
+            Self::Jump => 23,
         }
     }
 
@@ -218,6 +244,8 @@ impl Kind {
             Self::Close => "\u{2715}",
             Self::Edit(Edit::Enter(_)) => crate::picker::card::INSERT.symbol,
             Self::Normal => crate::picker::card::NORMAL.symbol,
+            Self::Discard => "\u{2715}",
+            Self::New => "\u{2295}",
             Self::Delete => "\u{2326}",
             Self::Rename => "\u{2254}",
             Self::Reattach => "\u{2299}",
@@ -258,6 +286,8 @@ impl Kind {
             Self::Accept => Verb::Accept,
             Self::Close => Verb::Close,
             Self::Normal => Verb::Normal,
+            Self::Discard => Verb::Discard,
+            Self::New => Verb::New,
             Self::Delete => Verb::Delete,
             Self::Rename => Verb::Rename,
             Self::Reattach => Verb::Reattach,
@@ -327,6 +357,8 @@ pub enum Variant {
     Motion,
     Vim,
     NotVim,
+    EscSaves,
+    EscDiscards,
     Edit,
     Line,
     List,
@@ -348,6 +380,12 @@ impl Variant {
             Self::Motion => mode == Mode::Insert && keymap.insert == Ins::Motion,
             Self::Vim => keymap.normal == Nor::Vim,
             Self::NotVim => keymap.normal != Nor::Vim,
+            Self::EscSaves => {
+                keymap.normal == Nor::Vim && keymap.rename_escape == PickerRenameEscape::Save
+            }
+            Self::EscDiscards => {
+                keymap.normal == Nor::Vim && keymap.rename_escape == PickerRenameEscape::Discard
+            }
             Self::Edit => keymap.normal != Nor::List,
             Self::Line => keymap.normal == Nor::Line,
             Self::List => keymap.normal == Nor::List,
@@ -416,7 +454,7 @@ const fn row(
 const LETTER: &str = "{a-z}";
 const CHAR: &str = "{c}";
 const MOTION: &str = "{m}";
-const ARGS: [&str; 3] = [LETTER, CHAR, MOTION];
+pub(crate) const ARGS: [&str; 3] = [LETTER, CHAR, MOTION];
 pub const SPACE: &str = "<Space>";
 const SHIFTED: &str = "~!@#$%^&*()_+{}|:\"<>?";
 
@@ -541,6 +579,9 @@ pub const BINDINGS: &[Binding] = &[
     row(NO, "*", K::Star, "name"),
     row(NO, "#", K::Hash, "name"),
     row(NO, "yy", K::Yank, "yank").session(),
+    row(NO, "Y", K::Yank, "").session().when(Variant::Vim),
+    row(NO, "o", K::New, "new").session().when(Variant::Vim),
+    row(NO, "O", K::New, "").session().when(Variant::Vim),
     row(NO, ".", K::Repeat, "repeat").line(),
     row(NO, "m{a-z}", K::Mark, "mark").session(),
     row(NO, "'{a-z}", K::Jump, "jump").session(),
@@ -732,12 +773,25 @@ pub const BINDINGS: &[Binding] = &[
         .when(Variant::NotVim),
     row(RE, "<Esc>", K::Normal, "rename")
         .session()
-        .when(Variant::Vim),
+        .when(Variant::EscSaves),
+    row(RE, "<Esc>", K::Discard, "discard")
+        .session()
+        .when(Variant::EscDiscards),
+    row(RE, "<C-[>", K::Discard, "")
+        .session()
+        .when(Variant::EscDiscards),
+    row(RE, "<C-c>", K::Discard, "")
+        .session()
+        .when(Variant::EscDiscards),
     row(RE, "<CR>", K::Normal, "rename")
         .session()
         .when(Variant::Vim),
-    row(RE, "<C-[>", K::Normal, "").session().when(Variant::Vim),
-    row(RE, "<C-c>", K::Normal, "").session().when(Variant::Vim),
+    row(RE, "<C-[>", K::Normal, "")
+        .session()
+        .when(Variant::EscSaves),
+    row(RE, "<C-c>", K::Normal, "")
+        .session()
+        .when(Variant::EscSaves),
     row(RE, "<C-s>", K::Close, "").session().when(Variant::Vim),
 ];
 
@@ -785,7 +839,7 @@ pub fn token(key: KeyCode, text: Option<&str>, mods: Modifiers) -> Option<String
     None
 }
 
-fn split(keys: &str) -> Vec<String> {
+pub(crate) fn split(keys: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut rest = keys;
     while !rest.is_empty() {
@@ -939,6 +993,7 @@ pub struct VimState {
     pub keymap: Keymap,
     pub register: String,
     pending: Vec<String>,
+    held: Vec<String>,
     count: Option<usize>,
     last_change: Option<Vec<(Verb, usize)>>,
     recording: Option<Vec<(Verb, usize)>>,
@@ -1014,7 +1069,7 @@ impl VimState {
     #[must_use]
     pub fn pending(&self) -> String {
         let count = self.count.map(|c| c.to_string()).unwrap_or_default();
-        format!("{count}{}", self.pending.concat())
+        format!("{count}{}{}", self.pending.concat(), self.held.concat())
     }
 
     fn record(&mut self, verb: &Verb, n: usize) {
@@ -1035,9 +1090,13 @@ impl VimState {
                 self.search.open(dir);
                 vec![(verb, 1)]
             }
-            Verb::Filter => {
+            Verb::Filter | Verb::New => {
                 self.mode = Mode::Insert;
-                vec![(Verb::Filter, 1)]
+                vec![(verb, 1)]
+            }
+            Verb::Discard => {
+                self.abort_insert();
+                vec![(Verb::Discard, 1)]
             }
             Verb::Normal => {
                 self.mode = Mode::Normal;
@@ -1075,12 +1134,24 @@ impl VimState {
         script
     }
 
-    pub fn feed(&mut self, token: &str, surface: Surface) -> Vec<(Verb, usize)> {
-        let mode = if surface == Surface::Recovery && self.mode == Mode::Insert {
+    fn mode_on(&self, surface: Surface) -> Mode {
+        if surface == Surface::Recovery && self.mode == Mode::Insert {
             Mode::Normal
         } else {
             self.mode
-        };
+        }
+    }
+
+    pub fn expand(&mut self, token: &str, surface: Surface) -> Vec<String> {
+        if self.keymap.maps.is_empty() || !self.pending.is_empty() {
+            return vec![token.to_owned()];
+        }
+        self.held.push(token.to_owned());
+        maps::expand(self.keymap.maps, self.mode_on(surface), &mut self.held)
+    }
+
+    pub fn feed(&mut self, token: &str, surface: Surface) -> Vec<(Verb, usize)> {
+        let mode = self.mode_on(surface);
         if mode == Mode::Normal && self.pending.is_empty() {
             if let Some(d) = token.chars().next().and_then(|c| c.to_digit(10))
                 && token.len() == 1
@@ -1108,6 +1179,9 @@ impl VimState {
                 }
                 if kind == Kind::Repeat {
                     return self.repeat(count);
+                }
+                if let (Kind::First | Kind::Last, Some(row)) = (kind, count) {
+                    return vec![(Verb::Row(row), 1)];
                 }
                 self.act(kind.verb(arg), n, mode, surface)
             }
@@ -1154,6 +1228,9 @@ pub fn reach(keys: &str) -> (usize, bool, usize) {
     (tokens.len(), chord, keys.len())
 }
 
+const SHORT_RANK: u8 = 10;
+const SHORT_KEYS: usize = 2;
+
 fn help_groups(
     mode: Mode,
     surface: Surface,
@@ -1164,20 +1241,37 @@ fn help_groups(
         if b.help.is_empty() || !b.active(mode, surface, keymap) {
             continue;
         }
+        if keymap.help == PickerHelp::Short && b.kind.rank() > SHORT_RANK {
+            continue;
+        }
+        let own = || keymap.maps.iter().filter(|m| m.mode == mode);
+        let shown: Vec<&'static str> = own()
+            .filter(|m| m.to.concat() == b.keys)
+            .map(|m| m.keys.as_str())
+            .chain((!own().any(|m| m.keys == b.keys)).then_some(b.keys))
+            .collect();
+        if shown.is_empty() {
+            continue;
+        }
         match groups.iter_mut().find(|(h, _, _)| *h == b.help) {
             Some((_, kind, keys)) => {
-                if !keys.contains(&b.keys) {
-                    keys.push(b.keys);
+                for key in shown {
+                    if !keys.contains(&key) {
+                        keys.push(key);
+                    }
                 }
                 if b.kind.rank() < kind.rank() {
                     *kind = b.kind;
                 }
             }
-            None => groups.push((b.help, b.kind, vec![b.keys])),
+            None => groups.push((b.help, b.kind, shown)),
         }
     }
     for (_, _, keys) in &mut groups {
         keys.sort_by_key(|k| reach(k));
+        if keymap.help == PickerHelp::Short {
+            keys.truncate(SHORT_KEYS);
+        }
     }
     groups.sort_by_key(|(_, kind, _)| kind.rank());
     groups
@@ -1199,7 +1293,15 @@ pub fn help(mode: Mode, surface: Surface) -> String {
 
 #[must_use]
 pub fn help_in(mode: Mode, surface: Surface, labels: crate::config::PickerLabels) -> String {
-    help_with(mode, surface, labels, Keymap::default())
+    help_with(
+        mode,
+        surface,
+        labels,
+        Keymap {
+            help: PickerHelp::Full,
+            ..Keymap::default()
+        },
+    )
 }
 
 #[must_use]
@@ -1256,6 +1358,8 @@ mod tests {
         Keymap {
             insert: PickerInsertKeys::Readline,
             normal: PickerNormalKeys::Line,
+            help: PickerHelp::Full,
+            ..Keymap::default()
         }
     }
 
@@ -1283,6 +1387,7 @@ mod tests {
         Keymap {
             insert: PickerInsertKeys::Motion,
             normal: PickerNormalKeys::List,
+            ..Keymap::default()
         }
     }
 
@@ -1967,8 +2072,33 @@ mod tests {
     }
 
     #[test]
+    fn the_short_help_is_the_core_keys_and_shows_your_own() {
+        let config: crate::config::PickerConfig =
+            serde_yaml_ng::from_str("bindings: { normal: { X: dd, dd: <Nop>, q: <Nop> } }")
+                .unwrap();
+        let help = |keymap| {
+            help_with(
+                Mode::Normal,
+                Surface::Session,
+                crate::config::PickerLabels::Words,
+                keymap,
+            )
+        };
+        let core = help(Keymap::default());
+        assert!(core.contains("dd delete") && core.contains("o new"));
+        assert!(!core.contains("yank") && !core.contains("half page"));
+        let own = help(Keymap::of(&config));
+        assert!(own.contains("X delete") && !own.contains("dd"), "{own}");
+        assert!(own.contains("<Esc> close") && !own.contains("q/"), "{own}");
+    }
+
+    #[test]
     fn the_help_line_is_rendered_from_the_table() {
         for keymap in Keymap::all() {
+            let keymap = Keymap {
+                help: PickerHelp::Full,
+                ..keymap
+            };
             let normal = help_with(
                 Mode::Normal,
                 Surface::Session,
@@ -1985,7 +2115,7 @@ mod tests {
         }
         let normal = line_help(Mode::Normal, Surface::Session);
         assert!(
-            normal.starts_with("j/k move  <CR> open  / ? search  n/N match"),
+            normal.starts_with("j/k move  <CR> open  i/a/I/A filter  x/c{m}/d{m} edit"),
             "{normal}"
         );
         for want in [
@@ -2107,6 +2237,9 @@ mod tests {
             Keymap {
                 insert: PickerInsertKeys::Vim,
                 normal: PickerNormalKeys::Vim,
+                rename_escape: PickerRenameEscape::Save,
+                help: PickerHelp::Short,
+                maps: &[],
             }
         );
         let k = |keys: &str, surface: Surface| {

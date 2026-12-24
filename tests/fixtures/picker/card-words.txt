@@ -19,7 +19,7 @@ c|           █
  |  ○ 🌲 pine  nix
 -|  … +2 more
 -|  ⚠ grafana-alerts✗ 2◌
--|  j/k move  <CR> open  / ? search  n/N match  q/<Esc> close  i/a/I/A insert  gi filter  h/l/w/b/e/0/$ cursor  x/c{m}/d{m} edit  u/<C-r> undo  G/gg first/last  <C-d>/<C-u> half page  <C-f>/<C-b> page  */# name  dd delete  yy/y{m} yank  p/P paste  . repeat  gr reattach  m{a-z} mark  '{a-z}/`{a-z} jump
+-|  j/k move  <CR> open  i/a insert  x/c{m} edit  u/<C-r> undo  dd delete  o new  gi filter  / ? search  q/<Esc> close
 
 ## board filtered, plain keys
 T|▶ session  ti
@@ -70,7 +70,7 @@ c|              ▏
  |  ● 🦊 fox  tear
  |  ● 🐙 octo-billing  billing-service
  |  ○ 🌲 pine  nix
--|  <CR> find  <Esc> cancel  <C-u>/<C-w> erase  <C-p>/<C-n> history
+-|  <CR> find  <Esc> cancel  <C-u>/<C-w> erase
 
 ## search confirmed, smartcase finds nothing, wrapped
 T|▶ session  /Mado   NORMAL  wrapped
@@ -79,7 +79,7 @@ c|           █
  |  ● 🦊 fox  tear
  |  ● 🐙 octo-billing  billing-service
  |  ○ 🌲 pine  nix
--|  j/k move  <CR> open  / ? search  n/N match  q/<Esc> close  i/a/I/A insert  gi filter  h/l/w/b/e/0/$ cursor  x/c{m}/d{m} edit  u/<C-r> undo  G/gg first/last  <C-d>/<C-u> half page  <C-f>/<C-b> page  */# name  dd delete  yy/y{m} yank  p/P paste  . repeat  gr reattach  m{a-z} mark  '{a-z}/`{a-z} jump
+-|  j/k move  <CR> open  i/a insert  x/c{m} edit  u/<C-r> undo  dd delete  o new  gi filter  / ? search  q/<Esc> close
 
 ## search confirmed, hlsearch
 T|▶ session  /mado   NORMAL
@@ -89,7 +89,7 @@ c|           █
  |  ● 🦊 fox  tear
  |  ● 🐙 octo-billing  billing-service
  |  ○ 🌲 pine  nix
--|  j/k move  <CR> open  / ? search  n/N match  q/<Esc> close  i/a/I/A insert  gi filter  h/l/w/b/e/0/$ cursor  x/c{m}/d{m} edit  u/<C-r> undo  G/gg first/last  <C-d>/<C-u> half page  <C-f>/<C-b> page  */# name  dd delete  yy/y{m} yank  p/P paste  . repeat  gr reattach  m{a-z} mark  '{a-z}/`{a-z} jump
+-|  j/k move  <CR> open  i/a insert  x/c{m} edit  u/<C-r> undo  dd delete  o new  gi filter  / ? search  q/<Esc> close
 
 ## dirs searched, normal
 T|▶ cd  /mado   NORMAL
@@ -99,25 +99,25 @@ c|      █
  |  /home/op/code/github/pleme-io/tear
  |  /home/op
  |  /etc/nix
--|  j/k move  <CR> open  / ? search  n/N match  q/<Esc> close  i/a/I/A insert  gi filter  h/l/w/b/e/0/$ cursor  x/c{m}/d{m} edit  u/<C-r> undo  G/gg first/last  <C-d>/<C-u> half page  <C-f>/<C-b> page  */# name  y{m} yank  p/P paste  . repeat
+-|  j/k move  <CR> open  i/a insert  x/c{m} edit  u/<C-r> undo  gi filter  / ? search  q/<Esc> close
 
 ## normal, block on the cursor mid-line
 T|▶ session  alpha beta   NORMAL
 c|                 █
 -|  (type a name to create a session)
--|  j/k move  <CR> open  / ? search  n/N match  q/<Esc> close  i/a/I/A filter  h/l/w/b/e/0/$ cursor  x/c{m}/d{m} edit  u/<C-r> undo  G/gg first/last  J/K/<C-d>/<C-u> half page  <Space>/<C-f>/<C-b> page  */# name  gd delete  R rename  yy yank  p/P paste  . repeat  gr reattach  m{a-z} mark  '{a-z}/`{a-z} jump
+-|  j/k move  <CR> open  i/a filter  x/c{m} edit  u/<C-r> undo  gd delete  / ? search  q/<Esc> close
 
 ## normal, empty line
 T|▶ session     NORMAL
 c|           █
 -|  (type a name to create a session)
--|  j/k move  <CR> open  / ? search  n/N match  q/<Esc> close  i/a/I/A filter  h/l/w/b/e/0/$ cursor  x/c{m}/d{m} edit  u/<C-r> undo  G/gg first/last  J/K/<C-d>/<C-u> half page  <Space>/<C-f>/<C-b> page  */# name  gd delete  R rename  yy yank  p/P paste  . repeat  gr reattach  m{a-z} mark  '{a-z}/`{a-z} jump
+-|  j/k move  <CR> open  i/a filter  x/c{m} edit  u/<C-r> undo  gd delete  / ? search  q/<Esc> close
 
 ## insert, bar mid-line
 T|▶ session  alpha beta   INSERT
 c|                ▏
 -|  (type a name to create a session)
--|  <C-j>/<C-n>/<C-p> move  <CR> open  <Esc> normal  <C-a>/<C-e> cursor  <C-w>/<C-u>/<C-k> kill  <C-y> paste
+-|  <C-j>/<C-n> move  <CR> open  <Esc> normal  <C-w>/<C-u> kill
 
 ## normal, block on the name
 T|▶ session     NORMAL
@@ -126,7 +126,7 @@ c|        █
  |  ● 🦊 fox  tear
  |  ● 🐙 octo-billing  billing-service
  |  ○ 🌲 pine  nix
--|  j/k move  <CR> open  / ? search  n/N match  q/<Esc> close  i/a/I/A insert  gi filter  h/l/w/b/e/0/$ cursor  x/c{m}/d{m} edit  u/<C-r> undo  G/gg first/last  <C-d>/<C-u> half page  <C-f>/<C-b> page  */# name  dd delete  yy/y{m} yank  p/P paste  . repeat  gr reattach  m{a-z} mark  '{a-z}/`{a-z} jump
+-|  j/k move  <CR> open  i/a insert  x/c{m} edit  u/<C-r> undo  dd delete  o new  gi filter  / ? search  q/<Esc> close
 
 ## rename, bar in the name
 T|▶ session     RENAME
@@ -142,4 +142,4 @@ T|▶ session     RENAME
 T|  ✎ rename → tide pool
 c|                 ▏
 -|  (type a name to create a session)
--|  <CR> rename  <Esc> cancel  <C-a>/<C-e> cursor  <C-w>/<C-u>/<C-k> kill  <C-y> paste
+-|  <CR> rename  <Esc> cancel  <C-w>/<C-u> kill

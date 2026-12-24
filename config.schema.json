@@ -850,6 +850,21 @@
     }
   },
   "picker": {
+    "bindings": {
+      "default": {
+        "insert": {},
+        "normal": {},
+        "rename": {},
+        "search": {}
+      },
+      "description": "Your own keys for picker.keys = vim, over the chosen key sets. One table per mode (insert, normal, search, rename), each `keys: keys` in vim notation, like noremap: { normal: { X: dd, dd: <Nop> }, insert: { jk: <Esc> } }. A bad entry is refused by name; the others stand.",
+      "type": "object"
+    },
+    "confirm_delete": {
+      "default": false,
+      "description": "Ask before a delete in picker.keys = vim: the first dd names what goes, the same dd again deletes it.",
+      "type": "bool"
+    },
     "cursor": {
       "default": "vim",
       "description": "The query-line cursor. vim: a bar in insert mode and the prompts, a block on the character in normal mode. bar or block: one shape in every mode. glyph: the previous text cursor at the end of the line, hidden in normal mode.",
@@ -870,6 +885,16 @@
       "default": 530,
       "description": "Half period of the query-line cursor blink, in milliseconds.",
       "type": "int"
+    },
+    "help": {
+      "default": "short",
+      "description": "The key line at the bottom of the card. short: the core keys of the mode, and the card keeps one width in insert and normal mode. full: every key group. off: no line.",
+      "type": "enum",
+      "values": [
+        "short",
+        "full",
+        "off"
+      ]
     },
     "insert_keys": {
       "default": "vim",
@@ -901,7 +926,7 @@
     },
     "normal_keys": {
       "default": "vim",
-      "description": "Normal-mode keys in picker.keys = vim. vim: the selected session's name is the line under the cursor. Every operator edits it in place (i/a/I/A, x, r, s, c{motion}, d{motion}, y{motion}, f/t, ciw, cc, C, D, p), Esc or Enter saves the rename, u and Ctrl-r undo and redo it, dd deletes the session, gr reattaches, gi returns to the filter; the directory picker edits its filter. line: the query line is edited with vim operators (h/l, w/b/e, 0/^/$, x, r, s, c{motion}, d{motion}, ciw, cc, C, D, u, Ctrl-r, p, .); the session actions are R rename, gd delete, gr reattach. list: the previous keys (l opens, dd deletes, cw and r rename, Ctrl-r reattaches).",
+      "description": "Normal-mode keys in picker.keys = vim. vim: the selected session's name is the line under the cursor. Every operator edits it in place (i/a/I/A, x, r, s, c{motion}, d{motion}, y{motion}, f/t, ciw, cc, C, D, p), Esc or Enter saves the rename, u and Ctrl-r undo and redo it, dd deletes the row (a session, a preset, or a suggestion, which u brings back), o makes a session with the name you type, gr reattaches, gi returns to the filter; the directory picker edits its filter. line: the query line is edited with vim operators (h/l, w/b/e, 0/^/$, x, r, s, c{motion}, d{motion}, ciw, cc, C, D, u, Ctrl-r, p, .); the session actions are R rename, gd delete, gr reattach. list: the previous keys (l opens, dd deletes, cw and r rename, Ctrl-r reattaches).",
       "type": "enum",
       "values": [
         "vim",
@@ -909,10 +934,38 @@
         "list"
       ]
     },
+    "open_mode": {
+      "default": "insert",
+      "description": "The mode a picker opens in, in picker.keys = vim. insert: typing filters at once. normal: the keys act on the selected row; gi goes to the filter.",
+      "type": "enum",
+      "values": [
+        "insert",
+        "normal"
+      ]
+    },
+    "rename_escape": {
+      "default": "save",
+      "description": "What Esc does while a name is edited in place (normal_keys = vim). save: Esc ends the edit and saves the name, u takes it back. discard: Esc drops the edit, Enter saves.",
+      "type": "enum",
+      "values": [
+        "save",
+        "discard"
+      ]
+    },
     "rename_prefill": {
       "default": true,
       "description": "Seed the rename prompt with the session's current name (cursor at the end). false: the prompt starts empty. Applies to the rename prompt of normal_keys = line or list; normal_keys = vim always edits the name in place.",
       "type": "bool"
+    },
+    "wrap": {
+      "default": "insert",
+      "description": "Whether a move past the end of the list wraps, in picker.keys = vim. insert: Ctrl-n/p and Tab wrap in insert mode, j/k stop at the ends in normal mode. always or never: the same in both modes.",
+      "type": "enum",
+      "values": [
+        "insert",
+        "always",
+        "never"
+      ]
     }
   },
   "quick_terminal": {
