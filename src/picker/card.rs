@@ -369,6 +369,18 @@ pub fn session_name(label: &str) -> String {
 }
 
 #[must_use]
+pub fn display_name(label: &str) -> &str {
+    let name = split_name(label).map_or(label, |(name, _)| name);
+    [
+        tear_picker::badge::LIVE_GLYPH,
+        tear_picker::badge::LATENT_GLYPH,
+    ]
+    .iter()
+    .find_map(|badge| name.strip_prefix(badge))
+    .unwrap_or(name)
+}
+
+#[must_use]
 pub fn found(search: Option<&View>, text: &str, offset: usize) -> Vec<usize> {
     search
         .and_then(|v| v.pattern.as_deref())
@@ -500,6 +512,50 @@ pub struct SessionCard<'a> {
     pub cursor: Cursor,
     pub keymap: Keymap,
     pub rename: Option<(&'a str, usize)>,
+    pub name: Option<usize>,
+}
+
+fn name_range(text: &str, label: &str, dim: Option<&Range<usize>>) -> Range<usize> {
+    let name = session_name(label);
+    let found = (!name.is_empty()).then(|| text.find(&name)).flatten();
+    match found {
+        Some(byte) => {
+            let start = text[..byte].chars().count();
+            start..start + name.chars().count()
+        }
+        None => {
+            let end = dim.map_or_else(|| text.chars().count(), |d| d.start);
+            let head: String = text.chars().take(end).collect();
+            let end = head.trim_end().chars().count();
+            end..end
+        }
+    }
+}
+
+fn typed_name(
+    labels: PickerLabels,
+    text: &str,
+    dim: Option<Range<usize>>,
+    name: Range<usize>,
+    buffer: &str,
+) -> (String, Option<Range<usize>>) {
+    let chars: Vec<char> = text.chars().collect();
+    let head: String = chars[..name.start].iter().collect();
+    let Some(dim) = dim.filter(|d| d.start >= name.end) else {
+        let tail: String = chars[name.end..].iter().collect();
+        return (format!("{head}{buffer}{tail}"), None);
+    };
+    let old: String = chars[name.clone()].iter().collect();
+    let gap = dim.start - name.end;
+    let gap = match labels {
+        PickerLabels::Words => gap,
+        PickerLabels::Symbols => (gap + width(&old)).saturating_sub(width(buffer)).max(2),
+    };
+    let base: String = chars[dim].iter().collect();
+    let left = format!("{head}{buffer}{}", spaces(gap));
+    let start = left.chars().count();
+    let end = start + base.chars().count();
+    (format!("{left}{base}"), Some(start..end))
 }
 
 fn card_cols(lines: &[OverlayLine], max_cols: usize) -> usize {
@@ -539,15 +595,57 @@ fn help_line(
 }
 
 impl SessionCard<'_> {
+    fn renames_in_place(&self) -> bool {
+        self.mode.is_some() && self.keymap.edits_names(Surface::Session)
+    }
+
+    fn name_cell(
+        &self,
+        row: &SessionPickerRow,
+        text: String,
+        dim: Option<Range<usize>>,
+    ) -> (String, Option<Range<usize>>, Option<Caret>) {
+        if !self.renames_in_place() || !matches!(row.kind, RowKind::Switch(_)) {
+            return (text, dim, None);
+        }
+        let name = name_range(&text, &row.label, dim.as_ref());
+        if let Some((buffer, at)) = self.rename {
+            let len = buffer.chars().count();
+            let at = at.min(len);
+            let shown = if self.cursor.glyph() {
+                let (a, b): (String, String) = (
+                    buffer.chars().take(at).collect(),
+                    buffer.chars().skip(at).collect(),
+                );
+                format!("{a}\u{258f}{b}")
+            } else {
+                buffer.to_owned()
+            };
+            let caret = self.cursor.prompt_shape().map(|shape| Caret {
+                at: name.start + at,
+                shape: if at == len { CaretShape::Bar } else { shape },
+            });
+            let (text, dim) = typed_name(self.labels, &text, dim, name, &shown);
+            return (text, dim, caret);
+        }
+        let caret = self.name.filter(|_| !name.is_empty()).and_then(|at| {
+            self.cursor.shape(Some(Mode::Normal)).map(|shape| Caret {
+                at: name.start + at.min(name.len() - 1),
+                shape,
+            })
+        });
+        (text, dim, caret)
+    }
+
     pub fn lines(
         &self,
         shade: &mut dyn FnMut(&SessionPickerRow) -> (u8, Option<Color>),
     ) -> Vec<OverlayLine> {
         let labels = self.labels;
         let mut body: Vec<OverlayLine> = Vec::new();
-        if let Some((buffer, at)) = self.rename {
+        if let Some((buffer, at)) = self.rename.filter(|_| !self.renames_in_place()) {
             body.push(rename_line(labels, buffer, at, self.cursor));
-        } else if let Some(msg) = self.notice {
+        } else if let Some(msg) = self.notice.filter(|_| self.rename.is_none()) {
             body.push(OverlayLine::new(
                 format!("  {} {msg}", NOTICE.say(labels)),
                 LineRole::Hint,
@@ -570,6 +668,15 @@ impl SessionCard<'_> {
                 };
                 let (alpha, color) = shade(row);
                 let (rest, dim) = session_row(labels, row, name_col);
+                let (rest, dim, caret) = if abs == self.selected {
+                    self.name_cell(row, rest, dim)
+                } else {
+                    (rest, dim, None)
+                };
+                let caret = caret.map(|c| Caret {
+                    at: c.at + marker.chars().count(),
+                    ..c
+                });
                 let text = format!("{marker}{rest}");
                 let lit = highlights(self.query, &text);
                 let hl = found(self.search, &rest, marker.chars().count());
@@ -580,6 +687,7 @@ impl SessionCard<'_> {
                         .with_highlights(lit)
                         .with_found(hl)
                         .with_dim(shift(dim, marker.chars().count()))
+                        .with_caret(caret)
                         .with_row(abs),
                 );
             }
@@ -600,7 +708,7 @@ impl SessionCard<'_> {
         }
         let count = (!self.disabled).then_some((self.selected, self.results.len()));
         let mut lines = Vec::with_capacity(body.len() + 2);
-        lines.push(title_line(
+        let mut title = title_line(
             labels,
             SESSION,
             self.query,
@@ -609,7 +717,11 @@ impl SessionCard<'_> {
             cols,
             self.search,
             self.cursor,
-        ));
+        );
+        if self.name.is_some() {
+            title.caret = None;
+        }
+        lines.push(title);
         lines.extend(body);
         lines.extend(help);
         lines
@@ -806,6 +918,7 @@ mod tests {
             notice: None,
             footer: Some("\u{26a0} grafana-alerts\u{2717} 2\u{25cc}"),
             rename: None,
+            name: None,
             max_cols: 96,
             search: None,
             cursor: Cursor::default(),
@@ -833,6 +946,7 @@ mod tests {
             notice: None,
             footer: None,
             rename: None,
+            name: None,
             max_cols: 96,
             search: Some(search),
             cursor: Cursor::default(),
@@ -860,12 +974,104 @@ mod tests {
             notice: None,
             footer: None,
             rename,
+            name: None,
             max_cols: 96,
             search: None,
             cursor: Cursor::new(PickerCursor::Vim, Some(at)),
+            keymap: Keymap {
+                insert: crate::config::PickerInsertKeys::Readline,
+                normal: crate::config::PickerNormalKeys::Line,
+            },
+        }
+        .lines(&mut |_| (255, None))
+    }
+
+    fn named<'a>(
+        labels: PickerLabels,
+        results: &'a [SessionPickerRow],
+        selected: usize,
+        rename: Option<(&'a str, usize)>,
+        at: usize,
+    ) -> Vec<OverlayLine> {
+        SessionCard {
+            labels,
+            mode: Some(if rename.is_some() {
+                Mode::Rename
+            } else {
+                Mode::Normal
+            }),
+            query: "",
+            results,
+            selected,
+            shown: 0..results.len(),
+            below: 0,
+            disabled: false,
+            notice: None,
+            footer: None,
+            rename,
+            name: rename.is_none().then_some(at),
+            max_cols: 96,
+            search: None,
+            cursor: Cursor::default(),
             keymap: Keymap::default(),
         }
         .lines(&mut |_| (255, None))
+    }
+
+    #[test]
+    fn the_name_is_edited_on_its_own_row() {
+        let rows = board();
+        for labels in [PickerLabels::Symbols, PickerLabels::Words] {
+            let under = |lines: &[OverlayLine]| {
+                let held: Vec<&OverlayLine> = lines.iter().filter(|l| l.caret.is_some()).collect();
+                assert_eq!(held.len(), 1, "one cursor on the card");
+                let line = held[0];
+                (line.row, line.text.chars().nth(line.caret.unwrap().at))
+            };
+            assert_eq!(
+                under(&named(labels, &rows, 0, None, 1)),
+                (Some(0), Some('i'))
+            );
+            assert_eq!(
+                under(&named(labels, &rows, 0, None, 99)),
+                (Some(0), Some('e')),
+                "a column past a short name rests on its last character"
+            );
+            let lines = named(labels, &rows, 0, Some(("undertow", 5)), 0);
+            assert_eq!(under(&lines), (Some(0), Some('t')));
+            let row = lines.iter().find(|l| l.row == Some(0)).unwrap();
+            assert!(row.text.contains("undertow  "), "{}", row.text);
+            assert!(!row.text.contains("tide"), "{}", row.text);
+            let dim = row.dim.clone().unwrap();
+            let base: String = row.text.chars().skip(dim.start).take(dim.len()).collect();
+            assert_eq!(base, "mado", "the project keeps its dim run");
+            assert!(
+                named(labels, &rows, 3, None, 0)
+                    .iter()
+                    .all(|l| l.caret.is_none()),
+                "a preset has no name to edit"
+            );
+        }
+        let col = |lines: &[OverlayLine]| {
+            let row = lines.iter().find(|l| l.row == Some(0)).unwrap();
+            let head: String = row
+                .text
+                .chars()
+                .take(row.dim.clone().unwrap().start)
+                .collect();
+            width(&head)
+        };
+        assert_eq!(
+            col(&named(PickerLabels::Symbols, &rows, 0, None, 0)),
+            col(&named(
+                PickerLabels::Symbols,
+                &rows,
+                0,
+                Some(("undert", 0)),
+                0
+            )),
+            "the project column holds still while the name is typed"
+        );
     }
 
     fn render(lines: &[OverlayLine]) -> String {
@@ -949,6 +1155,7 @@ mod tests {
             notice: Some("tear refused the switch"),
             footer: None,
             rename: None,
+            name: None,
             max_cols: 96,
             search: None,
             cursor: Cursor::default(),
@@ -1050,6 +1257,14 @@ mod tests {
             (
                 "insert, bar mid-line",
                 render(&edited(labels, Some(Mode::Insert), "alpha beta", 5, None)),
+            ),
+            (
+                "normal, block on the name",
+                render(&named(labels, &rows[..4], 0, None, 1)),
+            ),
+            (
+                "rename, bar in the name",
+                render(&named(labels, &rows[..4], 0, Some(("undertow", 5)), 0)),
             ),
             (
                 "rename prompt",

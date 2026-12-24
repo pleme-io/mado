@@ -59,10 +59,23 @@ impl Keymap {
     }
 
     #[must_use]
+    pub fn edits_names(self, surface: Surface) -> bool {
+        surface == Surface::Session && self.normal == PickerNormalKeys::Vim
+    }
+
+    #[must_use]
     pub fn all() -> Vec<Self> {
         let mut out = Vec::new();
-        for insert in [PickerInsertKeys::Readline, PickerInsertKeys::Motion] {
-            for normal in [PickerNormalKeys::Line, PickerNormalKeys::List] {
+        for insert in [
+            PickerInsertKeys::Vim,
+            PickerInsertKeys::Readline,
+            PickerInsertKeys::Motion,
+        ] {
+            for normal in [
+                PickerNormalKeys::Vim,
+                PickerNormalKeys::Line,
+                PickerNormalKeys::List,
+            ] {
                 out.push(Self { insert, normal });
             }
         }
@@ -91,6 +104,7 @@ pub enum Verb {
     Jump(char),
     Edit(Edit),
     Push(String),
+    Filter,
     SearchOpen(Direction),
     SearchEdit,
     SearchConfirm,
@@ -115,6 +129,7 @@ impl Verb {
 pub enum Op {
     Change,
     Delete,
+    Yank,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -139,6 +154,8 @@ pub enum Kind {
     Jump,
     Edit(Edit),
     Replace,
+    Find { till: bool, back: bool },
+    Filter,
     Operator(Op),
     Backspace,
     Search,
@@ -170,10 +187,11 @@ impl Kind {
             Self::Search | Self::SearchBack => 2,
             Self::Next | Self::Prev => 3,
             Self::Close | Self::Normal | Self::Cancel => 4,
-            Self::Edit(Edit::Enter(_)) => 5,
-            Self::Edit(Edit::Move(_)) => 6,
+            Self::Edit(Edit::Enter(_)) | Self::Filter => 5,
+            Self::Edit(Edit::Move(_)) | Self::Find { .. } => 6,
             Self::Edit(Edit::Undo | Edit::Redo) => 8,
-            Self::Edit(Edit::Put { .. } | Edit::Yank) => 16,
+            Self::Edit(Edit::Put { .. } | Edit::Yank | Edit::Copy(_))
+            | Self::Operator(Op::Yank) => 16,
             Self::Edit(_) | Self::Replace | Self::Operator(_) | Self::Backspace => 7,
             Self::First | Self::Last | Self::Older | Self::Newer => 9,
             Self::HalfDown | Self::HalfUp => 10,
@@ -203,14 +221,16 @@ impl Kind {
             Self::Delete => "\u{2326}",
             Self::Rename => "\u{2254}",
             Self::Reattach => "\u{2299}",
-            Self::Yank => "\u{22a1}",
+            Self::Yank | Self::Operator(Op::Yank) => "\u{22a1}",
+            Self::Filter => crate::picker::card::PROMPT,
             Self::Repeat => "\u{21aa}",
             Self::Mark => "\u{25c8}",
             Self::Jump => "\u{2197}",
-            Self::Edit(Edit::Move(_)) => "\u{f246}",
+            Self::Edit(Edit::Move(_)) | Self::Find { .. } => "\u{f246}",
             Self::Edit(Edit::Undo | Edit::Redo) => "\u{f0e2}",
             Self::Edit(Edit::Put { .. } | Edit::Yank) => "\u{f0ea}",
-            Self::Edit(Edit::Kill(_) | Edit::Rub | Edit::Forward) | Self::Backspace => "\u{232b}",
+            Self::Edit(Edit::Kill(_) | Edit::Erase(_) | Edit::Rub | Edit::Forward)
+            | Self::Backspace => "\u{232b}",
             Self::Edit(_) | Self::Replace | Self::Operator(_) => "\u{f040}",
             Self::Search | Self::SearchBack => "\u{f002}",
             Self::Next | Self::Prev => "\u{f0dc}",
@@ -247,6 +267,12 @@ impl Kind {
             Self::Jump => Verb::Jump(letter),
             Self::Edit(e) => Verb::Edit(e),
             Self::Replace => Verb::Edit(Edit::Replace(letter)),
+            Self::Find { till, back } => Verb::Edit(Edit::Move(Motion::Find {
+                to: letter,
+                till,
+                back,
+            })),
+            Self::Filter => Verb::Filter,
             Self::Operator(op) => {
                 let span = match arg {
                     Arg::Span(s) => s,
@@ -255,6 +281,7 @@ impl Kind {
                 match op {
                     Op::Change => Verb::Edit(Edit::Change(span)),
                     Op::Delete => Verb::Edit(Edit::Delete(span)),
+                    Op::Yank => Verb::Edit(Edit::Copy(span)),
                 }
             }
             Self::Backspace => Verb::Edit(Edit::Rub),
@@ -275,6 +302,7 @@ impl Kind {
 pub enum Scope {
     All,
     Session,
+    Dir,
     Line,
 }
 
@@ -284,6 +312,7 @@ impl Scope {
         match self {
             Self::All => true,
             Self::Session => surface == Surface::Session,
+            Self::Dir => surface == Surface::Dir,
             Self::Line => surface != Surface::Recovery,
         }
     }
@@ -292,8 +321,13 @@ impl Scope {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Variant {
     Always,
+    VimInsert,
+    Emacs,
     Readline,
     Motion,
+    Vim,
+    NotVim,
+    Edit,
     Line,
     List,
 }
@@ -301,12 +335,22 @@ pub enum Variant {
 impl Variant {
     #[must_use]
     pub fn active(self, mode: Mode, keymap: Keymap) -> bool {
+        use crate::config::{PickerInsertKeys as Ins, PickerNormalKeys as Nor};
         match self {
             Self::Always => true,
-            Self::Readline => mode != Mode::Insert || keymap.insert == PickerInsertKeys::Readline,
-            Self::Motion => mode == Mode::Insert && keymap.insert == PickerInsertKeys::Motion,
-            Self::Line => mode != Mode::Normal || keymap.normal == PickerNormalKeys::Line,
-            Self::List => mode == Mode::Normal && keymap.normal == PickerNormalKeys::List,
+            Self::VimInsert => keymap.insert == Ins::Vim,
+            Self::Emacs => keymap.insert != Ins::Vim,
+            Self::Readline => match keymap.insert {
+                Ins::Vim => false,
+                Ins::Readline => true,
+                Ins::Motion => mode != Mode::Insert,
+            },
+            Self::Motion => mode == Mode::Insert && keymap.insert == Ins::Motion,
+            Self::Vim => keymap.normal == Nor::Vim,
+            Self::NotVim => keymap.normal != Nor::Vim,
+            Self::Edit => keymap.normal != Nor::List,
+            Self::Line => keymap.normal == Nor::Line,
+            Self::List => keymap.normal == Nor::List,
         }
     }
 }
@@ -332,6 +376,13 @@ impl Binding {
     const fn line(self) -> Self {
         Self {
             scope: Scope::Line,
+            ..self
+        }
+    }
+
+    const fn dir(self) -> Self {
+        Self {
+            scope: Scope::Dir,
             ..self
         }
     }
@@ -397,6 +448,14 @@ const fn kill(m: Motion) -> Kind {
     K::Edit(Edit::Kill(m))
 }
 
+const fn find(till: bool, back: bool) -> Kind {
+    K::Find { till, back }
+}
+
+const fn erase(m: Motion) -> Kind {
+    K::Edit(Edit::Erase(m))
+}
+
 const fn ed(e: Edit) -> Kind {
     K::Edit(e)
 }
@@ -405,7 +464,7 @@ pub const BINDINGS: &[Binding] = &[
     row(IN, "<Esc>", K::Normal, "normal"),
     row(IN, "<C-[>", K::Normal, ""),
     row(IN, "<CR>", K::Accept, "open"),
-    row(IN, "<C-j>", K::Down, "move"),
+    row(IN, "<C-j>", K::Down, "move").when(Variant::Emacs),
     row(IN, "<C-k>", K::Up, "move").when(Variant::Motion),
     row(IN, "<C-n>", K::Down, "move"),
     row(IN, "<C-p>", K::Up, "move"),
@@ -414,8 +473,8 @@ pub const BINDINGS: &[Binding] = &[
     row(IN, "<Down>", K::Down, ""),
     row(IN, "<Up>", K::Up, ""),
     row(IN, "<C-s>", K::Close, ""),
-    row(IN, "<Home>", K::First, ""),
-    row(IN, "<End>", K::Last, ""),
+    row(IN, "<Home>", K::First, "").when(Variant::Emacs),
+    row(IN, "<End>", K::Last, "").when(Variant::Emacs),
     row(IN, "<PageDown>", K::PageDown, ""),
     row(IN, "<PageUp>", K::PageUp, ""),
     row(IN, "<C-d>", K::Delete, "")
@@ -424,23 +483,33 @@ pub const BINDINGS: &[Binding] = &[
     row(IN, "<C-e>", K::Rename, "")
         .session()
         .when(Variant::Motion),
-    row(IN, "<C-r>", K::Reattach, "").session(),
+    row(IN, "<C-r>", K::Reattach, "")
+        .session()
+        .when(Variant::Emacs),
     row(IR, "<BS>", ed(Edit::Rub), ""),
     row(IR, "<C-h>", ed(Edit::Rub), ""),
-    row(TYPING, "<C-a>", mv(Motion::Start), "cursor"),
+    row(TYPING, "<C-a>", mv(Motion::Start), "cursor").when(Variant::Emacs),
     row(TYPING, "<C-e>", mv(Motion::End), "cursor").when(Variant::Readline),
-    row(TYPING, "<C-b>", mv(Motion::Left), ""),
-    row(TYPING, "<C-f>", mv(Motion::Right), ""),
-    row(TYPING, "<M-b>", mv(Motion::BackwardWord), ""),
-    row(TYPING, "<M-f>", mv(Motion::ForwardWord), ""),
+    row(TYPING, "<C-b>", mv(Motion::Left), "").when(Variant::Emacs),
+    row(TYPING, "<C-f>", mv(Motion::Right), "").when(Variant::Emacs),
+    row(TYPING, "<M-b>", mv(Motion::BackwardWord), "").when(Variant::Emacs),
+    row(TYPING, "<M-f>", mv(Motion::ForwardWord), "").when(Variant::Emacs),
     row(TYPING, "<Left>", mv(Motion::Left), ""),
     row(TYPING, "<Right>", mv(Motion::Right), ""),
-    row(TYPING, "<C-w>", kill(Motion::BigPrev), "kill"),
-    row(TYPING, "<C-u>", kill(Motion::Start), "kill"),
+    row(TYPING, "<C-w>", kill(Motion::BigPrev), "kill").when(Variant::Emacs),
+    row(TYPING, "<C-u>", kill(Motion::Start), "kill").when(Variant::Emacs),
+    row(TYPING, "<C-u>", erase(Motion::Start), "erase").when(Variant::VimInsert),
     row(TYPING, "<C-k>", kill(Motion::End), "kill").when(Variant::Readline),
     row(TYPING, "<C-d>", ed(Edit::Forward), "").when(Variant::Readline),
-    row(TYPING, "<C-y>", ed(Edit::Yank), "paste"),
-    row(TYPING, "<C-t>", ed(Edit::Transpose), ""),
+    row(TYPING, "<C-y>", ed(Edit::Yank), "paste").when(Variant::Emacs),
+    row(TYPING, "<C-t>", ed(Edit::Transpose), "").when(Variant::Emacs),
+    row(IN, "<C-c>", K::Normal, "").when(Variant::VimInsert),
+    row(TYPING, "<C-w>", erase(Motion::WordPrev), "erase").when(Variant::VimInsert),
+    row(TYPING, "<Home>", mv(Motion::Start), "").when(Variant::VimInsert),
+    row(TYPING, "<End>", mv(Motion::End), "").when(Variant::VimInsert),
+    row(TYPING, "<C-r>\"", ed(Edit::Yank), "").when(Variant::VimInsert),
+    row(SE, "<C-b>", mv(Motion::Start), "").when(Variant::VimInsert),
+    row(SE, "<C-e>", mv(Motion::End), "").when(Variant::VimInsert),
     row(NO, "<Esc>", K::Close, "close"),
     row(NO, "q", K::Close, "close"),
     row(NO, "<C-[>", K::Close, ""),
@@ -453,13 +522,13 @@ pub const BINDINGS: &[Binding] = &[
     row(NO, "<C-p>", K::Up, ""),
     row(NO, "gg", K::First, "first/last"),
     row(NO, "G", K::Last, "first/last"),
-    row(NO, "<Home>", K::First, ""),
-    row(NO, "<End>", K::Last, ""),
-    row(NO, "J", K::HalfDown, "half page"),
-    row(NO, "K", K::HalfUp, "half page"),
+    row(NO, "<Home>", K::First, "").when(Variant::NotVim),
+    row(NO, "<End>", K::Last, "").when(Variant::NotVim),
+    row(NO, "J", K::HalfDown, "half page").when(Variant::NotVim),
+    row(NO, "K", K::HalfUp, "half page").when(Variant::NotVim),
     row(NO, "<C-d>", K::HalfDown, "half page"),
     row(NO, "<C-u>", K::HalfUp, "half page"),
-    row(NO, "<Space>", K::PageDown, "page"),
+    row(NO, "<Space>", K::PageDown, "page").when(Variant::NotVim),
     row(NO, "<C-f>", K::PageDown, "page"),
     row(NO, "<C-b>", K::PageUp, "page"),
     row(NO, "<PageDown>", K::PageDown, ""),
@@ -479,97 +548,143 @@ pub const BINDINGS: &[Binding] = &[
     row(NO, "i", ed(Edit::Enter(Entry::Before)), "filter")
         .line()
         .when(Variant::Line),
+    row(NO, "i", ed(Edit::Enter(Entry::Before)), "insert")
+        .line()
+        .when(Variant::Vim),
     row(NO, "a", ed(Edit::Enter(Entry::After)), "filter")
         .line()
         .when(Variant::Line),
+    row(NO, "a", ed(Edit::Enter(Entry::After)), "insert")
+        .line()
+        .when(Variant::Vim),
     row(NO, "I", ed(Edit::Enter(Entry::FirstNonBlank)), "filter")
         .line()
         .when(Variant::Line),
+    row(NO, "I", ed(Edit::Enter(Entry::FirstNonBlank)), "insert")
+        .line()
+        .when(Variant::Vim),
     row(NO, "A", ed(Edit::Enter(Entry::End)), "filter")
         .line()
         .when(Variant::Line),
+    row(NO, "A", ed(Edit::Enter(Entry::End)), "insert")
+        .line()
+        .when(Variant::Vim),
     row(NO, "h", mv(Motion::Left), "cursor")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "l", mv(Motion::Right), "cursor")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "<Left>", mv(Motion::Left), "")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "<Right>", mv(Motion::Right), "")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "w", mv(Motion::WordNext), "cursor")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "b", mv(Motion::WordPrev), "cursor")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "e", mv(Motion::WordEnd), "cursor")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "W", mv(Motion::BigNext), "")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "B", mv(Motion::BigPrev), "")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "E", mv(Motion::BigEnd), "")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "0", mv(Motion::Start), "cursor")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "^", mv(Motion::FirstNonBlank), "")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "$", mv(Motion::End), "cursor")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "x", ed(Edit::Delete(Span::To(Motion::Right))), "edit")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "X", ed(Edit::Delete(Span::To(Motion::Left))), "")
         .line()
-        .when(Variant::Line),
-    row(NO, "r{c}", K::Replace, "").line().when(Variant::Line),
+        .when(Variant::Edit),
+    row(NO, "r{c}", K::Replace, "").line().when(Variant::Edit),
     row(NO, "s", ed(Edit::Change(Span::To(Motion::Right))), "")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "S", ed(Edit::Change(Span::Line)), "")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "cc", ed(Edit::Change(Span::Line)), "")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "C", ed(Edit::Change(Span::To(Motion::End))), "")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "c{m}", K::Operator(Op::Change), "edit")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "dd", ed(Edit::Delete(Span::Line)), "")
         .line()
         .when(Variant::Line),
+    row(NO, "dd", ed(Edit::Delete(Span::Line)), "")
+        .dir()
+        .when(Variant::Vim),
+    row(NO, "dd", K::Delete, "delete")
+        .session()
+        .when(Variant::Vim),
+    row(NO, "gi", K::Filter, "filter").line().when(Variant::Vim),
+    row(NO, "y{m}", K::Operator(Op::Yank), "yank")
+        .line()
+        .when(Variant::Vim),
+    row(NO, "f{c}", find(false, false), "")
+        .line()
+        .when(Variant::Vim),
+    row(NO, "t{c}", find(true, false), "")
+        .line()
+        .when(Variant::Vim),
+    row(NO, "F{c}", find(false, true), "")
+        .line()
+        .when(Variant::Vim),
+    row(NO, "T{c}", find(true, true), "")
+        .line()
+        .when(Variant::Vim),
+    row(NO, "<Space>", mv(Motion::Right), "")
+        .line()
+        .when(Variant::Vim),
+    row(NO, "<BS>", mv(Motion::Left), "")
+        .line()
+        .when(Variant::Vim),
+    row(NO, "<Home>", mv(Motion::Start), "")
+        .line()
+        .when(Variant::Vim),
+    row(NO, "<End>", mv(Motion::End), "")
+        .line()
+        .when(Variant::Vim),
     row(NO, "D", ed(Edit::Delete(Span::To(Motion::End))), "")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "d{m}", K::Operator(Op::Delete), "edit")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "u", ed(Edit::Undo), "undo")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "<C-r>", ed(Edit::Redo), "undo")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "p", ed(Edit::Put { after: true }), "paste")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "P", ed(Edit::Put { after: false }), "paste")
         .line()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "R", K::Rename, "rename")
         .session()
         .when(Variant::Line),
@@ -578,7 +693,7 @@ pub const BINDINGS: &[Binding] = &[
         .when(Variant::Line),
     row(NO, "gr", K::Reattach, "reattach")
         .session()
-        .when(Variant::Line),
+        .when(Variant::Edit),
     row(NO, "l", K::Accept, "open").when(Variant::List),
     row(NO, "i", ed(Edit::Enter(Entry::End)), "filter")
         .line()
@@ -609,8 +724,21 @@ pub const BINDINGS: &[Binding] = &[
     row(SE, "<BS>", K::Backspace, ""),
     row(SE, "<C-h>", K::Backspace, ""),
     row(SE, "<C-s>", K::Close, ""),
-    row(RE, "<CR>", K::Confirm, "rename").session(),
-    row(RE, "<Esc>", K::Cancel, "cancel").session(),
+    row(RE, "<CR>", K::Confirm, "rename")
+        .session()
+        .when(Variant::NotVim),
+    row(RE, "<Esc>", K::Cancel, "cancel")
+        .session()
+        .when(Variant::NotVim),
+    row(RE, "<Esc>", K::Normal, "rename")
+        .session()
+        .when(Variant::Vim),
+    row(RE, "<CR>", K::Normal, "rename")
+        .session()
+        .when(Variant::Vim),
+    row(RE, "<C-[>", K::Normal, "").session().when(Variant::Vim),
+    row(RE, "<C-c>", K::Normal, "").session().when(Variant::Vim),
+    row(RE, "<C-s>", K::Close, "").session().when(Variant::Vim),
 ];
 
 #[must_use]
@@ -699,6 +827,15 @@ fn motion_of(token: &str, surface: Surface, keymap: Keymap) -> Option<Motion> {
     })
 }
 
+fn find_of(token: &str, surface: Surface, keymap: Keymap) -> Option<Kind> {
+    BINDINGS.iter().find_map(|b| {
+        (matches!(b.kind, Kind::Find { .. })
+            && b.keys.strip_suffix(CHAR) == Some(token)
+            && b.active(Mode::Normal, surface, keymap))
+        .then_some(b.kind)
+    })
+}
+
 enum Parse<T> {
     Done(T),
     More,
@@ -719,8 +856,15 @@ fn span_of(rest: &[String], surface: Surface, keymap: Keymap) -> Parse<Span> {
     match rest {
         [] => Parse::More,
         [t] if t == "i" || t == "a" => Parse::More,
+        [t] if find_of(t, surface, keymap).is_some() => Parse::More,
         [t] => motion_of(t, surface, keymap).map_or(Parse::Fail, |m| Parse::Done(Span::To(m))),
-        [a, w] => object_of(a, w).map_or(Parse::Fail, |o| Parse::Done(Span::Object(o))),
+        [a, w] => match (find_of(a, surface, keymap), single(w)) {
+            (Some(Kind::Find { till, back }), Some(to)) => {
+                Parse::Done(Span::To(Motion::Find { to, till, back }))
+            }
+            (Some(_), _) => Parse::Fail,
+            (None, _) => object_of(a, w).map_or(Parse::Fail, |o| Parse::Done(Span::Object(o))),
+        },
         _ => Parse::Fail,
     }
 }
@@ -879,12 +1023,21 @@ impl VimState {
         }
     }
 
-    fn act(&mut self, verb: Verb, n: usize, mode: Mode) -> Vec<(Verb, usize)> {
+    pub fn abort_insert(&mut self) {
+        self.mode = Mode::Normal;
+        self.recording = None;
+    }
+
+    fn act(&mut self, verb: Verb, n: usize, mode: Mode, surface: Surface) -> Vec<(Verb, usize)> {
         match verb {
             Verb::SearchOpen(dir) => {
                 self.mode = Mode::Search;
                 self.search.open(dir);
                 vec![(verb, 1)]
+            }
+            Verb::Filter => {
+                self.mode = Mode::Insert;
+                vec![(Verb::Filter, 1)]
             }
             Verb::Normal => {
                 self.mode = Mode::Normal;
@@ -895,12 +1048,16 @@ impl VimState {
                 vec![(Verb::Normal, 1)]
             }
             Verb::Edit(edit) if edit.enters_insert() && mode == Mode::Normal => {
-                self.mode = Mode::Insert;
+                self.mode = if self.keymap.edits_names(surface) {
+                    Mode::Rename
+                } else {
+                    Mode::Insert
+                };
                 self.recording = Some(vec![(verb.clone(), n)]);
                 vec![(verb, n)]
             }
             v => {
-                if mode == Mode::Insert {
+                if matches!(mode, Mode::Insert | Mode::Rename) {
                     self.record(&v, n);
                 } else if v.is_change() {
                     self.last_change = Some(vec![(v.clone(), n)]);
@@ -952,13 +1109,13 @@ impl VimState {
                 if kind == Kind::Repeat {
                     return self.repeat(count);
                 }
-                self.act(kind.verb(arg), n, mode)
+                self.act(kind.verb(arg), n, mode, surface)
             }
             Match::None => {
                 self.pending.clear();
                 self.count = None;
                 match (mode, typed(token)) {
-                    (Mode::Insert, Some(text)) => {
+                    (Mode::Insert | Mode::Rename, Some(text)) => {
                         let verb = Verb::Push(text.to_owned());
                         self.record(&verb, 1);
                         vec![(verb, 1)]
@@ -1095,11 +1252,23 @@ mod tests {
             .collect()
     }
 
-    fn in_mode(mode: Mode) -> VimState {
-        VimState {
-            mode,
-            ..VimState::default()
+    fn line() -> Keymap {
+        Keymap {
+            insert: PickerInsertKeys::Readline,
+            normal: PickerNormalKeys::Line,
         }
+    }
+
+    fn in_mode(mode: Mode) -> VimState {
+        in_keymap(mode, line())
+    }
+
+    fn vim(mode: Mode) -> VimState {
+        in_keymap(mode, Keymap::default())
+    }
+
+    fn line_help(mode: Mode, surface: Surface) -> String {
+        help_with(mode, surface, crate::config::PickerLabels::Words, line())
     }
 
     fn in_keymap(mode: Mode, keymap: Keymap) -> VimState {
@@ -1505,7 +1674,7 @@ mod tests {
 
     #[test]
     fn insert_mode_readline_keys_and_their_collisions_follow_the_keymap() {
-        let mut s = VimState::opened();
+        let mut s = in_mode(Mode::Insert);
         let k = |s: &mut VimState, t: &str| s.feed(t, Surface::Session);
         assert_eq!(
             k(&mut s, "<C-a>"),
@@ -1555,7 +1724,7 @@ mod tests {
 
     #[test]
     fn rename_takes_the_readline_keys_and_leaves_enter_and_esc_to_the_prompt() {
-        let km = Keymap::default();
+        let km = line();
         assert_eq!(
             rename_verb("<C-w>", km),
             Some(Verb::Edit(Edit::Kill(Motion::BigPrev)))
@@ -1726,8 +1895,11 @@ mod tests {
                     "{kind:?} needs a chord in insert"
                 );
             }
-            for kind in [Kind::Rename, Kind::Delete, Kind::Reattach, Kind::Yank] {
+            for kind in [Kind::Delete, Kind::Reattach, Kind::Yank] {
                 best(Mode::Normal, kind);
+            }
+            if keymap.normal != PickerNormalKeys::Vim {
+                best(Mode::Normal, Kind::Rename);
             }
         }
         let confirm = BINDINGS
@@ -1811,7 +1983,7 @@ mod tests {
                 assert!(normal.contains(b.help), "{} missing from {normal}", b.help);
             }
         }
-        let normal = help(Mode::Normal, Surface::Session);
+        let normal = line_help(Mode::Normal, Surface::Session);
         assert!(
             normal.starts_with("j/k move  <CR> open  / ? search  n/N match"),
             "{normal}"
@@ -1828,19 +2000,19 @@ mod tests {
             assert!(normal.contains(want), "{want} missing from {normal}");
         }
         assert!(!normal.contains("l/<CR>"), "{normal}");
-        let search = help(Mode::Search, Surface::Session);
+        let search = line_help(Mode::Search, Surface::Session);
         assert!(search.starts_with("<CR> find"), "{search}");
         assert!(search.contains("<Esc> cancel"), "{search}");
         assert!(search.contains("<C-p>/<C-n> history"), "{search}");
         assert!(search.contains("<C-a>/<C-e> cursor"), "{search}");
         assert!(
-            !help(Mode::Normal, Surface::Dir).contains("gd"),
+            !line_help(Mode::Normal, Surface::Dir).contains("gd"),
             "no delete on dirs"
         );
-        let insert = help(Mode::Insert, Surface::Session);
+        let insert = line_help(Mode::Insert, Surface::Session);
         assert!(insert.contains("<Esc> normal"), "{insert}");
         assert!(insert.contains("<C-w>/<C-u>/<C-k> kill"), "{insert}");
-        let rename = help(Mode::Rename, Surface::Session);
+        let rename = line_help(Mode::Rename, Surface::Session);
         assert!(rename.starts_with("<CR> rename"), "{rename}");
     }
 
@@ -1874,7 +2046,9 @@ mod tests {
         let insert = help_in(Mode::Insert, Surface::Session, PickerLabels::Symbols);
         assert!(insert.contains("\u{238b} \u{27e8}N\u{27e9}"), "{insert}");
         assert!(
-            insert.starts_with("\u{2303}j/\u{2303}n/\u{2303}p \u{2195}  \u{23ce} \u{2192}  \u{238b} \u{27e8}N\u{27e9}"),
+            insert.starts_with(
+                "\u{2303}n/\u{2303}p \u{2195}  \u{23ce} \u{2192}  \u{238b} \u{27e8}N\u{27e9}"
+            ),
             "{insert}"
         );
         assert_eq!(
@@ -1924,5 +2098,77 @@ mod tests {
             ..Modifiers::default()
         };
         assert_eq!(token(KeyCode::Char('c'), Some("c"), meta), None);
+    }
+
+    #[test]
+    fn the_default_keymap_is_vim_in_both_modes() {
+        assert_eq!(
+            Keymap::default(),
+            Keymap {
+                insert: PickerInsertKeys::Vim,
+                normal: PickerNormalKeys::Vim,
+            }
+        );
+        let k = |keys: &str, surface: Surface| {
+            let mut s = vim(Mode::Normal);
+            let out = feed_all(&mut s, keys, surface);
+            (out, s.mode)
+        };
+        let cw = Verb::Edit(Edit::Change(Span::To(Motion::WordNext)));
+        assert_eq!(
+            k("cw", Surface::Session),
+            (vec![(cw.clone(), 1)], Mode::Rename),
+            "cw on a session types into its name"
+        );
+        assert_eq!(
+            k("cw", Surface::Dir),
+            (vec![(cw, 1)], Mode::Insert),
+            "a directory has no name to edit, the filter takes it"
+        );
+        assert_eq!(k("dd", Surface::Session).0, vec![(Verb::Delete, 1)]);
+        assert_eq!(
+            k("dd", Surface::Dir).0,
+            vec![(Verb::Edit(Edit::Delete(Span::Line)), 1)]
+        );
+        assert_eq!(
+            k("gi", Surface::Session),
+            (vec![(Verb::Filter, 1)], Mode::Insert)
+        );
+        let dash = Motion::Find {
+            to: '-',
+            till: true,
+            back: false,
+        };
+        assert_eq!(
+            k("2dt-", Surface::Session).0,
+            vec![(Verb::Edit(Edit::Delete(Span::To(dash))), 2)]
+        );
+        assert_eq!(
+            k("t-", Surface::Session).0,
+            vec![(Verb::Edit(Edit::Move(dash)), 1)]
+        );
+        for gone in ["J", "K", "R", "gd"] {
+            assert!(k(gone, Surface::Session).0.is_empty(), "{gone}");
+        }
+    }
+
+    #[test]
+    fn the_vim_insert_keys_hold_no_emacs_key() {
+        for mode in [Mode::Insert, Mode::Rename, Mode::Search] {
+            for key in [
+                "<C-a>", "<C-f>", "<C-k>", "<C-y>", "<C-t>", "<C-d>", "<C-j>", "<M-b>", "<M-f>",
+            ] {
+                let bound = BINDINGS
+                    .iter()
+                    .any(|b| b.keys == key && b.active(mode, Surface::Session, Keymap::default()));
+                assert!(!bound, "{mode:?} {key}");
+            }
+        }
+        let mut s = vim(Mode::Insert);
+        assert_eq!(
+            s.feed("<C-w>", Surface::Session),
+            vec![(Verb::Edit(Edit::Erase(Motion::WordPrev)), 1)]
+        );
+        assert_eq!(s.feed("<C-c>", Surface::Session), vec![(Verb::Normal, 1)]);
     }
 }

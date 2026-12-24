@@ -4260,7 +4260,7 @@ impl TerminalRenderer {
                 ));
             }
         }
-        for slot in layout.slots.iter().filter(|s| s.clip.is_none()) {
+        for slot in &layout.slots {
             let Some(caret) = lines[slot.line].caret.filter(|_| caret_on) else {
                 continue;
             };
@@ -4276,9 +4276,16 @@ impl TerminalRenderer {
                 crate::picker::line::CaretShape::Bar => (self.cell_width / 8.0).max(1.5).round(),
                 crate::picker::line::CaretShape::Block => w,
             };
+            let y = (top0 + slot.y).round();
+            let Some((y, h)) = (match slot.clip {
+                Some((a, b)) => clip_span(y, line_h, (top0 + a, top0 + b)),
+                None => Some((y, line_h)),
+            }) else {
+                continue;
+            };
             rects.push(RectInstance::rounded(
-                [(left + x).round(), (top0 + slot.y).round()],
-                [w, line_h],
+                [(left + x).round(), y],
+                [w, h],
                 lin(style.query, 1.0),
                 0.0,
             ));
@@ -4597,6 +4604,7 @@ impl TerminalRenderer {
             search: Some(&search),
             cursor: self.card_cursor(),
             keymap: self.picker_keymap,
+            name: self.picker_carets().name,
         }
         .lines(&mut shade);
         drop(fade);

@@ -2458,11 +2458,11 @@ pub struct PickerConfig {
     )]
     pub labels: PickerLabels,
     #[schemars(
-        description = "Insert-mode keys in picker.keys = vim. readline: Ctrl-a/e/b/f, Alt-b/f, Ctrl-h/d/k/u/w/y/t edit the line at the cursor (Ctrl-k at the end of the line and Ctrl-j move the selection, Ctrl-d on an empty line deletes the session). motion: the previous keys (Ctrl-j/k move, Ctrl-e renames, Ctrl-d deletes)."
+        description = "Insert-mode keys in picker.keys = vim. vim: the vim insert keys (Ctrl-w, Ctrl-u, Ctrl-h, Ctrl-r then a double quote pastes, Home/End, Ctrl-n/p or Tab move the selection, Esc or Ctrl-c leaves). readline: Ctrl-a/e/b/f, Alt-b/f, Ctrl-h/d/k/u/w/y/t edit the line at the cursor (Ctrl-k at the end of the line and Ctrl-j move the selection, Ctrl-d on an empty line deletes the session). motion: the previous keys (Ctrl-j/k move, Ctrl-e renames, Ctrl-d deletes)."
     )]
     pub insert_keys: PickerInsertKeys,
     #[schemars(
-        description = "Normal-mode keys in picker.keys = vim. line: the query line is edited with vim operators (h/l, w/b/e, 0/^/$, x, r, s, c{motion}, d{motion}, ciw, cc, C, D, u, Ctrl-r, p, .); the session actions are R rename, gd delete, gr reattach. list: the previous keys (l opens, dd deletes, cw and r rename, Ctrl-r reattaches)."
+        description = "Normal-mode keys in picker.keys = vim. vim: the selected session's name is the line under the cursor. Every operator edits it in place (i/a/I/A, x, r, s, c{motion}, d{motion}, y{motion}, f/t, ciw, cc, C, D, p), Esc or Enter saves the rename, u and Ctrl-r undo and redo it, dd deletes the session, gr reattaches, gi returns to the filter; the directory picker edits its filter. line: the query line is edited with vim operators (h/l, w/b/e, 0/^/$, x, r, s, c{motion}, d{motion}, ciw, cc, C, D, u, Ctrl-r, p, .); the session actions are R rename, gd delete, gr reattach. list: the previous keys (l opens, dd deletes, cw and r rename, Ctrl-r reattaches)."
     )]
     pub normal_keys: PickerNormalKeys,
     #[schemars(
@@ -2474,7 +2474,7 @@ pub struct PickerConfig {
     #[schemars(description = "Half period of the query-line cursor blink, in milliseconds.")]
     pub cursor_blink_ms: u32,
     #[schemars(
-        description = "Seed the rename prompt with the session's current name (cursor at the end). false: the prompt starts empty."
+        description = "Seed the rename prompt with the session's current name (cursor at the end). false: the prompt starts empty. Applies to the rename prompt of normal_keys = line or list; normal_keys = vim always edits the name in place."
     )]
     pub rename_prefill: bool,
 }
@@ -2527,6 +2527,7 @@ impl Default for PickerConfig {
 #[serde(rename_all = "snake_case")]
 pub enum PickerInsertKeys {
     #[default]
+    Vim,
     Readline,
     Motion,
 }
@@ -2546,6 +2547,7 @@ pub enum PickerInsertKeys {
 #[serde(rename_all = "snake_case")]
 pub enum PickerNormalKeys {
     #[default]
+    Vim,
     Line,
     List,
 }
@@ -7148,8 +7150,12 @@ window:
     #[test]
     fn the_line_editing_defaults_keep_the_previous_keys_one_knob_away() {
         let cfg = MadoConfig::default().picker;
-        assert_eq!(cfg.insert_keys, PickerInsertKeys::Readline);
-        assert_eq!(cfg.normal_keys, PickerNormalKeys::Line);
+        assert_eq!(cfg.insert_keys, PickerInsertKeys::Vim);
+        assert_eq!(cfg.normal_keys, PickerNormalKeys::Vim);
+        let line: PickerConfig =
+            serde_yaml_ng::from_str("insert_keys: readline\nnormal_keys: line\n").unwrap();
+        assert_eq!(line.insert_keys, PickerInsertKeys::Readline);
+        assert_eq!(line.normal_keys, PickerNormalKeys::Line);
         assert_eq!(cfg.cursor, PickerCursor::Vim);
         assert!(!cfg.cursor_blink);
         assert!(cfg.rename_prefill);

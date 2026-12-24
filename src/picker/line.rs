@@ -15,12 +15,16 @@ pub enum Motion {
     Start,
     FirstNonBlank,
     End,
+    Find { to: char, till: bool, back: bool },
 }
 
 impl Motion {
     #[must_use]
     pub fn inclusive(self) -> bool {
-        matches!(self, Self::WordEnd | Self::BigEnd | Self::End)
+        matches!(
+            self,
+            Self::WordEnd | Self::BigEnd | Self::End | Self::Find { back: false, .. }
+        )
     }
 }
 
@@ -52,12 +56,14 @@ pub enum Edit {
     Move(Motion),
     Delete(Span),
     Change(Span),
+    Copy(Span),
     Replace(char),
     Enter(Entry),
     Put { after: bool },
     Undo,
     Redo,
     Kill(Motion),
+    Erase(Motion),
     Yank,
     Transpose,
     Rub,
@@ -72,7 +78,10 @@ impl Edit {
 
     #[must_use]
     pub fn is_change(self) -> bool {
-        !matches!(self, Self::Move(_) | Self::Undo | Self::Redo)
+        !matches!(
+            self,
+            Self::Move(_) | Self::Copy(_) | Self::Undo | Self::Redo
+        )
     }
 }
 
@@ -173,6 +182,27 @@ fn backward_word(cs: &[char], at: usize) -> usize {
     j
 }
 
+fn find_char(
+    cs: &[char],
+    at: usize,
+    count: usize,
+    to: char,
+    till: bool,
+    back: bool,
+) -> Option<usize> {
+    let nth = count.max(1) - 1;
+    if back {
+        let hit = (0..at.min(cs.len()))
+            .rev()
+            .filter(|&i| cs[i] == to)
+            .nth(nth)?;
+        Some(if till { hit + 1 } else { hit })
+    } else {
+        let hit = (at + 1..cs.len()).filter(|&i| cs[i] == to).nth(nth)?;
+        Some(if till { hit - 1 } else { hit })
+    }
+}
+
 fn first_non_blank(cs: &[char]) -> usize {
     cs.iter().position(|c| !c.is_whitespace()).unwrap_or(0)
 }
@@ -227,6 +257,9 @@ impl Line {
         let n = cs.len();
         let count = count.max(1);
         let mut at = self.cursor.min(n);
+        if let Motion::Find { to, till, back } = motion {
+            return find_char(&cs, at, count, to, till, back).unwrap_or(at);
+        }
         for _ in 0..count {
             at = match motion {
                 Motion::Left => at.saturating_sub(1),
@@ -248,6 +281,7 @@ impl Line {
                         n
                     }
                 }
+                Motion::Find { .. } => at,
             };
         }
         at
@@ -270,6 +304,11 @@ impl Line {
                 };
                 if n == 0 {
                     return 0..0;
+                }
+                if let Motion::Find { to, till, back } = motion
+                    && find_char(&cs, at, count, to, till, back).is_none()
+                {
+                    return at..at;
                 }
                 let to = self.target(motion, count, true);
                 if motion.inclusive() {
@@ -324,6 +363,13 @@ impl Line {
                     self.cursor = range.start;
                 }
             }
+            Edit::Copy(span) => {
+                let range = self.span(span, count, false);
+                if !range.is_empty() {
+                    *register = self.chars()[range.clone()].iter().collect();
+                    self.cursor = range.start;
+                }
+            }
             Edit::Replace(c) => {
                 let at = self.cursor;
                 if at + count <= n {
@@ -356,12 +402,15 @@ impl Line {
                     self.cursor = self.cursor.saturating_sub(1);
                 }
             }
-            Edit::Kill(motion) => {
+            Edit::Kill(motion) | Edit::Erase(motion) => {
                 let to = self.target(motion, 1, false);
                 let at = self.cursor.min(n);
                 let range = at.min(to)..at.max(to);
                 if !range.is_empty() {
-                    *register = self.cut(range);
+                    let gone = self.cut(range);
+                    if matches!(edit, Edit::Kill(_)) {
+                        *register = gone;
+                    }
                 }
             }
             Edit::Yank => {
@@ -510,6 +559,7 @@ pub struct Caret {
 pub struct Carets {
     pub filter: Option<usize>,
     pub rename: Option<usize>,
+    pub name: Option<usize>,
 }
 
 #[cfg(test)]
@@ -783,5 +833,30 @@ mod tests {
         quiet.begin_insert(&start);
         quiet.end_insert(&start);
         assert_eq!(quiet.undo(&start), None, "an empty insert leaves no step");
+    }
+
+    #[test]
+    fn find_motions_stop_on_or_before_the_character_and_miss_quietly() {
+        let f = |to, till, back| Motion::Find { to, till, back };
+        let t = "a-b-c";
+        assert_eq!(mv(t, 0, f('-', false, false)), 1);
+        assert_eq!(mv(t, 0, f('c', true, false)), 3);
+        assert_eq!(mv(t, 4, f('-', false, true)), 3);
+        assert_eq!(mv(t, 4, f('a', true, true)), 1);
+        assert_eq!(Line::new(t, 0).target(f('-', false, false), 2, true), 3);
+        assert_eq!(mv(t, 2, f('z', false, false)), 2);
+        let del = |at, m| run(t, at, Edit::Delete(Span::To(m)), 1, true).0;
+        assert_eq!(del(0, f('b', false, false)), "-c");
+        assert_eq!(del(0, f('b', true, false)), "b-c");
+        assert_eq!(del(4, f('-', false, true)), "a-bc");
+        assert_eq!(del(0, f('z', false, false)), t);
+    }
+
+    #[test]
+    fn a_copy_fills_the_register_and_changes_nothing() {
+        let mut line = Line::new("alpha beta", 6);
+        let mut reg = String::new();
+        line.apply(Edit::Copy(Span::Object(Object::Word)), 1, true, &mut reg);
+        assert_eq!((line.text.as_str(), reg.as_str()), ("alpha beta", "beta"));
     }
 }

@@ -550,7 +550,9 @@ pub fn kitty_encode_key(
 
     // Map key to unicode codepoint or special key number
     match key {
-        madori::event::KeyCode::Enter if text_key_is_csi_u => Some(kitty_key_seq(13, mod_val, b'u')),
+        madori::event::KeyCode::Enter if text_key_is_csi_u => {
+            Some(kitty_key_seq(13, mod_val, b'u'))
+        }
         madori::event::KeyCode::Tab if text_key_is_csi_u => Some(kitty_key_seq(9, mod_val, b'u')),
         madori::event::KeyCode::Backspace if text_key_is_csi_u => {
             Some(kitty_key_seq(127, mod_val, b'u'))

@@ -44,6 +44,11 @@ builds too.
   [tear](https://github.com/pleme-io/tear), the tmux-compatible multiplexer.
 - Ctrl-S opens the session picker: switch, create, rename and kill sessions,
   with Home/End/PageUp/PageDown jumps.
+- The picker keys are vim. It opens in insert mode on the filter; Esc puts the
+  cursor on the selected session's name. `cw`, `ciw`, `x`, `A` and the other
+  operators edit that name in place, Esc or Enter saves it, `u` and Ctrl-r undo
+  and redo it, `dd` deletes the session, `gi` returns to the filter. The older
+  key sets stay in `picker.normal_keys` and `picker.insert_keys`.
 - A typed recovery overlay offers actions when a session or pane faults.
 - See [How mado works with tear](#how-mado-works-with-tear).
 
