@@ -1155,7 +1155,10 @@ where
     // window-menu list, screen-recordings) shows the brand mark
     // instead of a debug string.
     let app_config = config.window_app_config("❄");
-    crate::platform::install_app_menu();
+    let pane = crate::inside::pane(&config);
+    if !crate::inside::active() {
+        crate::platform::install_app_menu();
+    }
     crate::perf::log_phase("event_loop_entering");
     let session_reap_target = std::sync::Arc::new(std::sync::Mutex::new(owned_session_id));
     let control_for_reap = Arc::clone(&control);
@@ -1292,7 +1295,7 @@ where
     // the embedded-tear window is the default render mode. Full reasoning and
     // the madori-side API at the twin builder in main.rs; the pacing is
     // `performance.pacing`, resolved by `PerformanceConfig::frame_pacing`.
-    window
+    let window = window
         .frame_pacing(config.performance.frame_pacing())
         .config(app_config)
         // Wayland `app_id` / X11 `WM_CLASS` — see the twin builder in
@@ -1761,6 +1764,7 @@ where
                 // Drag-and-drop — a dropped file's shell-quoted path is
                 // bracket-pasted into the PTY (ghostty parity: a dragged
                 // screenshot becomes a path a TUI / $EDITOR can open).
+                AppEvent::Pasted(text) => engine.on_paste(text).into(),
                 AppEvent::DroppedFile(path) => engine.drop_file(path).into(),
                 // Focus events (mode 1004) — engine emits ESC[I /
                 // ESC[O when the app enabled focus reporting.
@@ -1789,9 +1793,8 @@ where
             // fills an empty `set_title` slot — an exit/title set by
             // the event itself wins.
             with_title(response, drained_title)
-        }))
-        .run()
-        .map_err(|e| anyhow::anyhow!("madori::App run: {e}"))?;
+        }));
+    crate::inside::run(window, pane).map_err(|e| anyhow::anyhow!("madori::App run: {e}"))?;
     Ok(())
 }
 

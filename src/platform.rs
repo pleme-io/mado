@@ -73,7 +73,7 @@ impl NativeStylingLatch {
     pub fn from_config(config: &crate::config::MadoConfig) -> Self {
         Self {
             style: MacOsWindowStyle::from_config(config),
-            applied: false,
+            applied: crate::inside::active(),
             attempts: 0,
         }
     }

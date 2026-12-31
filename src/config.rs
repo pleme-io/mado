@@ -4209,11 +4209,16 @@ impl MadoConfig {
     pub fn estimated_grid(&self) -> madori::grid::Grid {
         madori::grid::Grid::fit(
             madori::grid::SurfaceSize::new(self.window.width as f32, self.window.height as f32),
-            madori::grid::CellMetrics::estimate(
-                self.font_size * self.accessibility.font_scale,
-                self.line_height,
-            ),
+            self.estimated_cell(),
             madori::grid::Insets::uniform(self.window.padding as f32),
+        )
+    }
+
+    #[must_use]
+    pub fn estimated_cell(&self) -> madori::grid::CellMetrics {
+        madori::grid::CellMetrics::estimate(
+            self.font_size * self.accessibility.font_scale,
+            self.line_height,
         )
     }
 

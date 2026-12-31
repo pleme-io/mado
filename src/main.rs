@@ -41,6 +41,7 @@ mod grid_damage;
 mod gui_tear_attach;
 mod host;
 mod ibuki_serve;
+mod inside;
 mod janitors;
 mod kanshou_state;
 mod keybind;
@@ -170,6 +171,9 @@ enum BenchCmd {
 
 #[derive(clap::Subcommand)]
 enum SubCmd {
+    /// Run this mado inside a pane of the terminal you are in, so new code is used and tested in a
+    /// window that stays up. Ctrl-] q leaves. See docs/INSIDE.md
+    Inside(inside::InsideArgs),
     /// Run as MCP server (stdio transport) for Claude Code integration.
     Mcp,
     /// Judge a blue world file and print the verdict as one JSON line.
@@ -749,6 +753,7 @@ fn main() -> anyhow::Result<()> {
             .map_err(|e| anyhow::anyhow!("mado record failed:\n{e:#}"))?;
             return Ok(());
         }
+        Some(SubCmd::Inside(ref args)) => inside::enter(args.clone())?,
         None => {}
     }
 
@@ -759,7 +764,12 @@ fn main() -> anyhow::Result<()> {
     // friends ship on macOS but cosmic-text's TrueType parser
     // can't load them — the warning is informational, not a
     // failure). `RUST_LOG` always wins if the operator sets it.
-    shidou::init_tracing_with_level("info,cosmic_text::font::system=error");
+    const LOG_LEVEL: &str = "info,cosmic_text::font::system=error";
+    if inside::active() {
+        shidou::init_tracing_to_stderr_with_level(LOG_LEVEL);
+    } else {
+        shidou::init_tracing_with_level(LOG_LEVEL);
+    }
 
     // Kick off the system-font scan on a background thread RIGHT
     // NOW so the ~150-250 ms cosmic-text scan overlaps with
@@ -876,7 +886,7 @@ fn main() -> anyhow::Result<()> {
     // non-fatally, for every consumer — so the three hand-rolled copies
     // (frost, mado, tear-daemon) cannot drift apart again.
     if let Some(path) =
-        kanshou::Server::spawn_sidecar("mado", std::sync::Arc::clone(&kanshou_state))
+        kanshou::Server::spawn_sidecar(inside::window_name(), std::sync::Arc::clone(&kanshou_state))
     {
         tracing::info!(socket = %path.display(), "kanshou introspection live");
     }
@@ -884,11 +894,11 @@ fn main() -> anyhow::Result<()> {
 
     // Apply active profile if set — same resolution the hot-reload
     // source performs on every reload (config.rs::with_active_profile).
-    let config = world::over(
+    let config = inside::config(world::over(
         config
             .with_active_profile()
             .with_os_reduce_motion(crate::platform::os_reduce_motion()),
-    );
+    ));
     crate::clipboard_store::set_temp_ttl_secs(config.attachments.temp_ttl_secs);
     crate::clipboard_store::spawn_temp_sweeper();
     crate::panels::live().configure(&config.panels);
@@ -1190,11 +1200,14 @@ fn main() -> anyhow::Result<()> {
     );
     engine.show_panels(&mut renderer, crate::panels::live());
 
+    let pane = inside::pane(&config);
     let app_config = config.window_app_config("mado");
     // Must precede `run()`: winit installs (or, here, declines) its menu
     // during event-loop construction, and a menubar set afterwards would
     // race the first frame.
-    crate::platform::install_app_menu();
+    if !inside::active() {
+        crate::platform::install_app_menu();
+    }
     // Frame pacing. Without this madori runs `ControlFlow::Poll` and an idle
     // prompt redraws at ~297 Hz, burning ~10% of a core presenting identical
     // frames. `performance.pacing` picks the pacing
@@ -1216,7 +1229,7 @@ fn main() -> anyhow::Result<()> {
     let mut focus_wake: Option<std::time::Instant> = None;
     crate::perf::watch_window(window.visibility(), config.performance.pacing);
     let pacing = config.performance.frame_pacing();
-    window
+    let window = window
         .frame_pacing(pacing)
         .config(app_config)
         // Wayland `app_id` / X11 `WM_CLASS` — matches `mado.desktop`'s
@@ -1277,6 +1290,7 @@ fn main() -> anyhow::Result<()> {
                 // Drag-and-drop — a dropped file's shell-quoted path is
                 // bracket-pasted into the PTY (ghostty parity: a dragged
                 // screenshot becomes a path a TUI / $EDITOR can open).
+                AppEvent::Pasted(text) => engine.on_paste(text).into(),
                 AppEvent::DroppedFile(path) => engine.drop_file(path).into(),
                 // Mouse button events — selection or forward to PTY
                 AppEvent::Mouse(MouseEvent::Button {
@@ -1444,9 +1458,8 @@ fn main() -> anyhow::Result<()> {
                 }
                 _ => EventResponse::ignored(),
             }
-        }))
-        .run()
-        .map_err(|e| anyhow::anyhow!("madori error: {e}"))?;
+        }));
+    inside::run(window, pane).map_err(|e| anyhow::anyhow!("madori error: {e}"))?;
 
     Ok(())
 }

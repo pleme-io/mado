@@ -68,6 +68,8 @@ builds too.
 - Floating browser panels that render real page pixels (nami-core).
 - Panels: small declared text windows in the corners, written by a file, a
   vigy or an MCP tool ([`docs/PANELS.md`](./docs/PANELS.md)).
+- `mado inside`: a new build runs in a pane of the window you keep open, with
+  its own sessions ([`docs/INSIDE.md`](./docs/INSIDE.md)).
 - The Ctrl-S board also shows a ranked suggestion stream: PRs, tickets,
   alerts and other tasks you can open as a named session
   ([`docs/SUGGESTION-STREAM.md`](./docs/SUGGESTION-STREAM.md)).
@@ -377,6 +379,7 @@ in `shell-integration/`; the home-manager module installs them.
 | [`docs/BLUE-WORLD.md`](./docs/BLUE-WORLD.md) | `mado.b` and blue vigies |
 | [`docs/GLASS.md`](./docs/GLASS.md) | translucent window, rim, band, frost |
 | [`docs/PANELS.md`](./docs/PANELS.md) | declared text panels in the corners |
+| [`docs/INSIDE.md`](./docs/INSIDE.md) | a new mado in a pane of an older window |
 | [`docs/NOTIFICATIONS.md`](./docs/NOTIFICATIONS.md) | the notification system |
 | [`docs/SUGGESTION-STREAM.md`](./docs/SUGGESTION-STREAM.md), [`docs/SAFRA.md`](./docs/SAFRA.md), [`docs/PREWARM.md`](./docs/PREWARM.md) | the Ctrl-S board, its sources and session prewarm |
 | [`docs/MOTION.md`](./docs/MOTION.md) | the motion algebra |

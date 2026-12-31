@@ -66,6 +66,10 @@ impl SwitchRequests {
     }
 
     fn put(&self, request: SwitchRequest) {
+        if crate::inside::draws_in(request.pane) {
+            tracing::warn!(pane = %request.pane, "refused: that pane shows this mado, so it would show itself");
+            return;
+        }
         *self
             .pending
             .lock()

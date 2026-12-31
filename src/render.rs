@@ -2513,7 +2513,7 @@ fn quantize_cell_height_px(h: f32) -> f32 {
 /// Height-only, same as `quantize_cell_height_px`: `cell_width` keeps the
 /// font's fractional advance (the 2026-05-13 anti-gap rationale).
 #[inline]
-fn snap_cell_height_px(h: f32, panel_ratio: f32) -> f32 {
+pub(crate) fn snap_cell_height_px(h: f32, panel_ratio: f32) -> f32 {
     if (panel_ratio - 1.0).abs() < 1.0e-4 {
         // Integer scale (or downscale disabled): framebuffer px == panel px.
         quantize_cell_height_px(h)

@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
-  "cargo_lock_sha256": "de84c3d6ff81bdf38afeb12223b30927f74339ea3f15f45fd4c26eabe0fe9a96",
+  "cargo_lock_sha256": "aa19c3a17482a987ba1f87b4e961fc359cf796f8a10f3b8cc91d873eeb5f8aab",
   "manifest_sha256": {
-    "Cargo.toml": "fe552a26a36ab88facc0e70a0dfccbfddcfca9276a6c0e68fface49faff48d11"
+    "Cargo.toml": "5dd1b66972c7beb94bdf485926f1830e3feca2ec0bdf00fbcb287df87a95cf77"
   },
   "target_resolves": {
     "base": {
@@ -17018,6 +17018,36 @@
           "std"
         ]
       },
+      "signal-hook-0.3.18": {
+        "runtime_dependencies": [
+          {
+            "name": "libc",
+            "package_key": "libc-0.2.191",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "signal_hook_registry",
+            "package_key": "signal-hook-registry-1.4.8",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": [
+          "channel",
+          "default",
+          "iterator"
+        ]
+      },
       "signal-hook-registry-1.4.8": {
         "runtime_dependencies": [
           {
@@ -25879,9 +25909,11 @@
               },
               {
                 "name": "madori",
-                "package_key": "madori-0.1.29",
+                "package_key": "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda",
                 "kind": "normal",
-                "features": [],
+                "features": [
+                  "pane"
+                ],
                 "uses_default_features": true,
                 "optional": false,
                 "target": null,
@@ -26102,6 +26134,18 @@
                   "server",
                   "transport-child-process",
                   "transport-io"
+                ],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "rustix",
+                "package_key": "rustix-1.1.6",
+                "kind": "normal",
+                "features": [
+                  "stdio"
                 ],
                 "uses_default_features": true,
                 "optional": false,
@@ -26402,8 +26446,18 @@
               "default"
             ]
           },
-          "madori-0.1.29": {
+          "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda": {
             "runtime_dependencies": [
+              {
+                "name": "base64",
+                "package_key": "base64-0.22.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
               {
                 "name": "egaku",
                 "package_key": "egaku-0.1.22",
@@ -26457,6 +26511,16 @@
                 "tree": "host"
               },
               {
+                "name": "png",
+                "package_key": "png-0.18.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
+              {
                 "name": "pollster",
                 "package_key": "pollster-0.4.0",
                 "kind": "normal",
@@ -26464,6 +26528,21 @@
                 "uses_default_features": true,
                 "optional": false,
                 "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "rustix",
+                "package_key": "rustix-1.1.6",
+                "kind": "normal",
+                "features": [
+                  "event",
+                  "fs",
+                  "stdio",
+                  "termios"
+                ],
+                "uses_default_features": true,
+                "optional": true,
+                "target": "cfg(unix)",
                 "tree": "target"
               },
               {
@@ -26489,6 +26568,16 @@
                 "tree": "target"
               },
               {
+                "name": "signal_hook",
+                "package_key": "signal-hook-0.3.18",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
+                "target": "cfg(unix)",
+                "tree": "target"
+              },
+              {
                 "name": "thiserror",
                 "package_key": "thiserror-2.0.21",
                 "kind": "normal",
@@ -26505,6 +26594,16 @@
                 "features": [],
                 "uses_default_features": true,
                 "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "vte",
+                "package_key": "vte-0.15.0",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
                 "target": null,
                 "tree": "target"
               },
@@ -26530,7 +26629,10 @@
               }
             ],
             "build_dependencies": [],
-            "features": []
+            "features": [
+              "default",
+              "pane"
+            ]
           },
           "malloc_buf-0.0.6": {
             "runtime_dependencies": [
@@ -28745,7 +28847,9 @@
               "process",
               "shm",
               "std",
+              "stdio",
               "system",
+              "termios",
               "thread",
               "time"
             ]
@@ -31541,9 +31645,11 @@
               },
               {
                 "name": "madori",
-                "package_key": "madori-0.1.29",
+                "package_key": "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda",
                 "kind": "normal",
-                "features": [],
+                "features": [
+                  "pane"
+                ],
                 "uses_default_features": true,
                 "optional": false,
                 "target": null,
@@ -31702,6 +31808,18 @@
                   "server",
                   "transport-child-process",
                   "transport-io"
+                ],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "rustix",
+                "package_key": "rustix-1.1.6",
+                "kind": "normal",
+                "features": [
+                  "stdio"
                 ],
                 "uses_default_features": true,
                 "optional": false,
@@ -32002,8 +32120,18 @@
               "default"
             ]
           },
-          "madori-0.1.29": {
+          "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda": {
             "runtime_dependencies": [
+              {
+                "name": "base64",
+                "package_key": "base64-0.22.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
               {
                 "name": "egaku",
                 "package_key": "egaku-0.1.22",
@@ -32047,6 +32175,16 @@
                 "tree": "host"
               },
               {
+                "name": "png",
+                "package_key": "png-0.18.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
+              {
                 "name": "pollster",
                 "package_key": "pollster-0.4.0",
                 "kind": "normal",
@@ -32054,6 +32192,21 @@
                 "uses_default_features": true,
                 "optional": false,
                 "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "rustix",
+                "package_key": "rustix-1.1.6",
+                "kind": "normal",
+                "features": [
+                  "event",
+                  "fs",
+                  "stdio",
+                  "termios"
+                ],
+                "uses_default_features": true,
+                "optional": true,
+                "target": "cfg(unix)",
                 "tree": "target"
               },
               {
@@ -32079,6 +32232,16 @@
                 "tree": "target"
               },
               {
+                "name": "signal_hook",
+                "package_key": "signal-hook-0.3.18",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
+                "target": "cfg(unix)",
+                "tree": "target"
+              },
+              {
                 "name": "thiserror",
                 "package_key": "thiserror-2.0.21",
                 "kind": "normal",
@@ -32095,6 +32258,16 @@
                 "features": [],
                 "uses_default_features": true,
                 "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "vte",
+                "package_key": "vte-0.15.0",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
                 "target": null,
                 "tree": "target"
               },
@@ -32120,7 +32293,10 @@
               }
             ],
             "build_dependencies": [],
-            "features": []
+            "features": [
+              "default",
+              "pane"
+            ]
           },
           "notify-8.2.2": {
             "runtime_dependencies": [
@@ -32734,7 +32910,9 @@
               "process",
               "shm",
               "std",
+              "stdio",
               "system",
+              "termios",
               "thread",
               "time"
             ]
@@ -36399,9 +36577,11 @@
               },
               {
                 "name": "madori",
-                "package_key": "madori-0.1.29",
+                "package_key": "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda",
                 "kind": "normal",
-                "features": [],
+                "features": [
+                  "pane"
+                ],
                 "uses_default_features": true,
                 "optional": false,
                 "target": null,
@@ -36560,6 +36740,18 @@
                   "server",
                   "transport-child-process",
                   "transport-io"
+                ],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "rustix",
+                "package_key": "rustix-1.1.6",
+                "kind": "normal",
+                "features": [
+                  "stdio"
                 ],
                 "uses_default_features": true,
                 "optional": false,
@@ -36860,8 +37052,18 @@
               "default"
             ]
           },
-          "madori-0.1.29": {
+          "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda": {
             "runtime_dependencies": [
+              {
+                "name": "base64",
+                "package_key": "base64-0.22.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
               {
                 "name": "egaku",
                 "package_key": "egaku-0.1.22",
@@ -36905,6 +37107,16 @@
                 "tree": "host"
               },
               {
+                "name": "png",
+                "package_key": "png-0.18.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
+              {
                 "name": "pollster",
                 "package_key": "pollster-0.4.0",
                 "kind": "normal",
@@ -36912,6 +37124,21 @@
                 "uses_default_features": true,
                 "optional": false,
                 "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "rustix",
+                "package_key": "rustix-1.1.6",
+                "kind": "normal",
+                "features": [
+                  "event",
+                  "fs",
+                  "stdio",
+                  "termios"
+                ],
+                "uses_default_features": true,
+                "optional": true,
+                "target": "cfg(unix)",
                 "tree": "target"
               },
               {
@@ -36937,6 +37164,16 @@
                 "tree": "target"
               },
               {
+                "name": "signal_hook",
+                "package_key": "signal-hook-0.3.18",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
+                "target": "cfg(unix)",
+                "tree": "target"
+              },
+              {
                 "name": "thiserror",
                 "package_key": "thiserror-2.0.21",
                 "kind": "normal",
@@ -36953,6 +37190,16 @@
                 "features": [],
                 "uses_default_features": true,
                 "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "vte",
+                "package_key": "vte-0.15.0",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
                 "target": null,
                 "tree": "target"
               },
@@ -36978,7 +37225,10 @@
               }
             ],
             "build_dependencies": [],
-            "features": []
+            "features": [
+              "default",
+              "pane"
+            ]
           },
           "notify-8.2.2": {
             "runtime_dependencies": [
@@ -37471,7 +37721,9 @@
               "process",
               "shm",
               "std",
+              "stdio",
               "system",
+              "termios",
               "thread",
               "time"
             ]
@@ -41267,9 +41519,11 @@
               },
               {
                 "name": "madori",
-                "package_key": "madori-0.1.29",
+                "package_key": "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda",
                 "kind": "normal",
-                "features": [],
+                "features": [
+                  "pane"
+                ],
                 "uses_default_features": true,
                 "optional": false,
                 "target": null,
@@ -41490,6 +41744,18 @@
                   "server",
                   "transport-child-process",
                   "transport-io"
+                ],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "rustix",
+                "package_key": "rustix-1.1.6",
+                "kind": "normal",
+                "features": [
+                  "stdio"
                 ],
                 "uses_default_features": true,
                 "optional": false,
@@ -41790,8 +42056,18 @@
               "default"
             ]
           },
-          "madori-0.1.29": {
+          "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda": {
             "runtime_dependencies": [
+              {
+                "name": "base64",
+                "package_key": "base64-0.22.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
               {
                 "name": "egaku",
                 "package_key": "egaku-0.1.22",
@@ -41845,6 +42121,16 @@
                 "tree": "host"
               },
               {
+                "name": "png",
+                "package_key": "png-0.18.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
+              {
                 "name": "pollster",
                 "package_key": "pollster-0.4.0",
                 "kind": "normal",
@@ -41852,6 +42138,21 @@
                 "uses_default_features": true,
                 "optional": false,
                 "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "rustix",
+                "package_key": "rustix-1.1.6",
+                "kind": "normal",
+                "features": [
+                  "event",
+                  "fs",
+                  "stdio",
+                  "termios"
+                ],
+                "uses_default_features": true,
+                "optional": true,
+                "target": "cfg(unix)",
                 "tree": "target"
               },
               {
@@ -41877,6 +42178,16 @@
                 "tree": "target"
               },
               {
+                "name": "signal_hook",
+                "package_key": "signal-hook-0.3.18",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
+                "target": "cfg(unix)",
+                "tree": "target"
+              },
+              {
                 "name": "thiserror",
                 "package_key": "thiserror-2.0.21",
                 "kind": "normal",
@@ -41893,6 +42204,16 @@
                 "features": [],
                 "uses_default_features": true,
                 "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "vte",
+                "package_key": "vte-0.15.0",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
                 "target": null,
                 "tree": "target"
               },
@@ -41918,7 +42239,10 @@
               }
             ],
             "build_dependencies": [],
-            "features": []
+            "features": [
+              "default",
+              "pane"
+            ]
           },
           "malloc_buf-0.0.6": {
             "runtime_dependencies": [
@@ -44113,7 +44437,9 @@
               "process",
               "shm",
               "std",
+              "stdio",
               "system",
+              "termios",
               "thread",
               "time"
             ]
@@ -46994,9 +47320,11 @@
               },
               {
                 "name": "madori",
-                "package_key": "madori-0.1.29",
+                "package_key": "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda",
                 "kind": "normal",
-                "features": [],
+                "features": [
+                  "pane"
+                ],
                 "uses_default_features": true,
                 "optional": false,
                 "target": null,
@@ -47155,6 +47483,18 @@
                   "server",
                   "transport-child-process",
                   "transport-io"
+                ],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "rustix",
+                "package_key": "rustix-1.1.6",
+                "kind": "normal",
+                "features": [
+                  "stdio"
                 ],
                 "uses_default_features": true,
                 "optional": false,
@@ -47455,8 +47795,18 @@
               "default"
             ]
           },
-          "madori-0.1.29": {
+          "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda": {
             "runtime_dependencies": [
+              {
+                "name": "base64",
+                "package_key": "base64-0.22.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
               {
                 "name": "egaku",
                 "package_key": "egaku-0.1.22",
@@ -47500,6 +47850,16 @@
                 "tree": "host"
               },
               {
+                "name": "png",
+                "package_key": "png-0.18.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
+              {
                 "name": "pollster",
                 "package_key": "pollster-0.4.0",
                 "kind": "normal",
@@ -47507,6 +47867,21 @@
                 "uses_default_features": true,
                 "optional": false,
                 "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "rustix",
+                "package_key": "rustix-1.1.6",
+                "kind": "normal",
+                "features": [
+                  "event",
+                  "fs",
+                  "stdio",
+                  "termios"
+                ],
+                "uses_default_features": true,
+                "optional": true,
+                "target": "cfg(unix)",
                 "tree": "target"
               },
               {
@@ -47532,6 +47907,16 @@
                 "tree": "target"
               },
               {
+                "name": "signal_hook",
+                "package_key": "signal-hook-0.3.18",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
+                "target": "cfg(unix)",
+                "tree": "target"
+              },
+              {
                 "name": "thiserror",
                 "package_key": "thiserror-2.0.21",
                 "kind": "normal",
@@ -47548,6 +47933,16 @@
                 "features": [],
                 "uses_default_features": true,
                 "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "vte",
+                "package_key": "vte-0.15.0",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
                 "target": null,
                 "tree": "target"
               },
@@ -47573,7 +47968,10 @@
               }
             ],
             "build_dependencies": [],
-            "features": []
+            "features": [
+              "default",
+              "pane"
+            ]
           },
           "notify-8.2.2": {
             "runtime_dependencies": [
@@ -48167,7 +48565,9 @@
               "process",
               "shm",
               "std",
+              "stdio",
               "system",
+              "termios",
               "thread",
               "time"
             ]
@@ -51917,9 +52317,11 @@
               },
               {
                 "name": "madori",
-                "package_key": "madori-0.1.29",
+                "package_key": "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda",
                 "kind": "normal",
-                "features": [],
+                "features": [
+                  "pane"
+                ],
                 "uses_default_features": true,
                 "optional": false,
                 "target": null,
@@ -52078,6 +52480,18 @@
                   "server",
                   "transport-child-process",
                   "transport-io"
+                ],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "rustix",
+                "package_key": "rustix-1.1.6",
+                "kind": "normal",
+                "features": [
+                  "stdio"
                 ],
                 "uses_default_features": true,
                 "optional": false,
@@ -52378,8 +52792,18 @@
               "default"
             ]
           },
-          "madori-0.1.29": {
+          "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda": {
             "runtime_dependencies": [
+              {
+                "name": "base64",
+                "package_key": "base64-0.22.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
               {
                 "name": "egaku",
                 "package_key": "egaku-0.1.22",
@@ -52423,6 +52847,16 @@
                 "tree": "host"
               },
               {
+                "name": "png",
+                "package_key": "png-0.18.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
+              {
                 "name": "pollster",
                 "package_key": "pollster-0.4.0",
                 "kind": "normal",
@@ -52430,6 +52864,21 @@
                 "uses_default_features": true,
                 "optional": false,
                 "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "rustix",
+                "package_key": "rustix-1.1.6",
+                "kind": "normal",
+                "features": [
+                  "event",
+                  "fs",
+                  "stdio",
+                  "termios"
+                ],
+                "uses_default_features": true,
+                "optional": true,
+                "target": "cfg(unix)",
                 "tree": "target"
               },
               {
@@ -52455,6 +52904,16 @@
                 "tree": "target"
               },
               {
+                "name": "signal_hook",
+                "package_key": "signal-hook-0.3.18",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
+                "target": "cfg(unix)",
+                "tree": "target"
+              },
+              {
                 "name": "thiserror",
                 "package_key": "thiserror-2.0.21",
                 "kind": "normal",
@@ -52471,6 +52930,16 @@
                 "features": [],
                 "uses_default_features": true,
                 "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "vte",
+                "package_key": "vte-0.15.0",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": true,
                 "target": null,
                 "tree": "target"
               },
@@ -52496,7 +52965,10 @@
               }
             ],
             "build_dependencies": [],
-            "features": []
+            "features": [
+              "default",
+              "pane"
+            ]
           },
           "notify-8.2.2": {
             "runtime_dependencies": [
@@ -52969,7 +53441,9 @@
               "process",
               "shm",
               "std",
+              "stdio",
               "system",
+              "termios",
               "thread",
               "time"
             ]
@@ -56049,7 +56523,7 @@
         }
       ]
     },
-    "madori-0.1.29": {
+    "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda": {
       "edition": "2024"
     },
     "malloc_buf-0.0.6": {
@@ -56833,6 +57307,10 @@
     "shlex-2.0.1": {
       "edition": "2018"
     },
+    "signal-hook-0.3.18": {
+      "edition": "2018",
+      "build_script": "build.rs"
+    },
     "signal-hook-registry-1.4.8": {
       "edition": "2015"
     },
@@ -57555,6 +58033,8 @@
       "edition": "2021"
     }
   },
-  "git_nar_sha256": {},
+  "git_nar_sha256": {
+    "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda": "sha256-9nU8FwR71XQYiprKSd6fZ0wMcUbbkmQGYln1ewKNSPU="
+  },
   "flake_metadata": {}
 }

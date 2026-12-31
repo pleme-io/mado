@@ -132,4 +132,5 @@ UTF-8 JSON, 64 KiB at most. Every field is optional.
 Related: [`BLUE-WORLD.md`](./BLUE-WORLD.md) (vigies and `mado.b`) ·
 [`GLASS.md`](./GLASS.md) (the window's shape) ·
 [`NOTIFICATIONS.md`](./NOTIFICATIONS.md) (when to interrupt instead) ·
-[`SUGGESTION-STREAM.md`](./SUGGESTION-STREAM.md) (the Ctrl-S board).
+[`SUGGESTION-STREAM.md`](./SUGGESTION-STREAM.md) (the Ctrl-S board) ·
+[`INSIDE.md`](./INSIDE.md) (try a new build in a pane).

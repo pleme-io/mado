@@ -213,3 +213,6 @@ server**.
 | follows-stale-binary (E3) | closure-pin (shipped) + L2 running-rev assertion (M2) — only a layer that runs the BUILT closure can catch deployment wiring |
 | APC swallow black-hole (latent) | mado ∀-prefix CPR-liveness proptest — shipped, kills the class |
 | frost picker stdio 2026-05-21 | L0 (real binary under PTY) + L2 |
+
+A build that is not installed yet can be seen and driven without a window: `mado inside --still`
+([`INSIDE.md`](./INSIDE.md)).

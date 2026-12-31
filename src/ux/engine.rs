@@ -3825,6 +3825,22 @@ impl InputEngine {
         EventOutcome::consumed()
     }
 
+    pub fn on_paste(&mut self, text: &str) -> EventOutcome {
+        let chord = OverlayKey::lower(
+            Some(Action::Paste),
+            madori::event::KeyCode::Unknown,
+            None,
+            Modifiers::default(),
+        );
+        if !matches!(
+            self.dispatch_overlay(OverlayEvent::Key(chord)),
+            OverlayRouting::Consumed
+        ) {
+            self.write_paste(text);
+        }
+        EventOutcome::consumed()
+    }
+
     /// A file was drag-and-dropped onto the window: insert its
     /// backslash-escaped path into the PTY as a bracketed paste — the
     /// ghostty contract, so a dragged screenshot becomes a path a TUI
@@ -6576,6 +6592,18 @@ mod tests {
                 "paste must be framed AND PasteGuard-sanitized in every sink config"
             );
         }
+    }
+
+    #[test]
+    fn a_paste_from_the_host_is_its_own_text_and_never_the_clipboard() {
+        let mut h = Harness::new(SinkKind::Control);
+        h.feed(b"\x1b[?2004h");
+        h.clipboard.copy_text("from the clipboard").unwrap();
+        h.engine.on_paste("from the\x1b[201~ pane");
+        assert_eq!(
+            h.sent_bytes(),
+            vec![b"\x1b[200~from the pane\x1b[201~".to_vec()]
+        );
     }
 
     #[test]

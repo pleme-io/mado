@@ -370,7 +370,7 @@ impl MadoMcp {
     )]
     async fn status(&self) -> String {
         match kanshou::mcp::forward_status(
-            "mado",
+            crate::inside::window_name(),
             &kanshou::Query::field(["sessions"]),
             || {
                 let count = self.state.sessions.list().len();
@@ -411,9 +411,11 @@ impl MadoMcp {
     )]
     async fn frame_perf(&self) -> String {
         frame_perf_answer(
-            kanshou::mcp::forward_status("mado", &kanshou::Query::field(["frame_perf"]), || {
-                Ok(serde_json::Value::Null)
-            })
+            kanshou::mcp::forward_status(
+                crate::inside::window_name(),
+                &kanshou::Query::field(["frame_perf"]),
+                || Ok(serde_json::Value::Null),
+            )
             .await,
         )
     }
@@ -442,18 +444,22 @@ impl MadoMcp {
                 .collect(),
             None => vec!["config".into()],
         };
-        let value = kanshou::mcp::forward("mado", &kanshou::Query { path, args: vec![] }, || {
-            // No live GUI mado reachable — fall back to the
-            // windowed-required stub shape (the same contract
-            // config_set uses), echoing the requested key or the
-            // config path so the caller knows which slot stayed
-            // unresolved.
-            let extra = match &input.key {
-                Some(key) => serde_json::json!({ "key": key, "value": null }),
-                None => serde_json::json!({ "config_path": "~/.config/mado/mado.yaml" }),
-            };
-            Ok(stub_value("config_get", extra))
-        })
+        let value = kanshou::mcp::forward(
+            crate::inside::window_name(),
+            &kanshou::Query { path, args: vec![] },
+            || {
+                // No live GUI mado reachable — fall back to the
+                // windowed-required stub shape (the same contract
+                // config_set uses), echoing the requested key or the
+                // config path so the caller knows which slot stayed
+                // unresolved.
+                let extra = match &input.key {
+                    Some(key) => serde_json::json!({ "key": key, "value": null }),
+                    None => serde_json::json!({ "config_path": "~/.config/mado/mado.yaml" }),
+                };
+                Ok(stub_value("config_get", extra))
+            },
+        )
         .await
         .unwrap_or_else(|e| serde_json::json!({ "error": e.to_string() }));
         value.to_string()
@@ -515,7 +521,7 @@ impl MadoMcp {
         let chord = input.chord.clone();
         let chord_for_fallback = input.chord.clone();
         let outcome = kanshou::mcp::forward_status(
-            "mado",
+            crate::inside::window_name(),
             &kanshou::Query::call(
                 ["simulate_chord"],
                 [serde_json::Value::String(input.chord)],
@@ -597,7 +603,7 @@ impl MadoMcp {
         let pane_id = input.pane_id.clone();
         let pane_id_for_fallback = input.pane_id.clone();
         let outcome = kanshou::mcp::forward_status(
-            "mado",
+            crate::inside::window_name(),
             &kanshou::Query::call(
                 ["switch_session"],
                 [serde_json::Value::String(input.pane_id)],
@@ -670,10 +676,14 @@ impl MadoMcp {
         description = "List every live headless terminal session. When a GUI mado is running, forwards through kanshou to the live SessionRegistry; when not, falls back to the MCP-server-local registry (sessions spawn_term created here)."
     )]
     async fn list_sessions(&self) -> String {
-        let live = kanshou::mcp::forward("mado", &kanshou::Query::field(["sessions"]), || {
-            let summaries = self.state.sessions.list();
-            Ok(serde_json::json!({ "sessions": summaries, "count": summaries.len() }))
-        })
+        let live = kanshou::mcp::forward(
+            crate::inside::window_name(),
+            &kanshou::Query::field(["sessions"]),
+            || {
+                let summaries = self.state.sessions.list();
+                Ok(serde_json::json!({ "sessions": summaries, "count": summaries.len() }))
+            },
+        )
         .await
         .unwrap_or_else(|e| serde_json::json!({ "error": e.to_string() }));
         live.to_string()
@@ -699,7 +709,7 @@ impl MadoMcp {
                 let bytes = decode_send_keys(&input.keys);
                 let text = String::from_utf8_lossy(&bytes).into_owned();
                 let fwd = kanshou::mcp::forward(
-                    "mado",
+                    crate::inside::window_name(),
                     &kanshou::Query {
                         path: vec![String::from("send_keys_embedded")],
                         args: vec![serde_json::json!(input.session_id), serde_json::json!(text)],
@@ -819,7 +829,7 @@ impl MadoMcp {
             // Same shape gate, so headless ids and test fakes stay local.
             if looks_like_embedded_session_id(&input.session_id) {
                 let fwd = kanshou::mcp::forward(
-                    "mado",
+                    crate::inside::window_name(),
                     &kanshou::Query {
                         path: vec![String::from("pane_snapshot_embedded")],
                         args: vec![serde_json::json!(input.session_id)],
@@ -901,7 +911,7 @@ impl MadoMcp {
                 .to_string();
             }
             let fwd = kanshou::mcp::forward(
-                "mado",
+                crate::inside::window_name(),
                 &kanshou::Query {
                     path: vec![String::from("pane_snapshot_embedded")],
                     args: vec![serde_json::json!(input.session_id)],
@@ -1011,7 +1021,7 @@ impl MadoMcp {
             // the operator's Ctrl-S picker (operator report 2026-07-06).
             Ok(false) => {
                 let fwd = kanshou::mcp::forward(
-                    "mado",
+                    crate::inside::window_name(),
                     &kanshou::Query {
                         path: vec![String::from("close_session")],
                         args: vec![serde_json::Value::String(input.session_id.clone())],
@@ -1117,7 +1127,7 @@ impl MadoMcp {
                 }
             };
             let fwd = kanshou::mcp::forward(
-                "mado",
+                crate::inside::window_name(),
                 &kanshou::Query {
                     path: vec![String::from("spawn_term")],
                     args,
@@ -1413,11 +1423,12 @@ impl MadoMcp {
             .attention
             .lock()
             .expect("attention lock poisoned");
-        let live =
-            kanshou::mcp::forward_status("mado", &kanshou::Query::field(["pane_alert"]), || {
-                Ok(serde_json::json!({ "alert": serde_json::Value::Null }))
-            })
-            .await;
+        let live = kanshou::mcp::forward_status(
+            crate::inside::window_name(),
+            &kanshou::Query::field(["pane_alert"]),
+            || Ok(serde_json::json!({ "alert": serde_json::Value::Null })),
+        )
+        .await;
         attention_answer(requested, live).to_string()
     }
 
@@ -1892,7 +1903,7 @@ impl MadoMcp {
     async fn suggest_list(&self, Parameters(input): Parameters<SuggestListInput>) -> String {
         let max = input.max.unwrap_or(20).min(200);
         let value = kanshou::mcp::forward(
-            "mado",
+            crate::inside::window_name(),
             &kanshou::Query {
                 path: vec![String::from("suggest")],
                 args: vec![serde_json::json!(max)],
@@ -1923,7 +1934,7 @@ impl MadoMcp {
             return err_json("could not encode inject params");
         };
         let value = kanshou::mcp::forward(
-            "mado",
+            crate::inside::window_name(),
             &kanshou::Query {
                 path: vec![String::from("suggest_inject")],
                 args: vec![arg],
@@ -1946,7 +1957,7 @@ impl MadoMcp {
             args.push(serde_json::json!(s));
         }
         let value = kanshou::mcp::forward(
-            "mado",
+            crate::inside::window_name(),
             &kanshou::Query {
                 path: vec![String::from("suggest_dismiss")],
                 args,
@@ -1997,7 +2008,7 @@ impl MadoMcp {
         let url = input.url.clone();
         let url_for_fallback = input.url.clone();
         let outcome = kanshou::mcp::forward_status(
-            "mado",
+            crate::inside::window_name(),
             &kanshou::Query::call(["browser_open"], [serde_json::Value::String(input.url)]),
             move || {
                 Ok(gui_not_forwardable(
@@ -2029,7 +2040,7 @@ impl MadoMcp {
         let url = input.url.clone();
         let url_for_fallback = input.url.clone();
         let outcome = kanshou::mcp::forward_status(
-            "mado",
+            crate::inside::window_name(),
             &kanshou::Query::call(
                 ["browser_navigate"],
                 [serde_json::json!(id), serde_json::Value::String(input.url)],
@@ -2067,7 +2078,7 @@ impl MadoMcp {
         let zone = input.zone.clone();
         let zone_for_fallback = input.zone.clone();
         let outcome = kanshou::mcp::forward_status(
-            "mado",
+            crate::inside::window_name(),
             &kanshou::Query::call(
                 ["browser_snap"],
                 [serde_json::json!(id), serde_json::Value::String(input.zone)],
@@ -2092,7 +2103,7 @@ impl MadoMcp {
     async fn browser_focus(&self, Parameters(input): Parameters<BrowserIdInput>) -> String {
         let id = input.id;
         let outcome = kanshou::mcp::forward_status(
-            "mado",
+            crate::inside::window_name(),
             &kanshou::Query::call(["browser_focus"], [serde_json::json!(id)]),
             move || Ok(gui_not_forwardable(serde_json::json!({ "id": id }))),
         )
@@ -2106,7 +2117,7 @@ impl MadoMcp {
     async fn browser_close(&self, Parameters(input): Parameters<BrowserIdInput>) -> String {
         let id = input.id;
         let outcome = kanshou::mcp::forward_status(
-            "mado",
+            crate::inside::window_name(),
             &kanshou::Query::call(["browser_close"], [serde_json::json!(id)]),
             move || Ok(gui_not_forwardable(serde_json::json!({ "id": id }))),
         )
@@ -2120,7 +2131,7 @@ impl MadoMcp {
     async fn browser_move(&self, Parameters(input): Parameters<BrowserMoveInput>) -> String {
         let (id, x, y) = (input.id, input.x, input.y);
         let outcome = kanshou::mcp::forward_status(
-            "mado",
+            crate::inside::window_name(),
             &kanshou::Query::call(
                 ["browser_move"],
                 [
@@ -2149,7 +2160,7 @@ impl MadoMcp {
     async fn browser_resize(&self, Parameters(input): Parameters<BrowserResizeInput>) -> String {
         let (id, w, h) = (input.id, input.w, input.h);
         let outcome = kanshou::mcp::forward_status(
-            "mado",
+            crate::inside::window_name(),
             &kanshou::Query::call(
                 ["browser_resize"],
                 [
@@ -2189,7 +2200,7 @@ impl MadoMcp {
         }
         let id = input.id;
         let outcome = kanshou::mcp::forward_status(
-            "mado",
+            crate::inside::window_name(),
             &kanshou::Query::call(
                 ["browser_set_dom"],
                 [serde_json::json!(id), serde_json::Value::String(input.sexp)],
@@ -2206,7 +2217,7 @@ impl MadoMcp {
     async fn browser_snapshot(&self, Parameters(input): Parameters<BrowserIdInput>) -> String {
         let id = input.id;
         let outcome = kanshou::mcp::forward_status(
-            "mado",
+            crate::inside::window_name(),
             &kanshou::Query::call(["browser_snapshot"], [serde_json::json!(id)]),
             move || Ok(gui_not_forwardable(serde_json::json!({ "id": id }))),
         )
@@ -2220,7 +2231,7 @@ impl MadoMcp {
     async fn browser_snapshot_get(&self, Parameters(input): Parameters<BrowserIdInput>) -> String {
         let id = input.id;
         let value = kanshou::mcp::forward(
-            "mado",
+            crate::inside::window_name(),
             &kanshou::Query::call(["browser_snapshot_get"], [serde_json::json!(id)]),
             move || match crate::browser_bridge::get().and_then(|b| b.take_snapshot(id)) {
                 Some(b64) => Ok(serde_json::json!({ "ready": true, "id": id, "png_base64": b64 })),
@@ -2238,8 +2249,10 @@ impl MadoMcp {
         description = "List every live floating browser surface in the GUI mado's float z-stack: id, url, on-screen rect (x/y/w/h), stacking order (z), focus, coarse mode, and page load_state. Forwards to the live GUI's published snapshot; returns an empty list when no GUI is running or nothing is open. Returns `{ok, count, surfaces}`."
     )]
     async fn browser_list(&self) -> String {
-        let value =
-            kanshou::mcp::forward("mado", &kanshou::Query::field(["browser_surfaces"]), || {
+        let value = kanshou::mcp::forward(
+            crate::inside::window_name(),
+            &kanshou::Query::field(["browser_surfaces"]),
+            || {
                 let surfaces = crate::browser_bridge::get()
                     .map(crate::browser_bridge::BrowserBridge::surfaces)
                     .unwrap_or_default();
@@ -2247,8 +2260,9 @@ impl MadoMcp {
                     "count": surfaces.len(),
                     "surfaces": surfaces,
                 }))
-            })
-            .await;
+            },
+        )
+        .await;
         match value {
             Ok(v) => ok_json(v),
             Err(e) => err_json(e),
@@ -2259,11 +2273,12 @@ impl MadoMcp {
         description = "List the declared panels of the LIVE GUI mado: name, source, whether it is drawn, state (no_data / fresh / stale), why and for how many seconds it is stale, and the live document. `refused` names config items that did not parse. Returns `{ok, enabled, hidden, count, panels, refused, live_gui_pid}`, or `{ok:false, error:'not-forwardable'}` when no GUI mado is reachable."
     )]
     async fn panel_list(&self) -> String {
-        let outcome =
-            kanshou::mcp::forward_status("mado", &kanshou::Query::field(["panel_list"]), || {
-                Ok(gui_not_forwardable(serde_json::json!({})))
-            })
-            .await;
+        let outcome = kanshou::mcp::forward_status(
+            crate::inside::window_name(),
+            &kanshou::Query::field(["panel_list"]),
+            || Ok(gui_not_forwardable(serde_json::json!({}))),
+        )
+        .await;
         merge_gui_outcome(outcome, "ok", serde_json::json!({}))
     }
 
@@ -2274,7 +2289,7 @@ impl MadoMcp {
         let echo = serde_json::json!({ "name": input.name });
         let missing = echo.clone();
         let outcome = kanshou::mcp::forward_status(
-            "mado",
+            crate::inside::window_name(),
             &kanshou::Query::call(
                 ["panel_set"],
                 [
@@ -2295,7 +2310,7 @@ impl MadoMcp {
         let echo = serde_json::json!({ "name": input.name });
         let missing = echo.clone();
         let outcome = kanshou::mcp::forward_status(
-            "mado",
+            crate::inside::window_name(),
             &kanshou::Query::call(["panel_clear"], [serde_json::Value::String(input.name)]),
             move || Ok(gui_not_forwardable(missing)),
         )
@@ -2483,6 +2498,9 @@ fn with_tear_client<F>(f: F) -> String
 where
     F: FnOnce(tear_client::Client) -> String,
 {
+    if let Some(refusal) = daemon_refused(crate::inside::window_name()) {
+        return refusal;
+    }
     let cfg = crate::config::load(&None).unwrap_or_default().tear;
     match crate::tear_discovery::discover(&cfg) {
         crate::tear_discovery::DiscoveryOutcome::Attached(client, _) => f(client),
@@ -2499,6 +2517,16 @@ where
         })
         .to_string(),
     }
+}
+
+fn daemon_refused(window: &str) -> Option<String> {
+    (window == crate::inside::INSIDE_WINDOW).then(|| {
+        refused_json(
+            "MADO_WINDOW names the mado drawn in a pane, and the tear daemon holds the sessions of \
+             the window around it",
+            ["the same call without MADO_WINDOW, to reach the daemon"],
+        )
+    })
 }
 
 /// Compose `with_tear_client` + a typed-id parse step. Every tear_*
@@ -3519,6 +3547,15 @@ mod tests {
         let parsed: serde_json::Value = serde_json::from_str(&result).unwrap();
         assert_eq!(parsed["ok"], false);
         assert_eq!(parsed["error"], "no-such-session");
+    }
+
+    #[test]
+    fn steering_the_mado_in_a_pane_never_reaches_the_daemon() {
+        assert!(daemon_refused("mado").is_none());
+        let refusal = daemon_refused(crate::inside::INSIDE_WINDOW).unwrap();
+        let answer: serde_json::Value = serde_json::from_str(&refusal).unwrap();
+        assert_eq!(answer["ok"], false);
+        assert_eq!(answer["outcome"], "refused");
     }
 
     #[tokio::test]

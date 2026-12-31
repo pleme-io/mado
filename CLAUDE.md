@@ -162,6 +162,7 @@ Config <-- shikumi (hot-reload, ArcSwap) <-- ~/.config/mado/mado.yaml
 | `url.rs` | ~530 | Per-row URL detection for the always-on link tint | `DetectedUrl`, `detect_urls_in_row` |
 | `links.rs` | ~1200 | Clickable links: URLs, `file://`, absolute / `~/` / cwd-relative paths that exist, `path:line[:col]` and `path(line,col)`, quoted paths with spaces, OSC 8 spans, all across soft-wrapped rows; and the typed open plan (OS opener or editor) | `LogicalLine`, `Link`, `LinkTarget`, `HoverLink`, `open_plan` |
 | `panels/` | ~2,900 | Declared text panels: document, staleness, corners, click zones, file watcher | `PanelStore`, `PanelItem`, `Document`, `Feed`, `Scene` |
+| `inside.rs` | ~500 | `mado inside`: this build drawn in a pane of an older window through madori's `Host` seam; its own sessions, config scope and kanshou name; `--still` writes a picture with no terminal ([`docs/INSIDE.md`](./docs/INSIDE.md)) | `InsideArgs`, `Still`, `window_name()` |
 | `platform.rs` | ~1,720 | Platform-native integration | objc2 bindings (macOS styling, dark mode, dock badge, menus); 3 `unsafe` sites |
 | `module/default.nix` | | Home-manager module | `blackmatter.components.mado.*` |
 
@@ -478,6 +479,11 @@ nothing.
 Panels (`docs/PANELS.md`): `panels.items` declares small text windows in the corners.
 A file, a vigy (`mado_panel`) or an MCP tool (`panel_set`) writes the JSON document. A
 stale document stays, dimmed, and says for how long. No item means no work.
+
+Try a new build without closing the window (`docs/INSIDE.md`): run `mado inside` in a
+pane. `Ctrl-] q` leaves. An agent uses `mado inside --still FILE.png`, or
+`MADO_WINDOW=mado-inside mado mcp` to steer a running one; `tear_*` tools are refused
+there, because the daemon holds the outer window's sessions.
 
 Link knobs (under `links`): `enabled`, `highlight` (always-on tint and
 underline for URLs and OSC 8 cells), `open_on_click` (a plain click opens;
