@@ -5191,11 +5191,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1798507093,
-        "narHash": "sha256-6L7/NJYdlf8ANsAQInvD9wYiT5sNXEeFPeGOCh3btsk=",
+        "lastModified": 1798749383,
+        "narHash": "sha256-ia7rPaJRT6FMSvf8fFXyrqOV7wc4dnmxCKywEI6pp2k=",
         "owner": "pleme-io",
         "repo": "substrate",
-        "rev": "05a7d335f5ffe460ae1053b405fc956d609a24de",
+        "rev": "a493b5adfa5460597af5738b402f6c27a4fdc9be",
         "type": "github"
       },
       "original": {
