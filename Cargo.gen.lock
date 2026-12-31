@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
-  "cargo_lock_sha256": "aa19c3a17482a987ba1f87b4e961fc359cf796f8a10f3b8cc91d873eeb5f8aab",
+  "cargo_lock_sha256": "59dbd6ce783c68805d1084029a840dde0cc6762af0ba319c19b73b3cb35068a1",
   "manifest_sha256": {
-    "Cargo.toml": "5dd1b66972c7beb94bdf485926f1830e3feca2ec0bdf00fbcb287df87a95cf77"
+    "Cargo.toml": "d9f60fa1526d867484b7fdd21557bdc3f48d0dbeaabb3d1f4b16bdcd6c17e4d0"
   },
   "target_resolves": {
     "base": {
@@ -25909,7 +25909,7 @@
               },
               {
                 "name": "madori",
-                "package_key": "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda",
+                "package_key": "madori-0.1.29-8ee98777a8498d8788000df4e6fc35bf101a3da4",
                 "kind": "normal",
                 "features": [
                   "pane"
@@ -26446,7 +26446,7 @@
               "default"
             ]
           },
-          "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda": {
+          "madori-0.1.29-8ee98777a8498d8788000df4e6fc35bf101a3da4": {
             "runtime_dependencies": [
               {
                 "name": "base64",
@@ -31645,7 +31645,7 @@
               },
               {
                 "name": "madori",
-                "package_key": "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda",
+                "package_key": "madori-0.1.29-8ee98777a8498d8788000df4e6fc35bf101a3da4",
                 "kind": "normal",
                 "features": [
                   "pane"
@@ -32120,7 +32120,7 @@
               "default"
             ]
           },
-          "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda": {
+          "madori-0.1.29-8ee98777a8498d8788000df4e6fc35bf101a3da4": {
             "runtime_dependencies": [
               {
                 "name": "base64",
@@ -36577,7 +36577,7 @@
               },
               {
                 "name": "madori",
-                "package_key": "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda",
+                "package_key": "madori-0.1.29-8ee98777a8498d8788000df4e6fc35bf101a3da4",
                 "kind": "normal",
                 "features": [
                   "pane"
@@ -37052,7 +37052,7 @@
               "default"
             ]
           },
-          "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda": {
+          "madori-0.1.29-8ee98777a8498d8788000df4e6fc35bf101a3da4": {
             "runtime_dependencies": [
               {
                 "name": "base64",
@@ -41519,7 +41519,7 @@
               },
               {
                 "name": "madori",
-                "package_key": "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda",
+                "package_key": "madori-0.1.29-8ee98777a8498d8788000df4e6fc35bf101a3da4",
                 "kind": "normal",
                 "features": [
                   "pane"
@@ -42056,7 +42056,7 @@
               "default"
             ]
           },
-          "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda": {
+          "madori-0.1.29-8ee98777a8498d8788000df4e6fc35bf101a3da4": {
             "runtime_dependencies": [
               {
                 "name": "base64",
@@ -47320,7 +47320,7 @@
               },
               {
                 "name": "madori",
-                "package_key": "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda",
+                "package_key": "madori-0.1.29-8ee98777a8498d8788000df4e6fc35bf101a3da4",
                 "kind": "normal",
                 "features": [
                   "pane"
@@ -47795,7 +47795,7 @@
               "default"
             ]
           },
-          "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda": {
+          "madori-0.1.29-8ee98777a8498d8788000df4e6fc35bf101a3da4": {
             "runtime_dependencies": [
               {
                 "name": "base64",
@@ -52317,7 +52317,7 @@
               },
               {
                 "name": "madori",
-                "package_key": "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda",
+                "package_key": "madori-0.1.29-8ee98777a8498d8788000df4e6fc35bf101a3da4",
                 "kind": "normal",
                 "features": [
                   "pane"
@@ -52792,7 +52792,7 @@
               "default"
             ]
           },
-          "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda": {
+          "madori-0.1.29-8ee98777a8498d8788000df4e6fc35bf101a3da4": {
             "runtime_dependencies": [
               {
                 "name": "base64",
@@ -56523,7 +56523,7 @@
         }
       ]
     },
-    "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda": {
+    "madori-0.1.29-8ee98777a8498d8788000df4e6fc35bf101a3da4": {
       "edition": "2024"
     },
     "malloc_buf-0.0.6": {
@@ -58034,7 +58034,7 @@
     }
   },
   "git_nar_sha256": {
-    "madori-0.1.29-f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda": "sha256-9nU8FwR71XQYiprKSd6fZ0wMcUbbkmQGYln1ewKNSPU="
+    "madori-0.1.29-8ee98777a8498d8788000df4e6fc35bf101a3da4": "sha256-BHRoE0aAxC5auakASgFLY2JghovxJ9uVsXojshdV8G0="
   },
   "flake_metadata": {}
 }

@@ -64,6 +64,7 @@ to switch to the pane it is drawn in.
 | `--fps` | `MADO_INSIDE_FPS` | `30` | most frames each second |
 | `--band` | `MADO_INSIDE_BAND` | `8` | most rows in one image |
 | `--patience-ms` | `MADO_INSIDE_PATIENCE_MS` | `400` | longest wait for the outer terminal's answer |
+| `--escape-ms` | `MADO_INSIDE_ESCAPE_MS` | `25` | wait before a lone escape byte is the Esc key; an outer terminal with the Kitty keyboard protocol never needs it |
 | `--leader` | `MADO_INSIDE_LEADER` | `]` | the key that starts a chord |
 | `--log` | `MADO_INSIDE_LOG` | the state directory | the inner log |
 

@@ -180,7 +180,7 @@ garasu = "0.1"
 # Downgrading below 0.1.21 re-arms the bug, and nothing in this repo would fail.
 # 0.1.22 adds the loop's doorbell (`AppBuilder::waker`), which tear output rings
 # (tear PERFORMANCE R10); below it the tear attach does not compile.
-madori = { git = "https://github.com/pleme-io/madori", rev = "f4b4889d26cecceb7e94aa3cac89f7d33cd0bdda", features = ["pane"] }
+madori = { git = "https://github.com/pleme-io/madori", rev = "8ee98777a8498d8788000df4e6fc35bf101a3da4", features = ["pane"] }
 shikumi = { version = "0.1", features = ["cli"] }
 # izumi (泉) — the fresh-source board substrate: the generalized extraction of
 # mado's Ctrl-S suggestion plane (Item/Store/Engine/Environment algebra, the

@@ -58,6 +58,11 @@ pub struct InsideArgs {
     #[arg(long, env = "MADO_INSIDE_PATIENCE_MS", default_value_t = 400)]
     pub patience_ms: u64,
 
+    /// Wait, in ms, before an escape byte with nothing after it is the Esc key. A terminal with the
+    /// Kitty keyboard protocol never needs it.
+    #[arg(long, env = "MADO_INSIDE_ESCAPE_MS", default_value_t = 25)]
+    pub escape_ms: u64,
+
     /// Ctrl with this key starts a chord the outer window would keep: then `s` is Ctrl-S, `T` is
     /// Cmd-T, and `q` leaves.
     #[arg(long, env = "MADO_INSIDE_LEADER", default_value_t = ']')]
@@ -224,6 +229,7 @@ fn options(args: &InsideArgs, config: &MadoConfig, panel_ratio: f32) -> PaneOpti
         density,
         rows_per_band: args.band.max(1),
         patience: Duration::from_millis(args.patience_ms.max(1)),
+        escape: Duration::from_millis(args.escape_ms.max(1)),
         leader: Some(args.leader),
         repaint: Repaint::for_program(std::env::var("TERM_PROGRAM").ok().as_deref()),
         ..PaneOptions::default()
