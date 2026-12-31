@@ -424,6 +424,7 @@ unicode-width = "0.2"
 # Battle-tested replacements for hand-rolled implementations
 data-encoding = "2"
 linkify = "0.10"
+chrono = { version = "0.4", default-features = false, features = ["std"] }
 open = "5"
 
 # Image decoding for Kitty graphics protocol

@@ -137,6 +137,8 @@ pub enum Action {
     CopyUrlToClipboard,
     #[kind(name = "toggle_mouse_reporting")]
     ToggleMouseReporting,
+    #[kind(name = "toggle_panels")]
+    TogglePanels,
 }
 
 /// A keybinding mapping an awase hotkey to a mado action.
@@ -1517,6 +1519,7 @@ mod tests {
             Action::CopyLastCommandOutput,
             Action::CopyUrlToClipboard,
             Action::ToggleMouseReporting,
+            Action::TogglePanels,
         ];
         for action in actions {
             let name = action.as_str();

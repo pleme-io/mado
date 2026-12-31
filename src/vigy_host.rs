@@ -330,6 +330,29 @@ fn mado_intrinsics_extension() -> ExtensionHandle {
             },
         );
 
+        both(
+            interp,
+            "mado-panel",
+            ExtArity::Exact(2),
+            |args: &[ExtValue], _host: &mut VigyHost, sp| {
+                let name = lisp_string(&args[0], sp)?;
+                let json = lisp_string(&args[1], sp)?;
+                let put = crate::panels::live().put(&name, &json);
+                Ok(ExtValue::Bool(panel_answer(&name, put)))
+            },
+        );
+
+        both(
+            interp,
+            "mado-panel-clear",
+            ExtArity::Exact(1),
+            |args: &[ExtValue], _host: &mut VigyHost, sp| {
+                let name = lisp_string(&args[0], sp)?;
+                let cleared = crate::panels::live().clear(&name);
+                Ok(ExtValue::Bool(panel_answer(&name, cleared)))
+            },
+        );
+
         // (mado-version) → string
         // The mado binary's CARGO_PKG_VERSION. Useful for vigies that
         // need to gate behavior on mado version (e.g. "if mado >= 0.2
@@ -572,6 +595,14 @@ fn both(
     interp.register_fn(lisp.replace('-', "_"), arity, run);
 }
 
+fn panel_answer(name: &str, answer: Result<(), crate::panels::PutRefusal>) -> bool {
+    answer
+        .inspect_err(
+            |why| tracing::warn!(source = "mado-vigy", panel = name, %why, "panel refused"),
+        )
+        .is_ok()
+}
+
 fn probe_tear_attached() -> bool {
     // Best-effort: try a tear-discovery probe. The discover() helper
     // is sync + cheap (reads a config snapshot + checks socket path).
@@ -631,6 +662,39 @@ mod tests {
         .unwrap();
         assert_eq!(host.actions.len(), 1);
         assert!(host.log[0].message.contains(env!("CARGO_PKG_VERSION")));
+    }
+
+    #[test]
+    fn a_vigy_writes_a_declared_panel_in_both_languages_and_hears_a_refusal() {
+        use crate::panels::config::{PanelItem, PanelsConfig};
+        let named = |name: &str| PanelItem {
+            name: name.into(),
+            ..PanelItem::default()
+        };
+        let panels = crate::panels::live();
+        panels.configure(&PanelsConfig {
+            items: vec![named("vigy-lisp"), named("vigy-blue")],
+            ..PanelsConfig::prescribed()
+        });
+        let state = |index: usize| panels.report()["panels"][index].clone();
+        let run = |language, program: &str| {
+            evaluate_in(language, program, VigyHost::default(), &blue_extensions()).unwrap()
+        };
+        run(
+            Language::TataraLisp,
+            r#"(vigy-log "info" (if (mado-panel "vigy-lisp" "{\"title\":\"sunny\"}") "yes" "no")) (vigy-noop)"#,
+        );
+        assert_eq!(state(0)["document"]["title"], "sunny");
+        let blue = "a = mado_panel(\"vigy-blue\", \"{\\\"title\\\":\\\"rain\\\"}\")\nb = mado_panel(\"nobody\", \"{}\")\nvigy_log(\"info\", \"#{a} #{b}\")\nvigy_noop()\n";
+        let host = run(Language::Blue, blue);
+        assert_eq!(host.log[0].message, "true false");
+        assert_eq!(state(1)["document"]["title"], "rain");
+        run(
+            Language::Blue,
+            "mado_panel_clear(\"vigy-blue\")\nvigy_noop()\n",
+        );
+        assert_eq!(state(1)["state"], "no_data");
+        panels.configure(&PanelsConfig::bare());
     }
 
     #[tokio::test]

@@ -84,6 +84,7 @@ mod notify_center;
 mod osc_1337;
 mod pane_alert;
 mod panel_fit;
+mod panels;
 mod perf;
 mod picker;
 mod platform;
@@ -890,6 +891,7 @@ fn main() -> anyhow::Result<()> {
     );
     crate::clipboard_store::set_temp_ttl_secs(config.attachments.temp_ttl_secs);
     crate::clipboard_store::spawn_temp_sweeper();
+    crate::panels::live().configure(&config.panels);
     let ui = crate::perf::UiThread::mark();
 
     tracing::debug!("mado starting with config: {:?}", config);
@@ -1186,6 +1188,7 @@ fn main() -> anyhow::Result<()> {
             suggest_attention: config.suggestions.attention_on_critical,
         },
     );
+    engine.show_panels(&mut renderer, crate::panels::live());
 
     let app_config = config.window_app_config("mado");
     // Must precede `run()`: winit installs (or, here, declines) its menu

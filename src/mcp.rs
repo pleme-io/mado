@@ -2000,13 +2000,13 @@ impl MadoMcp {
             "mado",
             &kanshou::Query::call(["browser_open"], [serde_json::Value::String(input.url)]),
             move || {
-                Ok(browser_not_forwardable(
+                Ok(gui_not_forwardable(
                     serde_json::json!({ "url": url_for_fallback }),
                 ))
             },
         )
         .await;
-        merge_browser_outcome(outcome, "opened", serde_json::json!({ "url": url }))
+        merge_gui_outcome(outcome, "opened", serde_json::json!({ "url": url }))
     }
 
     #[tool(
@@ -2035,13 +2035,13 @@ impl MadoMcp {
                 [serde_json::json!(id), serde_json::Value::String(input.url)],
             ),
             move || {
-                Ok(browser_not_forwardable(
+                Ok(gui_not_forwardable(
                     serde_json::json!({ "id": id, "url": url_for_fallback }),
                 ))
             },
         )
         .await;
-        merge_browser_outcome(
+        merge_gui_outcome(
             outcome,
             "navigated",
             serde_json::json!({ "id": id, "url": url }),
@@ -2073,13 +2073,13 @@ impl MadoMcp {
                 [serde_json::json!(id), serde_json::Value::String(input.zone)],
             ),
             move || {
-                Ok(browser_not_forwardable(
+                Ok(gui_not_forwardable(
                     serde_json::json!({ "id": id, "zone": zone_for_fallback }),
                 ))
             },
         )
         .await;
-        merge_browser_outcome(
+        merge_gui_outcome(
             outcome,
             "snapped",
             serde_json::json!({ "id": id, "zone": zone }),
@@ -2094,10 +2094,10 @@ impl MadoMcp {
         let outcome = kanshou::mcp::forward_status(
             "mado",
             &kanshou::Query::call(["browser_focus"], [serde_json::json!(id)]),
-            move || Ok(browser_not_forwardable(serde_json::json!({ "id": id }))),
+            move || Ok(gui_not_forwardable(serde_json::json!({ "id": id }))),
         )
         .await;
-        merge_browser_outcome(outcome, "focused", serde_json::json!({ "id": id }))
+        merge_gui_outcome(outcome, "focused", serde_json::json!({ "id": id }))
     }
 
     #[tool(
@@ -2108,10 +2108,10 @@ impl MadoMcp {
         let outcome = kanshou::mcp::forward_status(
             "mado",
             &kanshou::Query::call(["browser_close"], [serde_json::json!(id)]),
-            move || Ok(browser_not_forwardable(serde_json::json!({ "id": id }))),
+            move || Ok(gui_not_forwardable(serde_json::json!({ "id": id }))),
         )
         .await;
-        merge_browser_outcome(outcome, "closed", serde_json::json!({ "id": id }))
+        merge_gui_outcome(outcome, "closed", serde_json::json!({ "id": id }))
     }
 
     #[tool(
@@ -2130,13 +2130,13 @@ impl MadoMcp {
                 ],
             ),
             move || {
-                Ok(browser_not_forwardable(
+                Ok(gui_not_forwardable(
                     serde_json::json!({ "id": id, "x": x, "y": y }),
                 ))
             },
         )
         .await;
-        merge_browser_outcome(
+        merge_gui_outcome(
             outcome,
             "moved",
             serde_json::json!({ "id": id, "x": x, "y": y }),
@@ -2159,13 +2159,13 @@ impl MadoMcp {
                 ],
             ),
             move || {
-                Ok(browser_not_forwardable(
+                Ok(gui_not_forwardable(
                     serde_json::json!({ "id": id, "w": w, "h": h }),
                 ))
             },
         )
         .await;
-        merge_browser_outcome(
+        merge_gui_outcome(
             outcome,
             "resized",
             serde_json::json!({ "id": id, "w": w, "h": h }),
@@ -2194,10 +2194,10 @@ impl MadoMcp {
                 ["browser_set_dom"],
                 [serde_json::json!(id), serde_json::Value::String(input.sexp)],
             ),
-            move || Ok(browser_not_forwardable(serde_json::json!({ "id": id }))),
+            move || Ok(gui_not_forwardable(serde_json::json!({ "id": id }))),
         )
         .await;
-        merge_browser_outcome(outcome, "set", serde_json::json!({ "id": id }))
+        merge_gui_outcome(outcome, "set", serde_json::json!({ "id": id }))
     }
 
     #[tool(
@@ -2208,10 +2208,10 @@ impl MadoMcp {
         let outcome = kanshou::mcp::forward_status(
             "mado",
             &kanshou::Query::call(["browser_snapshot"], [serde_json::json!(id)]),
-            move || Ok(browser_not_forwardable(serde_json::json!({ "id": id }))),
+            move || Ok(gui_not_forwardable(serde_json::json!({ "id": id }))),
         )
         .await;
-        merge_browser_outcome(outcome, "requested", serde_json::json!({ "id": id }))
+        merge_gui_outcome(outcome, "requested", serde_json::json!({ "id": id }))
     }
 
     #[tool(
@@ -2254,6 +2254,68 @@ impl MadoMcp {
             Err(e) => err_json(e),
         }
     }
+
+    #[tool(
+        description = "List the declared panels of the LIVE GUI mado: name, source, whether it is drawn, state (no_data / fresh / stale), why and for how many seconds it is stale, and the live document. `refused` names config items that did not parse. Returns `{ok, enabled, hidden, count, panels, refused, live_gui_pid}`, or `{ok:false, error:'not-forwardable'}` when no GUI mado is reachable."
+    )]
+    async fn panel_list(&self) -> String {
+        let outcome =
+            kanshou::mcp::forward_status("mado", &kanshou::Query::field(["panel_list"]), || {
+                Ok(gui_not_forwardable(serde_json::json!({})))
+            })
+            .await;
+        merge_gui_outcome(outcome, "ok", serde_json::json!({}))
+    }
+
+    #[tool(
+        description = "Write the document of a declared push panel in the LIVE GUI mado. The panel must be in `panels.items` with `source: { kind: push }`. Every document field is optional: title, tone, at (RFC 3339), stale_after_s, lines [{glyph, tone, text, detail, link}], footer; tones are bad, warn, good, info, dim, plain. Returns `{ok, set, name, live_gui_pid}`; refusals: panels-off, no-such-panel, panel-off, panel-reads-a-file, unreadable-document, not-forwardable."
+    )]
+    async fn panel_set(&self, Parameters(input): Parameters<PanelSetInput>) -> String {
+        let echo = serde_json::json!({ "name": input.name });
+        let missing = echo.clone();
+        let outcome = kanshou::mcp::forward_status(
+            "mado",
+            &kanshou::Query::call(
+                ["panel_set"],
+                [
+                    serde_json::Value::String(input.name),
+                    serde_json::Value::Object(input.document),
+                ],
+            ),
+            move || Ok(gui_not_forwardable(missing)),
+        )
+        .await;
+        merge_gui_outcome(outcome, "set", echo)
+    }
+
+    #[tool(
+        description = "Empty a declared push panel in the LIVE GUI mado. Returns `{ok, cleared, name, live_gui_pid}`, or the same refusals as panel_set."
+    )]
+    async fn panel_clear(&self, Parameters(input): Parameters<PanelNameInput>) -> String {
+        let echo = serde_json::json!({ "name": input.name });
+        let missing = echo.clone();
+        let outcome = kanshou::mcp::forward_status(
+            "mado",
+            &kanshou::Query::call(["panel_clear"], [serde_json::Value::String(input.name)]),
+            move || Ok(gui_not_forwardable(missing)),
+        )
+        .await;
+        merge_gui_outcome(outcome, "cleared", echo)
+    }
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct PanelNameInput {
+    #[schemars(description = "The panel's `name` in `panels.items`.")]
+    name: String,
+}
+
+#[derive(Debug, Deserialize, schemars::JsonSchema)]
+struct PanelSetInput {
+    #[schemars(description = "The panel's `name` in `panels.items`.")]
+    name: String,
+    #[schemars(description = "The panel document.")]
+    document: serde_json::Map<String, serde_json::Value>,
 }
 
 // ── vigy MCP plumbing ───────────────────────────────────────────────
@@ -2603,7 +2665,7 @@ fn refused_json(
 /// headlessly) so there is nothing to do without a running event loop — we
 /// report the typed shape rather than pretend, merging any tool-specific
 /// echo fields (`id`, `url`, `zone`). Mirrors `switch_session`'s fallback.
-fn browser_not_forwardable(extra: serde_json::Value) -> serde_json::Value {
+fn gui_not_forwardable(extra: serde_json::Value) -> serde_json::Value {
     let mut obj = serde_json::Map::with_capacity(4);
     obj.insert(
         "error".into(),
@@ -2612,7 +2674,7 @@ fn browser_not_forwardable(extra: serde_json::Value) -> serde_json::Value {
     obj.insert(
         "note".into(),
         serde_json::Value::String(
-            "no live GUI mado discoverable via kanshou; browser control only acts on a running GUI event loop".to_string(),
+            "no live GUI mado discoverable via kanshou; this tool acts only on a running GUI event loop".to_string(),
         ),
     );
     if let serde_json::Value::Object(fields) = extra {
@@ -2628,7 +2690,7 @@ fn browser_not_forwardable(extra: serde_json::Value) -> serde_json::Value {
 /// fields for the LiveError path (where the leaf value is absent). This is
 /// the `switch_session`/`simulate_chord` merge pattern factored so the five
 /// browser tools can't drift.
-fn merge_browser_outcome(
+fn merge_gui_outcome(
     outcome: kanshou::mcp::ForwardOutcome,
     success_field: &str,
     echo: serde_json::Value,
@@ -5740,6 +5802,26 @@ mod tests {
             &["ok"],
         ));
         rows.push(("browser_list", server.browser_list().await, &["ok"]));
+        rows.push(("panel_list", server.panel_list().await, &["ok"]));
+        rows.push((
+            "panel_set",
+            server
+                .panel_set(Parameters(PanelSetInput {
+                    name: "NO SUCH PANEL".into(),
+                    document: serde_json::Map::new(),
+                }))
+                .await,
+            &["ok"],
+        ));
+        rows.push((
+            "panel_clear",
+            server
+                .panel_clear(Parameters(PanelNameInput {
+                    name: "NO SUCH PANEL".into(),
+                }))
+                .await,
+            &["ok"],
+        ));
 
         // ── coverage gate + per-row shape contract ──────────────
         let registered: std::collections::BTreeSet<String> = MadoMcp::tool_router()

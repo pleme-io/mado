@@ -66,16 +66,18 @@ builds too.
 - Quick terminal, configurable keybindings, font zoom, profiles, themes
   (irodzuki presets plus the default `vellum`).
 - Floating browser panels that render real page pixels (nami-core).
+- Panels: small declared text windows in the corners, written by a file, a
+  vigy or an MCP tool ([`docs/PANELS.md`](./docs/PANELS.md)).
 - The Ctrl-S board also shows a ranked suggestion stream: PRs, tickets,
   alerts and other tasks you can open as a named session
   ([`docs/SUGGESTION-STREAM.md`](./docs/SUGGESTION-STREAM.md)).
 
 **Automation**
 
-- `mado mcp`: an MCP server (rmcp, stdio) with 63 typed tools. Sessions,
+- `mado mcp`: an MCP server (rmcp, stdio) with 66 typed tools. Sessions,
   keys, grid snapshots, clipboard history, prompt blocks, asciinema
-  recording, frame performance, 18 `tear_*`, 11 `browser_*`, 5 `vigy_*` and
-  3 `suggest_*` tools.
+  recording, frame performance, 18 `tear_*`, 11 `browser_*`, 5 `vigy_*`,
+  3 `suggest_*` and 3 `panel_*` tools.
 - Blue: `~/.config/mado/mado.b` sets look, motion, font, any config group,
   keybindings and small commands. `~/.config/mado/vigies/*.b` starts blue
   vigies (reconcilers). Blue runs in a child process with a budget and a
@@ -344,7 +346,7 @@ Top-level groups: `font`, `window`, `shell`, `appearance`, `cursor`,
 `shell_integration`, `performance`, `environment`, `selection`, `search`,
 `keybinds`, `quick_terminal`, `tear`, `effects`, `vigy`, `suggestions`,
 `safra`, `janitors`, `links`, `feedback`, `display`, `notifications`,
-`motion`, `browser`, `attachments`, `input`. Every knob is typed, and a test
+`motion`, `browser`, `panels`, `attachments`, `input`. Every knob is typed, and a test
 holds each one live.
 
 New customization is blue. A value in `~/.config/mado/mado.b` wins over YAML,
@@ -374,6 +376,7 @@ in `shell-integration/`; the home-manager module installs them.
 | [`docs/ROADMAP.md`](./docs/ROADMAP.md) | measured baseline and the ranked phases |
 | [`docs/BLUE-WORLD.md`](./docs/BLUE-WORLD.md) | `mado.b` and blue vigies |
 | [`docs/GLASS.md`](./docs/GLASS.md) | translucent window, rim, band, frost |
+| [`docs/PANELS.md`](./docs/PANELS.md) | declared text panels in the corners |
 | [`docs/NOTIFICATIONS.md`](./docs/NOTIFICATIONS.md) | the notification system |
 | [`docs/SUGGESTION-STREAM.md`](./docs/SUGGESTION-STREAM.md), [`docs/SAFRA.md`](./docs/SAFRA.md), [`docs/PREWARM.md`](./docs/PREWARM.md) | the Ctrl-S board, its sources and session prewarm |
 | [`docs/MOTION.md`](./docs/MOTION.md) | the motion algebra |

@@ -12,7 +12,7 @@ use std::collections::HashMap;
 use std::num::NonZeroUsize;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 /// Process-wide frame-timing samples — written at the end of each
 /// `render()` call (single-pane and multi-pane paths). Read by the
@@ -159,7 +159,7 @@ enum RectMode {
     /// `pattern = [period, amplitude, thickness, phase]` — paint
     /// where the pixel is within thickness/2 of the sine centerline.
     Curly,
-    /// Rounded-corner solid fill. `pattern = [width, height, radius, _]`
+    /// Rounded-corner solid fill. `pattern = [width, height, radius, stroke]`
     /// — the fragment runs a rounded-rect SDF over the rect's own
     /// dimensions (passed through `pattern` because `size` is not a
     /// fragment varying) and anti-aliases the corner alpha so freestanding
@@ -343,6 +343,9 @@ rect_constructors! {
     /// polish; grid-aligned cell bands stay square.
     rounded(pos, size, color, radius: f32) => RoundedSolid, [size[0], size[1], radius, 0.0];
 
+    ring(pos, size, color, radius: f32, stroke: f32)
+        => RoundedSolid, [size[0], size[1], radius, stroke];
+
     /// A dashed / periodic run band (`RectMode::Run`): paint where
     /// `((x + phase) % period) < period * duty`. `phase` fixed at 0.
     run(pos, size, color, period: f32, duty: f32) => Run, [period, duty, 0.0, 0.0];
@@ -426,6 +429,14 @@ fn centered_panel_geom(
     let pw = content_w + pad_x * 2.0;
     let ph = block_h + pad_y * 2.0;
     (px, py, pw, ph)
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+struct PanelShapeKey {
+    text: String,
+    family: String,
+    size_bits: u32,
+    line_bits: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -595,7 +606,7 @@ fn max_overlay_content_w(width: u32, pad: f32, pad_x: f32) -> f32 {
 /// the Ctrl-S "text runs off the edge" report. `highlights` beyond the kept
 /// prefix are dropped (nothing left to point at). A no-op when `text`
 /// already fits.
-fn truncate_overlay_text(
+pub(crate) fn truncate_overlay_text(
     text: &str,
     highlights: &[usize],
     max_cols: usize,
@@ -850,7 +861,8 @@ fn fs_main(frag: VertexOutput) -> @location(0) vec4<f32> {
         let coverage = clamp(0.5 - d, 0.0, 1.0);
         return vec4<f32>(frag.color.rgb, frag.color.a * coverage);
     }
-    // mode 3 — rounded-corner solid. pattern = [width, height, radius, _].
+    // mode 3 — rounded-corner solid. pattern = [width, height, radius, stroke];
+    // stroke 0 fills the box, more than 0 draws only a ring of that width.
     // Signed-distance to a rounded box centered on the rect; the corner
     // alpha is the 1px-AA smoothstep over that distance, so the corners
     // fade instead of stair-stepping. Edges (where the SDF is well
@@ -865,7 +877,11 @@ fn fs_main(frag: VertexOutput) -> @location(0) vec4<f32> {
     // 1px anti-aliased coverage: full inside, 0 outside, soft across the
     // border. (dist <= -aa → inside; dist >= 0 → outside.)
     let aa = 1.0;
-    let coverage = 1.0 - smoothstep(-aa, 0.0, dist);
+    var coverage = 1.0 - smoothstep(-aa, 0.0, dist);
+    let stroke = frag.pattern.w;
+    if stroke > 0.0 {
+        coverage = coverage * smoothstep(-stroke - aa, -stroke, dist);
+    }
     return vec4<f32>(frag.color.rgb, frag.color.a * coverage);
 }
 ";
@@ -1124,12 +1140,21 @@ impl RectPipeline {
     }
 
     fn draw_pill<'pass>(&'pass self, pass: &mut wgpu::RenderPass<'pass>, count: u32) {
+        self.draw_from(&self.pill_buffer, pass, count);
+    }
+
+    fn draw_from<'pass>(
+        &'pass self,
+        instances: &'pass wgpu::Buffer,
+        pass: &mut wgpu::RenderPass<'pass>,
+        count: u32,
+    ) {
         if count == 0 {
             return;
         }
         pass.set_pipeline(&self.pipeline);
         pass.set_bind_group(0, &self.bind_group, &[]);
-        pass.set_vertex_buffer(0, self.pill_buffer.slice(..));
+        pass.set_vertex_buffer(0, instances.slice(..));
         pass.draw(0..6, 0..count);
     }
 }
@@ -1717,6 +1742,10 @@ pub struct TerminalRenderer {
     last_hover_link: Option<crate::links::HoverLink>,
     attach_pill: Arc<Mutex<crate::attach_pill::AttachPill>>,
     pill_painted: bool,
+    panels: Arc<crate::panels::PanelStore>,
+    panels_drawn: crate::panels::Drawn,
+    panel_rects: Option<wgpu::Buffer>,
+    panel_shapes: HashMap<PanelShapeKey, (glyphon::Buffer, f32)>,
     /// The shared themed panel texture, created lazily on the first float draw.
     float_panel_tex: std::cell::RefCell<Option<GpuImage>>,
     /// A DEDICATED instance buffer for the float panel draw — NOT the shared
@@ -2003,6 +2032,7 @@ pub struct TerminalRenderer {
     overlay_layer: Option<garasu::TextLayerId>,
     search_layer: Option<garasu::TextLayerId>,
     pill_layer: Option<garasu::TextLayerId>,
+    panels_layer: Option<garasu::TextLayerId>,
     chrome_layer: Option<garasu::TextLayerId>,
     glass_encoding: Option<crate::glass::GlassEncoding>,
     glass_shape: crate::glass::GlassShape,
@@ -2425,7 +2455,7 @@ use crate::grid_col::{GridCol, glyph_columns};
 /// mints exactly this many layers — so a NEW text surface added without its
 /// own isolated layer (which would reintroduce the cross-pass clobber) fails
 /// the test. Order matches the `add_layer` calls in `ensure_layers`.
-const TEXT_LAYERS: &[&str] = &["terminal", "overlay", "search", "pill", "chrome"];
+const TEXT_LAYERS: &[&str] = &["terminal", "overlay", "search", "pill", "chrome", "panels"];
 
 /// Quantize a cell **height** to a whole device pixel (ceil, floor 1px).
 ///
@@ -2648,6 +2678,10 @@ impl TerminalRenderer {
             last_hover_link: None,
             attach_pill: Arc::new(Mutex::new(crate::attach_pill::AttachPill::default())),
             pill_painted: false,
+            panels: Arc::default(),
+            panels_drawn: crate::panels::Drawn::default(),
+            panel_rects: None,
+            panel_shapes: HashMap::new(),
             float_panel_tex: std::cell::RefCell::new(None),
             float_panel_buf: std::cell::RefCell::new(None),
             image_instance_cursor: std::cell::Cell::new(0),
@@ -2814,6 +2848,7 @@ impl TerminalRenderer {
             overlay_layer: None,
             search_layer: None,
             pill_layer: None,
+            panels_layer: None,
             chrome_layer: None,
             glass_encoding: None,
             glass_shape: crate::glass::GlassShape::default(),
@@ -3425,6 +3460,237 @@ impl TerminalRenderer {
 
     pub fn set_attach_pill(&mut self, pill: Arc<Mutex<crate::attach_pill::AttachPill>>) {
         self.attach_pill = pill;
+    }
+
+    pub fn set_panels(&mut self, panels: Arc<crate::panels::PanelStore>) {
+        self.panels = panels;
+    }
+
+    fn panels_demand(&self, now: Instant) -> madori::FrameDemand {
+        use madori::FrameDemand;
+        if !self.panels.is_showing() {
+            return if self.panels_drawn.views.is_empty() {
+                FrameDemand::Idle
+            } else {
+                FrameDemand::Now
+            };
+        }
+        let clock = self.panels.now();
+        let at = |next: Option<u64>| {
+            next.map_or(FrameDemand::Idle, |due| {
+                FrameDemand::At(now + Duration::from_millis(due.saturating_sub(clock)))
+            })
+        };
+        let drawn = &self.panels_drawn;
+        if drawn.generation == self.panels.generation() && drawn.next.is_none_or(|due| clock < due)
+        {
+            return at(drawn.next);
+        }
+        let fresh = self.panels.drawn();
+        if fresh.views == drawn.views {
+            at(fresh.next)
+        } else {
+            FrameDemand::Now
+        }
+    }
+
+    pub(crate) fn compose_panels(
+        &mut self,
+        caret: Option<egaku::Rect>,
+        width: u32,
+        height: u32,
+    ) -> Option<crate::panels::paint::Scene> {
+        use crate::panels::paint::{Palette, Stage, scene};
+        if !self.panels.is_showing() && self.panels_drawn.views.is_empty() {
+            return None;
+        }
+        self.panels_drawn = self.panels.drawn();
+        let top = self.chrome_band_px();
+        let style = self.overlay_style;
+        let ansi = |i: usize| self.ansi_colors[i];
+        let mut scene = scene(
+            &self.panels_drawn.views,
+            &Stage {
+                area: egaku::Rect::new(0.0, top, width as f32, (height as f32 - top).max(0.0)),
+                caret,
+                scale: self.scale_factor,
+                cell_w: self.cell_width,
+                font_px: self.font_size_px(),
+                line_height: self.line_height,
+                window_radius: self.effective_glass_shape().corner_radius,
+            },
+            &Palette {
+                card: style.panel,
+                border: style.border,
+                title: style.query,
+                text: style.row,
+                quiet: style.secondary,
+                bad: ansi(1),
+                good: ansi(2),
+                warn: ansi(3),
+                info: ansi(4),
+            },
+        );
+        self.panels.set_zones(std::mem::take(&mut scene.zones));
+        Some(scene)
+    }
+
+    fn caret_rect(&self, snap: &Snapshot) -> Option<egaku::Rect> {
+        let row = snap.cursor.row + snap.scroll_offset;
+        let on_screen = snap.cursor.visible && row < snap.num_rows && snap.cursor.col < snap.cols;
+        on_screen.then(|| {
+            egaku::Rect::new(
+                self.padding_px() + snap.cursor.col as f32 * self.cell_width,
+                self.grid_top_px() + row as f32 * self.cell_height,
+                self.cell_width,
+                self.cell_height,
+            )
+        })
+    }
+
+    fn draw_panels(
+        &mut self,
+        caret: Option<egaku::Rect>,
+        frame: &mut garasu::Frame<'_>,
+        gpu: &garasu::GpuContext,
+        surface_view: &wgpu::TextureView,
+        width: u32,
+        height: u32,
+        encoder: &mut wgpu::CommandEncoder,
+    ) {
+        let Some(scene) = self.compose_panels(caret, width, height) else {
+            return;
+        };
+        if scene.fills.is_empty() {
+            self.panel_shapes.clear();
+            return;
+        }
+
+        let keys: Vec<PanelShapeKey> = scene
+            .inks
+            .iter()
+            .map(|ink| PanelShapeKey {
+                text: ink.text.clone(),
+                family: select_run_family(
+                    &ink.text,
+                    false,
+                    &self.font_family,
+                    &self.font_italic,
+                    &self.font_symbols,
+                )
+                .to_owned(),
+                size_bits: ink.font_px.to_bits(),
+                line_bits: ink.line_h.to_bits(),
+            })
+            .collect();
+        let wanted: std::collections::HashSet<&PanelShapeKey> = keys.iter().collect();
+        self.panel_shapes.retain(|k, _| wanted.contains(k));
+        for (key, ink) in keys.iter().zip(&scene.inks) {
+            self.panel_shapes.entry(key.clone()).or_insert_with(|| {
+                let attrs = Attrs::new().family(Family::Name(&key.family));
+                let mut buf = frame.create_rich_buffer(
+                    &[(ink.text.as_str(), attrs)],
+                    ink.font_px,
+                    ink.line_h,
+                );
+                buf.shape_until_scroll(frame.font_system_mut(), false);
+                let width = buf.layout_runs().fold(0.0_f32, |m, run| m.max(run.line_w));
+                (buf, width)
+            });
+        }
+
+        let linear = |c: Color, a: f32| -> [f32; 4] {
+            let l = ishou_tokens::Srgb::new(c.r, c.g, c.b).to_linear();
+            [l.r, l.g, l.b, a]
+        };
+        let mut rects: Vec<RectInstance> = scene
+            .fills
+            .iter()
+            .map(|f| {
+                let (pos, size) = ([f.rect.x, f.rect.y], [f.rect.width, f.rect.height]);
+                RectInstance::ring(pos, size, linear(f.color, f.alpha), f.radius, f.stroke)
+            })
+            .collect();
+        let mut text_areas: Vec<glyphon::TextArea> = Vec::with_capacity(keys.len());
+        for (key, ink) in keys.iter().zip(&scene.inks) {
+            let (buffer, width) = &self.panel_shapes[key];
+            let left = match ink.align {
+                crate::panels::paint::Align::Left => ink.x,
+                crate::panels::paint::Align::Right => ink.x - width,
+            };
+            if let Some(rule) = ink.rule {
+                let run = width.min(ink.clip.x + ink.clip.width - left).max(0.0);
+                rects.push(RectInstance::solid(
+                    [left.round(), rule.y],
+                    [run.round(), rule.thick],
+                    linear(ink.color, rule.alpha),
+                ));
+            }
+            text_areas.push(glyphon::TextArea {
+                buffer,
+                left,
+                top: ink.y,
+                scale: 1.0,
+                bounds: card_text_bounds(ink.clip.x, ink.clip.y, ink.clip.width, ink.clip.height),
+                default_color: GlyphonColor::rgba(
+                    ink.color.r,
+                    ink.color.g,
+                    ink.color.b,
+                    (ink.alpha * 255.0).round() as u8,
+                ),
+                custom_glyphs: &[],
+            });
+        }
+
+        let bytes: &[u8] = bytemuck::cast_slice(&rects);
+        let onto = [Some(wgpu::RenderPassColorAttachment {
+            view: surface_view,
+            resolve_target: None,
+            ops: wgpu::Operations {
+                load: wgpu::LoadOp::Load,
+                store: wgpu::StoreOp::Store,
+            },
+        })];
+        let over = |label: &'static str| wgpu::RenderPassDescriptor {
+            label: Some(label),
+            color_attachments: &onto,
+            depth_stencil_attachment: None,
+            timestamp_writes: None,
+            occlusion_query_set: None,
+        };
+        if self
+            .panel_rects
+            .as_ref()
+            .is_none_or(|b| b.size() < bytes.len() as u64)
+        {
+            self.panel_rects = Some(gpu.device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("rect_panel_instances"),
+                size: bytes.len().next_power_of_two() as u64,
+                usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            }));
+        }
+        if let (Some(pipeline), Some(buffer)) = (&self.rect_pipeline, &self.panel_rects) {
+            pipeline.update_resolution(&gpu.queue, width, height);
+            gpu.queue.write_buffer(buffer, 0, bytes);
+            let mut pass = encoder.begin_render_pass(&over("mado_panel_cards"));
+            pipeline.draw_from(buffer, &mut pass, rects.len() as u32);
+        }
+
+        let layer = self
+            .panels_layer
+            .expect("ensure_layers minted the panels layer before any draw");
+        let token = match frame.prepare(layer, &gpu.device, &gpu.queue, text_areas) {
+            Ok(token) => token,
+            Err(e) => {
+                tracing::warn!("panel text prepare: {e}");
+                return;
+            }
+        };
+        let mut pass = encoder.begin_render_pass(&over("mado_panel_text"));
+        if let Err(e) = frame.render(token, &mut pass) {
+            tracing::warn!("panel text render: {e}");
+        }
     }
 
     fn attach_pill_frame(&self, elapsed: f64) -> Option<crate::attach_pill::PillFrame> {
@@ -4757,6 +5023,9 @@ impl TerminalRenderer {
         }
         if self.pill_layer.is_none() {
             self.pill_layer = Some(text.add_layer(device));
+        }
+        if self.panels_layer.is_none() {
+            self.panels_layer = Some(text.add_layer(device));
         }
         // Forcing function: this renderer owns exactly the named TEXT_LAYERS on
         // its (exclusively-owned) stack. A new text surface added without a
@@ -7487,6 +7756,11 @@ impl TerminalRenderer {
             return FrameDemand::Now;
         }
         later = later.with(pill_demand);
+        let panels_demand = self.panels_demand(now);
+        if panels_demand.draws() {
+            return panels_demand;
+        }
+        later = later.with(panels_demand);
         if self.search.lock().unwrap().fingerprint() != self.last_search_fingerprint {
             return FrameDemand::Now;
         }
@@ -8660,6 +8934,17 @@ impl RenderCallback for TerminalRenderer {
             out_view,
         );
 
+        let caret = self.caret_rect(&snap);
+        self.draw_panels(
+            caret,
+            &mut frame,
+            ctx.gpu,
+            out_view,
+            ctx.width,
+            ctx.height,
+            &mut overlay_encoder,
+        );
+
         // Pass 6: modal overlays (session switcher / dir picker / search),
         // reader-only. Renders AFTER snow so it floats on top, onto
         // the post-chain target. State is snapshotted (locks
@@ -9062,6 +9347,89 @@ mod render_invariants {
         r.last_search_fingerprint = r.search.lock().unwrap().fingerprint();
         r.last_float_fingerprint
             .set(float_fingerprint(&r.float_panels.lock().unwrap()));
+    }
+
+    fn panels_at(time: &Arc<AtomicU64>, names: &[&str]) -> Arc<crate::panels::PanelStore> {
+        use crate::panels::config::{PanelItem, PanelsConfig};
+        let read = Arc::clone(time);
+        let store = Arc::new(crate::panels::PanelStore::with_clock(move || {
+            read.load(Ordering::SeqCst)
+        }));
+        store.configure(&PanelsConfig {
+            items: names
+                .iter()
+                .map(|name| PanelItem {
+                    name: (*name).into(),
+                    ..PanelItem::default()
+                })
+                .collect(),
+            ..PanelsConfig::prescribed()
+        });
+        store
+    }
+
+    #[test]
+    fn with_no_panel_declared_nothing_is_composed_and_the_loop_sleeps() {
+        let (mut r, term) = harness(80, 24);
+        let time = Arc::new(AtomicU64::new(1_000));
+        r.set_panels(panels_at(&time, &[]));
+        settled(&mut r, &term);
+        assert_eq!(r.compose_panels(None, 1200, 800), None);
+        assert_eq!(r.frame_demand(Q0), madori::FrameDemand::Idle);
+    }
+
+    #[test]
+    fn a_quiet_panel_parks_the_loop_until_its_words_turn_stale() {
+        let (mut r, term) = harness(80, 24);
+        let time = Arc::new(AtomicU64::new(1_000));
+        let panels = panels_at(&time, &["board"]);
+        r.set_panels(Arc::clone(&panels));
+        settled(&mut r, &term);
+        assert_eq!(
+            r.frame_demand(Q0),
+            madori::FrameDemand::Idle,
+            "a declared panel with no words costs no frame"
+        );
+
+        let json = r#"{"stale_after_s":60,"lines":[{"text":"api: green"}]}"#;
+        panels.put("board", json).unwrap();
+        assert_eq!(r.frame_demand(Q0), madori::FrameDemand::Now);
+        assert!(!r.compose_panels(None, 1200, 800).unwrap().inks.is_empty());
+        let asked = Instant::now();
+        let wait = wait_of(r.frame_demand(Q0), asked);
+        assert!((59_000..=60_500).contains(&wait.as_millis()), "{wait:?}");
+
+        time.store(31_000, Ordering::SeqCst);
+        panels.put("board", json).unwrap();
+        let wait = wait_of(r.frame_demand(Q0), Instant::now());
+        assert!(
+            wait.as_millis() > 59_000,
+            "the same words again only move the deadline: {wait:?}"
+        );
+        r.compose_panels(None, 1200, 800);
+
+        time.store(91_000, Ordering::SeqCst);
+        assert_eq!(r.frame_demand(Q0), madori::FrameDemand::Now);
+        let stale = r.compose_panels(None, 1200, 800).unwrap();
+        assert!(stale.inks.iter().any(|i| i.text.starts_with("stale")));
+        let wait = wait_of(r.frame_demand(Q0), Instant::now());
+        assert!((59_000..=60_500).contains(&wait.as_millis()), "{wait:?}");
+    }
+
+    #[test]
+    fn a_hidden_panel_is_erased_once_and_then_the_loop_sleeps() {
+        let (mut r, term) = harness(80, 24);
+        let time = Arc::new(AtomicU64::new(1_000));
+        let panels = panels_at(&time, &["board"]);
+        r.set_panels(Arc::clone(&panels));
+        settled(&mut r, &term);
+        panels.put("board", r#"{"title":"t"}"#).unwrap();
+        r.compose_panels(None, 1200, 800);
+        assert_eq!(r.frame_demand(Q0), madori::FrameDemand::Idle);
+        panels.toggle();
+        assert_eq!(r.frame_demand(Q0), madori::FrameDemand::Now);
+        assert!(r.compose_panels(None, 1200, 800).unwrap().fills.is_empty());
+        assert_eq!(r.frame_demand(Q0), madori::FrameDemand::Idle);
     }
 
     fn q_at(elapsed: f32) -> madori::FrameQuery {
@@ -14813,6 +15181,88 @@ mod render_gpu_invariants {
             frame_hash(&plain),
             "an expired pill leaves the frame exactly as it was"
         );
+    }
+
+    #[test]
+    fn a_panel_paints_in_its_corner_over_the_grid_and_leaves_no_trace() {
+        use crate::panels::PanelStore;
+        use crate::panels::config::PanelsConfig;
+        use garasu::headless::frame_hash;
+
+        let gpu = pollster::block_on(GpuContext::new()).expect("gpu");
+        let (w, h) = (900u32, 420u32);
+        let target = HeadlessTarget::new(&gpu, w, h, SURFACE_FORMAT);
+        let (mut r, t, mut text) = build_gpu_renderer(&gpu, 100, 20);
+        without_ambience(&mut r);
+        t.write()
+            .feed(b"\x1b[15;1H$ make check\r\n   Compiling api v0.4.1\r\n$ ");
+        let time = Arc::new(AtomicU64::new(1_798_711_200_000));
+        let read = Arc::clone(&time);
+        let panels = Arc::new(PanelStore::with_clock(move || read.load(Ordering::SeqCst)));
+        let config: PanelsConfig = serde_yaml_ng::from_str(
+            "items: [{ name: board, cols: 44 }, { name: weather, corner: bottom_right, cols: 26 }]",
+        )
+        .unwrap();
+        panels.configure(&config);
+        r.set_panels(Arc::clone(&panels));
+
+        let plain = render_one_frame_headless(&gpu, &mut r, &mut text, &target);
+        panels
+            .put(
+                "board",
+                r#"{"title":"builds","tone":"warn","stale_after_s":120,"lines":[
+                {"glyph":"●","tone":"bad","text":"api: tests red","detail":"12m","link":"https://example.com/1"},
+                {"glyph":"●","tone":"warn","text":"web: slow, 14m of 10m","detail":"3m"},
+                {"glyph":"●","tone":"good","text":"docs: green","detail":"1h"}],"footer":"2 open"}"#,
+            )
+            .unwrap();
+        panels
+            .put(
+                "weather",
+                r#"{"lines":[{"glyph":"☀","tone":"info","text":"harbour","detail":"24°"}]}"#,
+            )
+            .unwrap();
+        let shown = render_one_frame_headless(&gpu, &mut r, &mut text, &target);
+        time.fetch_add(300_000, Ordering::SeqCst);
+        let stale = render_one_frame_headless(&gpu, &mut r, &mut text, &target);
+        if let Some(dir) = std::env::var_os("MADO_PANEL_SHOTS") {
+            for (name, bgra) in [("fresh", &shown), ("stale", &stale)] {
+                let rgb: Vec<u8> = bgra
+                    .chunks_exact(4)
+                    .flat_map(|p| [p[2], p[1], p[0]])
+                    .collect();
+                let path = std::path::Path::new(&dir).join(name).with_extension("png");
+                image::RgbImage::from_raw(w, h, rgb)
+                    .unwrap()
+                    .save(path)
+                    .unwrap();
+            }
+        }
+
+        assert!(assert_no_magenta_pixels(&shown, w, h).is_ok());
+        let changed = |a: &[u8], b: &[u8]| -> Vec<(u32, u32)> {
+            (0..h)
+                .flat_map(|y| (0..w).map(move |x| (x, y)))
+                .filter(|&(x, y)| rgba(a, w, x, y) != rgba(b, w, x, y))
+                .collect()
+        };
+        let painted = changed(&plain, &shown);
+        let (top, bottom): (Vec<_>, Vec<_>) = painted.iter().partition(|&&(_, y)| y < h / 2);
+        assert!(top.len() > 5_000 && bottom.len() > 1_000);
+        assert!(top.iter().all(|&&(x, _)| x < w * 2 / 3), "board: top left");
+        assert!(
+            bottom.iter().all(|&&(x, _)| x > w / 2),
+            "weather: bottom right"
+        );
+
+        assert!(
+            !changed(&shown, &stale).is_empty(),
+            "a stale panel looks stale"
+        );
+
+        panels.toggle();
+        let cleared = render_one_frame_headless(&gpu, &mut r, &mut text, &target);
+        assert_eq!(frame_hash(&cleared), frame_hash(&plain));
     }
 
     /// L3 (golden): a canned input sequence + a recorded frame

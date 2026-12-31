@@ -1,7 +1,7 @@
 # Competitive Position (2026-06)
 
 > **Status 2026-11-04.** The research below is from 2026-06-11. Changes since
-> then: the MCP surface is 63 tools (the table says 48); scripting is blue
+> then: the MCP surface is 66 tools (the table says 48); scripting is blue
 > through `mado.b` and vigies (`docs/BLUE-WORLD.md`); the window can be glass
 > with a drawn band (`docs/GLASS.md`); idle is zero redraw. Competitor versions
 > are not re-checked.

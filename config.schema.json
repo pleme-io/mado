@@ -808,6 +808,18 @@
       ]
     }
   },
+  "panels": {
+    "enabled": {
+      "default": true,
+      "description": "Draw the declared panels. With no items this draws nothing and costs nothing.",
+      "type": "bool"
+    },
+    "items": {
+      "default": [],
+      "description": "The panels, in stacking order. A bad item is refused alone; its siblings stand.",
+      "type": "array"
+    }
+  },
   "performance": {
     "battery_fps_cap": {
       "default": null,

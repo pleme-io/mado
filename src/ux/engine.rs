@@ -223,6 +223,8 @@ pub struct InputEngine {
     chrome_press: Option<madori::ChromeButton>,
     last_band_press: Option<Instant>,
     link_press: Option<crate::links::LinkTarget>,
+    panels: Arc<crate::panels::PanelStore>,
+    panel_press: Option<crate::panels::Zone>,
     link_opener: Box<dyn Fn(&crate::links::OpenPlan) -> std::io::Result<()> + Send + Sync>,
     pointer_shape: crate::pointer_shape::PointerShape,
     cursor_keys_mode: Box<dyn Fn() -> bool + Send + Sync>,
@@ -459,6 +461,8 @@ impl InputEngine {
             chrome_press: None,
             last_band_press: None,
             link_press: None,
+            panels: Arc::default(),
+            panel_press: None,
             link_opener: Box::new(crate::links::OpenPlan::spawn),
             pointer_shape: crate::pointer_shape::PointerShape::Default,
             cursor_keys_mode: params.cursor_keys_mode,
@@ -637,12 +641,56 @@ impl InputEngine {
         }
     }
 
+    pub fn show_panels(
+        &mut self,
+        renderer: &mut TerminalRenderer,
+        panels: &Arc<crate::panels::PanelStore>,
+    ) {
+        self.panels = Arc::clone(panels);
+        renderer.set_panels(Arc::clone(panels));
+    }
+
+    fn panel_zone_at(&self, x: f64, y: f64, mods: Modifiers) -> Option<crate::panels::Zone> {
+        use crate::panels::config::OpenOn;
+        #[allow(clippy::cast_possible_truncation)]
+        let zone = self.panels.zone_at(x as f32, y as f32)?;
+        let armed = match zone.open {
+            OpenOn::Click => true,
+            OpenOn::ModifierClick => self.links.modifier.held(mods),
+            OpenOn::None => false,
+        };
+        armed.then_some(zone)
+    }
+
+    fn on_panel_button(
+        &mut self,
+        pressed: bool,
+        x: f64,
+        y: f64,
+        mods: Modifiers,
+    ) -> Option<EventOutcome> {
+        if pressed {
+            self.panel_press = self.panel_zone_at(x, y, mods);
+            return self.panel_press.is_some().then(EventOutcome::consumed);
+        }
+        let press = self.panel_press.take()?;
+        #[allow(clippy::cast_possible_truncation)]
+        let under = self.panels.zone_at(x as f32, y as f32);
+        if under.is_some_and(|z| z.panel == press.panel && z.link == press.link) {
+            self.open_link_target(&crate::links::classify_uri(&press.link));
+        }
+        Some(EventOutcome::consumed())
+    }
+
     fn refresh_hover(
         &mut self,
         row: usize,
         col: usize,
     ) -> Option<crate::pointer_shape::PointerShape> {
-        let armed = self.links.armed(self.last_mods);
+        let (x, y) = self.last_mouse_pos;
+        let zone = self.panel_zone_at(x, y, self.last_mods);
+        self.panels.hover(zone.as_ref());
+        let armed = zone.is_none() && self.links.armed(self.last_mods);
         let link = if armed { self.link_at(row, col) } else { None };
         let hover = link
             .as_ref()
@@ -661,7 +709,7 @@ impl InputEngine {
                 *slot = hover;
             }
         }
-        let shape = if link.is_some() && self.links.pointer_cursor {
+        let shape = if (link.is_some() || zone.is_some()) && self.links.pointer_cursor {
             crate::pointer_shape::PointerShape::Pointer
         } else {
             self.terminal.read().pointer_shape()
@@ -1092,6 +1140,10 @@ impl InputEngine {
             Action::ToggleMouseReporting => {
                 tracing::info!("mouse reporting toggled");
                 ActionOutcome::FallThrough
+            }
+            Action::TogglePanels => {
+                self.panels.toggle();
+                ActionOutcome::Consumed(EventOutcome::consumed())
             }
         }
     }
@@ -3009,6 +3061,12 @@ impl InputEngine {
                 self.picker_click(x, y);
             }
             return EventOutcome::consumed();
+        }
+
+        if button == MouseButton::Left {
+            if let Some(outcome) = self.on_panel_button(pressed, x, y, modifiers) {
+                return outcome;
+            }
         }
 
         // ── Floating browser surfaces claim the Left pointer before the grid.
@@ -5144,6 +5202,175 @@ mod tests {
             &|_: &std::path::Path| false,
             "nvim",
         )
+    }
+
+    struct PanelRig {
+        h: Harness,
+        opened: Arc<StdMutex<Vec<crate::links::OpenPlan>>>,
+        panels: Arc<crate::panels::PanelStore>,
+        linked: (f64, f64),
+        beside: Vec<(f64, f64)>,
+    }
+
+    fn panel_rig(open: crate::panels::config::OpenOn) -> PanelRig {
+        use crate::panels::config::{PanelItem, PanelsConfig};
+        let mut h = Harness::new(SinkKind::Closure);
+        let opened = recording_opener(&mut h);
+        let panels: Arc<crate::panels::PanelStore> = Arc::default();
+        panels.configure(&PanelsConfig {
+            items: vec![PanelItem {
+                name: "board".into(),
+                open,
+                ..PanelItem::default()
+            }],
+            ..PanelsConfig::prescribed()
+        });
+        panels
+            .put(
+                "board",
+                r#"{"title":"builds","footer":"2 open","lines":[
+                {"text":"api: red","link":"https://example.com/1"},{"text":"web: green"}]}"#,
+            )
+            .unwrap();
+        h.engine.show_panels(&mut h.renderer, &panels);
+        let scene = h.renderer.compose_panels(None, 1200, 800).unwrap();
+        let at = |text: &str| {
+            let ink = scene.inks.iter().find(|i| i.text == text).unwrap();
+            (f64::from(ink.x) + 3.0, f64::from(ink.y) + 5.0)
+        };
+        let card = scene.fills[0].rect;
+        let beside = vec![
+            at("builds"),
+            at("web: green"),
+            at("2 open"),
+            (f64::from(card.x) + 1.0, f64::from(card.y) + 1.0),
+            (f64::from(card.x + card.width) + 4.0, at("api: red").1),
+        ];
+        h.feed(b"\x1b[?1000h\x1b[?1006h");
+        h.clear_sent();
+        PanelRig {
+            linked: at("api: red"),
+            h,
+            opened,
+            panels,
+            beside,
+        }
+    }
+
+    impl PanelRig {
+        fn click(&mut self, (x, y): (f64, f64), button: MouseButton, mods: Modifiers) {
+            for pressed in [true, false] {
+                self.h
+                    .engine
+                    .on_mouse_button(button, pressed, x, y, mods, &self.h.renderer);
+            }
+        }
+
+        fn sent_and_opened(&mut self) -> (Vec<Vec<u8>>, usize) {
+            let sent = self.h.sent.lock().unwrap().clone();
+            self.h.clear_sent();
+            (sent, self.opened.lock().unwrap().drain(..).count())
+        }
+    }
+
+    #[test]
+    fn a_click_outside_a_linked_line_reaches_the_terminal_as_if_no_panel_was_there() {
+        use crate::panels::config::OpenOn;
+        let mut with = panel_rig(OpenOn::Click);
+        let mut without = panel_rig(OpenOn::Click);
+        without.panels.toggle();
+        for at in with.beside.clone() {
+            for button in [MouseButton::Left, MouseButton::Right, MouseButton::Middle] {
+                with.click(at, button, no_mods());
+                without.click(at, button, no_mods());
+                let (sent, opened) = with.sent_and_opened();
+                assert_eq!(sent.len(), 2, "{at:?} {button:?}: press and release");
+                assert_eq!((sent, opened), without.sent_and_opened(), "{at:?}");
+            }
+        }
+        let linked = with.linked;
+        with.click(linked, MouseButton::Right, no_mods());
+        assert_eq!(with.sent_and_opened().0.len(), 2, "only the left button");
+    }
+
+    #[test]
+    fn a_click_on_a_linked_line_opens_it_and_the_terminal_never_hears_of_it() {
+        let mut rig = panel_rig(crate::panels::config::OpenOn::Click);
+        let linked = rig.linked;
+        rig.click(linked, MouseButton::Left, no_mods());
+        assert_eq!(
+            *rig.opened.lock().unwrap(),
+            vec![url_plan("https://example.com/1")]
+        );
+        assert_eq!(rig.sent_and_opened(), (vec![], 1));
+        assert!(rig.h.engine.selection.lock().unwrap().anchors().is_none());
+
+        rig.panels.toggle();
+        rig.click(linked, MouseButton::Left, no_mods());
+        let (sent, opened) = rig.sent_and_opened();
+        assert_eq!((sent.len(), opened), (2, 0), "a hidden panel has no link");
+    }
+
+    #[test]
+    fn a_press_on_a_linked_line_released_elsewhere_opens_nothing() {
+        let mut rig = panel_rig(crate::panels::config::OpenOn::Click);
+        let (on, off) = (rig.linked, rig.beside[1]);
+        let mut to = |(x, y): (f64, f64), pressed| {
+            rig.h.engine.on_mouse_button(
+                MouseButton::Left,
+                pressed,
+                x,
+                y,
+                no_mods(),
+                &rig.h.renderer,
+            );
+        };
+        to(on, true);
+        to(off, false);
+        assert_eq!(rig.sent_and_opened(), (vec![], 0));
+    }
+
+    #[test]
+    fn modifier_click_and_none_leave_a_plain_click_to_the_terminal() {
+        use crate::panels::config::OpenOn;
+        for (open, plain, with_cmd) in [
+            (OpenOn::Click, 1, 1),
+            (OpenOn::ModifierClick, 0, 1),
+            (OpenOn::None, 0, 0),
+        ] {
+            let mut rig = panel_rig(open);
+            let linked = rig.linked;
+            for (mods, opens) in [(no_mods(), plain), (cmd(), with_cmd)] {
+                rig.click(linked, MouseButton::Left, mods);
+                let (sent, opened) = rig.sent_and_opened();
+                assert_eq!(opened, opens, "{open:?}");
+                assert_eq!(sent.is_empty(), opens == 1, "{open:?}: {sent:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn hovering_a_linked_line_shows_the_hand_and_lights_it() {
+        let mut rig = panel_rig(crate::panels::config::OpenOn::Click);
+        let lit = |rig: &PanelRig| rig.panels.drawn().views[0].hovered;
+        let (on, off) = (rig.linked, rig.beside[1]);
+        rig.h.moved_px(on.0, on.1);
+        assert_eq!(rig.h.engine.pointer_shape, PointerShape::Pointer);
+        assert_eq!(lit(&rig), Some(0));
+        rig.h.moved_px(off.0, off.1);
+        assert_eq!(rig.h.engine.pointer_shape, PointerShape::Default);
+        assert_eq!(lit(&rig), None);
+    }
+
+    #[test]
+    fn the_toggle_action_hides_and_shows_the_panels() {
+        let mut rig = panel_rig(crate::panels::config::OpenOn::Click);
+        for shown in [false, true] {
+            rig.h
+                .engine
+                .apply_action(crate::keybind::Action::TogglePanels, &mut rig.h.renderer);
+            assert_eq!(rig.panels.is_showing(), shown);
+        }
     }
 
     #[test]

@@ -2,7 +2,7 @@
 //!
 //! A blue program granted `comm_flash` (and `comm_scavenger` for bulk)
 //! can open this endpoint over UDP and drive mado's whole typed MCP
-//! surface — the same 63 tools an agent reaches over stdio — through
+//! surface — the same 66 tools an agent reaches over stdio — through
 //! blue's own wire transport (`blue_lang_runtime::wire::Wire`: the
 //! framing, the MTU and the Flash bucket are blue's, not a copy). This
 //! is the docking surface: a docked app with a

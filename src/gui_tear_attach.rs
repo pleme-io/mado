@@ -1258,6 +1258,7 @@ where
             suggest_attention: config.suggestions.attention_on_critical,
         },
     );
+    engine.show_panels(window.renderer_mut(), crate::panels::live());
     if let Some(fault) = pending_fault.take() {
         report_fault(&mut engine, recovery_enabled, fault);
     }

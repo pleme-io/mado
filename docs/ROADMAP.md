@@ -252,7 +252,7 @@ Quick Terminal, native menus.
 
 > Two items were struck 2026-07-31: **daemon mode (tsunagu)** is SUPERSEDED by
 > tear — do not re-introduce that edge — and the **MCP server SHIPPED** (rmcp,
-> 63 tools), so it is not a future phase. The four-thread model remains a
+> 66 tools), so it is not a future phase. The four-thread model remains a
 > genuine target; today's data paths are under Threading Model, and
 > `src/grid_damage.rs`'s `DirtyRegion` types are built but deliberately
 > unwired pending it.

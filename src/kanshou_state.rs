@@ -102,6 +102,7 @@ const READ_ONLY_LEAVES: &[&str] = &[
     "browser_snapshot_get",
     "browser_surfaces",
     "pane_alert",
+    "panel_list",
 ];
 
 impl Introspect for MadoAppState {
@@ -1062,6 +1063,42 @@ impl MadoAppState {
                     "surfaces": surfaces,
                 }))
             }
+            "panel_list" => {
+                let mut report = crate::panels::live().report();
+                report["ok"] = true.into();
+                Ok(report)
+            }
+            "panel_set" => {
+                let [name, document] = q.args.as_slice() else {
+                    return Err(QueryError::BadArity {
+                        expected: 2,
+                        actual: q.args.len(),
+                    });
+                };
+                let name = panel_name_arg("panel_set", name)?;
+                let text = document
+                    .as_str()
+                    .map_or_else(|| document.to_string(), str::to_owned);
+                Ok(panel_answer(
+                    name,
+                    "set",
+                    crate::panels::live().put(name, &text),
+                ))
+            }
+            "panel_clear" => {
+                let [name] = q.args.as_slice() else {
+                    return Err(QueryError::BadArity {
+                        expected: 1,
+                        actual: q.args.len(),
+                    });
+                };
+                let name = panel_name_arg("panel_clear", name)?;
+                Ok(panel_answer(
+                    name,
+                    "cleared",
+                    crate::panels::live().clear(name),
+                ))
+            }
             other => Err(QueryError::unknown_field(other.to_string())),
         }
     }
@@ -1094,7 +1131,31 @@ impl MadoAppState {
         "browser_snapshot_get",
         "browser_surfaces",
         "pane_alert",
+        "panel_list",
+        "panel_set",
+        "panel_clear",
     ];
+}
+
+fn panel_name_arg<'q>(leaf: &str, arg: &'q serde_json::Value) -> Result<&'q str, QueryError> {
+    arg.as_str().ok_or_else(|| QueryError::TypeMismatch {
+        path: leaf.to_string(),
+        expected: "string".to_string(),
+        actual: format!("{arg:?}"),
+    })
+}
+
+fn panel_answer(
+    name: &str,
+    done: &str,
+    answer: Result<(), crate::panels::PutRefusal>,
+) -> serde_json::Value {
+    let mut out = serde_json::json!({ "name": name, done: answer.is_ok() });
+    if let Err(why) = answer {
+        out["error"] = why.slug().into();
+        out["note"] = why.to_string().into();
+    }
+    out
 }
 
 /// The `{ok:false, error:"no-injection-sink"}` refusal every GUI-mutating
@@ -1161,6 +1222,8 @@ mod tests {
             "suggest_inject",
             "browser_open",
             "browser_snapshot",
+            "panel_set",
+            "panel_clear",
         ] {
             assert!(super::MadoAppState::SCHEMA.contains(&leaf));
             assert!(
@@ -1819,6 +1882,34 @@ mod tests {
     // schema advertisement, arg-validation (BadArity / TypeMismatch), the
     // invalid-zone gate (checked BEFORE the bridge lookup), and the
     // read-only `browser_surfaces` shape (defaults empty with no bridge).
+
+    #[test]
+    fn panel_leaves_answer_and_refuse_by_name() {
+        let s = state();
+        let list = s.query(&Query::field(["panel_list"])).expect("query ok");
+        assert_eq!(list["ok"], true);
+        assert!(list["panels"].is_array());
+        for (leaf, args, done) in [
+            (
+                "panel_set",
+                vec![serde_json::json!("nobody"), serde_json::json!({})],
+                "set",
+            ),
+            ("panel_clear", vec![serde_json::json!("nobody")], "cleared"),
+        ] {
+            let answer = s.query(&Query::call([leaf], args)).expect("query ok");
+            assert_eq!(answer[done], false, "{leaf}: {answer}");
+            assert!(answer["error"].is_string(), "{leaf}: {answer}");
+            assert!(matches!(
+                s.query(&Query::call([leaf], [])),
+                Err(QueryError::BadArity { actual: 0, .. })
+            ));
+        }
+        assert!(matches!(
+            s.query(&Query::call(["panel_clear"], [serde_json::json!(4)])),
+            Err(QueryError::TypeMismatch { .. })
+        ));
+    }
 
     #[test]
     fn schema_advertises_all_browser_leaves() {

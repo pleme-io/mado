@@ -9,7 +9,7 @@
 > - ✅ M2: the 24-byte `Cell` with interned styles and links shipped.
 > - ✅ M4: `ux::config_apply` applies config at runtime; notifications run on
 >   tsuuchi (`docs/NOTIFICATIONS.md`).
-> - ✅ M7 automation: one surface, rmcp (63 tools) plus vigy, now blue-authored
+> - ✅ M7 automation: one surface, rmcp (66 tools) plus vigy, now blue-authored
 >   (`docs/BLUE-WORLD.md`).
 > - ➖ M3, M5, M6: not re-checked item by item.
 >

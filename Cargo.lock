@@ -3759,6 +3759,7 @@ dependencies = [
  "blue-lang-host 0.0.169",
  "blue-lang-runtime 0.0.169",
  "bytemuck",
+ "chrono",
  "clap",
  "criterion",
  "ctrlc",

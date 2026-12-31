@@ -3,6 +3,8 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+pub use crate::panels::config::PanelsConfig;
+
 #[derive(
     Debug,
     Clone,
@@ -184,6 +186,9 @@ pub struct MadoConfig {
     /// spawned, snapping armed); the bare tier disables the whole subsystem.
     #[serde(default)]
     pub browser: BrowserConfig,
+    #[serde(default)]
+    #[schemars(description = "Small declared text panels in the window's corners.")]
+    pub panels: PanelsConfig,
     #[serde(default)]
     pub attachments: AttachmentsConfig,
     #[serde(default)]
@@ -4770,6 +4775,7 @@ impl MadoConfig {
             picker: PickerConfig::bare(),
             // bare = floating-browser subsystem fully off.
             browser: BrowserConfig::bare(),
+            panels: PanelsConfig::bare(),
             attachments: AttachmentsConfig::bare(),
             input: InputConfig::default(),
         }
@@ -5088,6 +5094,7 @@ fn mado_fleet_base() -> MadoConfig {
         motion: MotionConfig::default(),
         picker: PickerConfig::default(),
         browser: BrowserConfig::default(),
+        panels: PanelsConfig::default(),
         attachments: AttachmentsConfig::default(),
         input: InputConfig::default(),
     }
@@ -6466,6 +6473,7 @@ mod tests {
             motion: MotionConfig::default(),
             picker: PickerConfig::default(),
             browser: BrowserConfig::default(),
+            panels: PanelsConfig::default(),
             attachments: AttachmentsConfig::default(),
             input: InputConfig::default(),
         };
@@ -8764,6 +8772,8 @@ mod coverage {
         "notifications.relevance.title_max_chars",
         "notifications.relevance.waiting_for_input",
         "notifications.when",
+        "panels.enabled",
+        "panels.items",
         "performance.battery_fps_cap",
         "performance.fps_cap",
         "performance.histograms",

@@ -312,10 +312,66 @@
           default = { };
           description = "Blue vigies by name, each written to `~/.config/mado/vigies/<name>.b`.";
         };
+        panels =
+          let
+            opt = type: description:
+              lib.mkOption {
+                type = lib.types.nullOr type;
+                default = null;
+                description = "${description} null = mado's default.";
+              };
+            inherit (lib.types) bool enum number str submodule;
+            inherit (lib.types.ints) between;
+          in
+          lib.mkOption {
+            default = { };
+            description = "Small declared text panels in the window's corners, rendered under `panels:` in mado.yaml. See docs/PANELS.md.";
+            type = submodule {
+              options = {
+                enabled = opt bool "Draw the declared panels.";
+                items = lib.mkOption {
+                  default = [ ];
+                  description = "The panels, in stacking order.";
+                  type = lib.types.listOf (submodule {
+                    options = {
+                      name = lib.mkOption {
+                        type = lib.types.strMatching "[a-z0-9-]+";
+                        description = "Unique name.";
+                      };
+                      enabled = opt bool "Draw this panel.";
+                      source = lib.mkOption {
+                        description = "Where the document comes from: a file mado follows, or only a vigy or an MCP tool.";
+                        default = { kind = "push"; };
+                        type = submodule {
+                          options = {
+                            kind = lib.mkOption { type = enum [ "file" "push" ]; description = "file or push."; };
+                            path = lib.mkOption {
+                              type = lib.types.nullOr str;
+                              default = null;
+                              description = "For kind = file: an absolute path, or one that starts with ~/.";
+                            };
+                          };
+                        };
+                      };
+                      corner = opt (enum [ "top_left" "top_right" "bottom_left" "bottom_right" ]) "The window corner.";
+                      cols = opt (between 8 240) "Width in cells of the panel font.";
+                      max_rows = opt (between 1 60) "Lines drawn before one '+N' line.";
+                      font_scale = opt number "Factor of the terminal font, 0.5 to 2.0.";
+                      margin = opt number "Logical pixels to the window edge.";
+                      opacity = opt number "Opacity of the card, 0.0 to 1.0.";
+                      show = opt (enum [ "content" "always" ]) "Hide with nothing to say, or always draw.";
+                      dodge = opt (enum [ "slide" "fade" "none" ]) "What it does with the caret under it.";
+                      open = opt (enum [ "click" "modifier_click" "none" ]) "How a line's link opens.";
+                    };
+                  });
+                };
+              };
+            };
+          };
         extraSettings = lib.mkOption {
           type = lib.types.attrs;
           default = { };
-          description = "Additional raw settings merged on top of the typed YAML. Do NOT set `suggestions` here when the typed `suggestions` option is used — extraSettings shallow-merges last and would clobber the typed render wholesale (the cross-module tear.* clobber class, 2026-07-02).";
+          description = "Additional raw settings merged on top of the typed YAML. Do NOT set `suggestions` or `panels` here when the typed option is used — extraSettings shallow-merges last and would clobber the typed render wholesale (the cross-module tear.* clobber class, 2026-07-02).";
         };
 
         # ── M2 typed surface for the Ctrl-S suggestion stream ──────────
@@ -449,7 +505,14 @@
             };
           suggestionsExtras =
             lib.optionalAttrs (suggestionsBody != { }) { suggestions = suggestionsBody; };
-          extras = fontExtras // suggestionsExtras // cfg.extraSettings;
+          setOnly = lib.filterAttrs (_: v: v != null);
+          panelsBody =
+            scalarOpt "enabled" cfg.panels.enabled
+            // lib.optionalAttrs (cfg.panels.items != [ ]) {
+              items = map (item: setOnly (item // { source = setOnly item.source; })) cfg.panels.items;
+            };
+          panelsExtras = lib.optionalAttrs (panelsBody != { }) { panels = panelsBody; };
+          extras = fontExtras // suggestionsExtras // panelsExtras // cfg.extraSettings;
           fontPackages = lib.filter (p: p != null) [
             fleetFonts.primary.package
             fleetFonts.italic.package

@@ -114,10 +114,11 @@ vigy_noop()
 - A file saved while no runtime runs waits for the next start.
 
 **Every mado intrinsic has a blue name:** `mado_version`, `mado_host`,
-`mado_process_uptime_ms`, `mado_tear_attached?`, `mado_emit_event`, `mado_board` and
-the `mado_browser_*` words. The lisp names stay. Blue cannot write `-` in a name, so
+`mado_process_uptime_ms`, `mado_tear_attached?`, `mado_emit_event`, `mado_board`,
+`mado_panel`, `mado_panel_clear` and the `mado_browser_*` words. The lisp names stay. Blue cannot write `-` in a name, so
 the lisp names alone were unreachable from blue.
 
 **The surface is the Ctrl-S board.** `mado_board(key, title)` keeps one row per key
-in the agent lane, so a vigy shows its latest result. The `vigy_*` MCP tools show it
+in the agent lane, so a vigy shows its latest result. `mado_panel(name, json)` writes a
+declared panel in a corner of the window ([`PANELS.md`](./PANELS.md)). The `vigy_*` MCP tools show it
 too, and `vigy_register` now takes `language: "blue"`.

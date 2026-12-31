@@ -207,7 +207,11 @@ impl Overlay {
         let mut refusals = Vec::new();
         for (path, over) in &self.fields {
             match world::merged(&config, over) {
-                Ok(next) => config = next,
+                Ok(next) => {
+                    let earlier = std::mem::take(&mut config.panels.refused);
+                    config = next;
+                    config.panels.keep_refusals(earlier);
+                }
                 Err(why) => refusals.push(Refusal::new("invalid", format!("{path}: {why}"))),
             }
         }
@@ -565,6 +569,21 @@ mod tests {
             serde_json::to_value(&config).unwrap(),
             serde_json::to_value(&yaml).unwrap()
         );
+    }
+
+    #[test]
+    fn a_world_value_keeps_the_panels_yaml_declared_and_the_ones_it_refused() {
+        let yaml: MadoConfig =
+            serde_yaml_ng::from_str("panels: { items: [{ name: a }, { name: B }] }").unwrap();
+        let (config, refused) = overlay_of(&judged(json!([entry(
+            "config",
+            "appearance",
+            json!({"opacity": 0.5, "background": "#000000"})
+        )])))
+        .apply(yaml.clone());
+        assert!(refused.is_empty(), "{refused:?}");
+        assert_eq!(config.panels, yaml.panels);
+        assert_eq!(config.panels.refused.len(), 1);
     }
 
     #[test]

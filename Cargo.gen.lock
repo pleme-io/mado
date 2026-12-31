@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
-  "cargo_lock_sha256": "6c2bd9ce46b6ab9bcc72a071a8d46ede61a5ca27549616428030bbc11ba6e76f",
+  "cargo_lock_sha256": "de84c3d6ff81bdf38afeb12223b30927f74339ea3f15f45fd4c26eabe0fe9a96",
   "manifest_sha256": {
-    "Cargo.toml": "efd4804f90eeee7f9e57cf135f23ccb179bca98febef94ca016345d6380da61f"
+    "Cargo.toml": "fe552a26a36ab88facc0e70a0dfccbfddcfca9276a6c0e68fface49faff48d11"
   },
   "target_resolves": {
     "base": {
@@ -132,13 +132,6 @@
         "build_dependencies": [],
         "features": [
           "alloc"
-        ]
-      },
-      "anes-0.1.6": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": [
-          "default"
         ]
       },
       "anstream-1.0.0": {
@@ -674,13 +667,6 @@
           "std"
         ]
       },
-      "base64ct-1.8.3": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": [
-          "alloc"
-        ]
-      },
       "bigdecimal-0.4.11": {
         "runtime_dependencies": [
           {
@@ -768,25 +754,6 @@
         "build_dependencies": [],
         "features": []
       },
-      "bit-set-0.11.1": {
-        "runtime_dependencies": [
-          {
-            "name": "bit_vec",
-            "package_key": "bit-vec-0.10.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "default",
-          "std"
-        ]
-      },
       "bit-set-0.8.0": {
         "runtime_dependencies": [
           {
@@ -802,14 +769,6 @@
         ],
         "build_dependencies": [],
         "features": []
-      },
-      "bit-vec-0.10.2": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": [
-          "default",
-          "std"
-        ]
       },
       "bit-vec-0.8.0": {
         "runtime_dependencies": [],
@@ -2098,100 +2057,6 @@
         "build_dependencies": [],
         "features": []
       },
-      "borsh-1.8.1": {
-        "runtime_dependencies": [
-          {
-            "name": "borsh_derive",
-            "package_key": "borsh-derive-1.8.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "host"
-          }
-        ],
-        "build_dependencies": [
-          {
-            "name": "cfg_aliases",
-            "package_key": "cfg_aliases-0.2.2",
-            "kind": "build",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "host"
-          }
-        ],
-        "features": [
-          "borsh-derive",
-          "derive",
-          "std",
-          "unstable__schema"
-        ]
-      },
-      "borsh-derive-1.8.1": {
-        "runtime_dependencies": [
-          {
-            "name": "once_cell",
-            "package_key": "once_cell-1.21.4",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "proc_macro_crate",
-            "package_key": "proc-macro-crate-3.5.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "proc_macro2",
-            "package_key": "proc-macro2-1.0.107",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "quote",
-            "package_key": "quote-1.0.47",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "syn",
-            "package_key": "syn-3.0.10",
-            "kind": "normal",
-            "features": [
-              "fold",
-              "full"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "default",
-          "schema"
-        ]
-      },
       "brotli-9.1.3": {
         "runtime_dependencies": [
           {
@@ -2363,13 +2228,6 @@
         "build_dependencies": [],
         "features": []
       },
-      "byteorder-1.5.0": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": [
-          "std"
-        ]
-      },
       "byteorder-lite-0.1.0": {
         "runtime_dependencies": [],
         "build_dependencies": [],
@@ -2385,11 +2243,6 @@
           "default",
           "std"
         ]
-      },
-      "cast-0.3.0": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
       },
       "cc-1.11.2": {
         "runtime_dependencies": [
@@ -2819,11 +2672,6 @@
         "build_dependencies": [],
         "features": []
       },
-      "const-oid-0.9.6": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
-      },
       "const-str-1.1.0": {
         "runtime_dependencies": [],
         "build_dependencies": [],
@@ -3232,204 +3080,6 @@
           "default",
           "std"
         ]
-      },
-      "criterion-0.5.1": {
-        "runtime_dependencies": [
-          {
-            "name": "anes",
-            "package_key": "anes-0.1.6",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "cast",
-            "package_key": "cast-0.3.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "ciborium",
-            "package_key": "ciborium-0.2.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "clap",
-            "package_key": "clap-4.6.7",
-            "kind": "normal",
-            "features": [
-              "std"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "criterion_plot",
-            "package_key": "criterion-plot-0.5.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "is_terminal",
-            "package_key": "is-terminal-0.4.17",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "itertools",
-            "package_key": "itertools-0.10.5",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "num_traits",
-            "package_key": "num-traits-0.2.19",
-            "kind": "normal",
-            "features": [
-              "std"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "once_cell",
-            "package_key": "once_cell-1.21.4",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "oorandom",
-            "package_key": "oorandom-11.1.5",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "regex",
-            "package_key": "regex-1.13.1",
-            "kind": "normal",
-            "features": [
-              "std"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.229",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde_derive",
-            "package_key": "serde_derive-1.0.229",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "host"
-          },
-          {
-            "name": "serde_json",
-            "package_key": "serde_json-1.0.154",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "tinytemplate",
-            "package_key": "tinytemplate-1.2.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "walkdir",
-            "package_key": "walkdir-2.5.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
-      "criterion-plot-0.5.0": {
-        "runtime_dependencies": [
-          {
-            "name": "cast",
-            "package_key": "cast-0.3.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "itertools",
-            "package_key": "itertools-0.10.5",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
       },
       "crossbeam-queue-0.3.14": {
         "runtime_dependencies": [
@@ -3879,50 +3529,6 @@
           "std"
         ]
       },
-      "der-0.7.10": {
-        "runtime_dependencies": [
-          {
-            "name": "const_oid",
-            "package_key": "const-oid-0.9.6",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "pem_rfc7468",
-            "package_key": "pem-rfc7468-0.7.0",
-            "kind": "normal",
-            "features": [
-              "alloc"
-            ],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "zeroize",
-            "package_key": "zeroize-1.9.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "alloc",
-          "oid",
-          "pem",
-          "std",
-          "zeroize"
-        ]
-      },
       "deranged-0.5.9": {
         "runtime_dependencies": [
           {
@@ -4108,16 +3714,6 @@
             "tree": "target"
           },
           {
-            "name": "const_oid",
-            "package_key": "const-oid-0.9.6",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
             "name": "crypto_common",
             "package_key": "crypto-common-0.1.7",
             "kind": "normal",
@@ -4142,11 +3738,9 @@
         "features": [
           "alloc",
           "block-buffer",
-          "const-oid",
           "core-api",
           "default",
           "mac",
-          "oid",
           "std",
           "subtle"
         ]
@@ -6104,10 +5698,7 @@
         ],
         "build_dependencies": [],
         "features": [
-          "js",
-          "js-sys",
-          "std",
-          "wasm-bindgen"
+          "std"
         ]
       },
       "getrandom-0.3.4": {
@@ -6299,23 +5890,11 @@
             "optional": false,
             "target": "cfg(target_os = \"vxworks\")",
             "tree": "target"
-          },
-          {
-            "name": "rand_core",
-            "package_key": "rand_core-0.10.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
           }
         ],
         "build_dependencies": [],
         "features": [
-          "std",
-          "sys_rng",
-          "wasm_js"
+          "std"
         ]
       },
       "glob-0.3.4": {
@@ -6895,98 +6474,6 @@
         "build_dependencies": [],
         "features": []
       },
-      "headers-0.4.2": {
-        "runtime_dependencies": [
-          {
-            "name": "base64",
-            "package_key": "base64-0.22.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "bytes",
-            "package_key": "bytes-1.12.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "headers_core",
-            "package_key": "headers-core-0.3.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "http",
-            "package_key": "http-1.5.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "httpdate",
-            "package_key": "httpdate-1.0.3",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "mime",
-            "package_key": "mime-0.3.18",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "sha1",
-            "package_key": "sha1-0.10.7",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
-      "headers-core-0.3.0": {
-        "runtime_dependencies": [
-          {
-            "name": "http",
-            "package_key": "http-1.5.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
       "heck-0.4.1": {
         "runtime_dependencies": [],
         "build_dependencies": [],
@@ -7013,22 +6500,6 @@
         "build_dependencies": [],
         "features": []
       },
-      "hkdf-0.12.4": {
-        "runtime_dependencies": [
-          {
-            "name": "hmac",
-            "package_key": "hmac-0.12.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
       "hmac-0.12.1": {
         "runtime_dependencies": [
           {
@@ -7045,9 +6516,7 @@
           }
         ],
         "build_dependencies": [],
-        "features": [
-          "reset"
-        ]
+        "features": []
       },
       "home-0.5.12": {
         "runtime_dependencies": [],
@@ -7249,11 +6718,6 @@
           "std"
         ]
       },
-      "httpdate-1.0.3": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
-      },
       "humantime-2.4.0": {
         "runtime_dependencies": [],
         "build_dependencies": [],
@@ -7403,135 +6867,6 @@
           "default",
           "http1",
           "http2"
-        ]
-      },
-      "hyper-http-proxy-1.2.0": {
-        "runtime_dependencies": [
-          {
-            "name": "bytes",
-            "package_key": "bytes-1.12.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "futures_util",
-            "package_key": "futures-util-0.3.34",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "headers",
-            "package_key": "headers-0.4.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "http",
-            "package_key": "http-1.5.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "hyper",
-            "package_key": "hyper-1.12.0",
-            "kind": "normal",
-            "features": [
-              "client"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "hyper_rustls",
-            "package_key": "hyper-rustls-0.27.10",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "hyper_util",
-            "package_key": "hyper-util-0.1.21",
-            "kind": "normal",
-            "features": [
-              "client",
-              "client-legacy",
-              "tokio"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "pin_project_lite",
-            "package_key": "pin-project-lite-0.2.17",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "tokio",
-            "package_key": "tokio-1.54.1",
-            "kind": "normal",
-            "features": [
-              "io-std",
-              "io-util"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "tokio_rustls",
-            "package_key": "tokio-rustls-0.26.6",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "tower_service",
-            "package_key": "tower-service-0.3.3",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "__rustls",
-          "__tls",
-          "rustls-tls-native-roots"
         ]
       },
       "hyper-rustls-0.27.10": {
@@ -8543,22 +7878,6 @@
             "uses_default_features": true,
             "optional": false,
             "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
-      "is-terminal-0.4.17": {
-        "runtime_dependencies": [
-          {
-            "name": "libc",
-            "package_key": "libc-0.2.191",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": "cfg(any(unix, target_os = \"wasi\"))",
             "tree": "target"
           }
         ],
@@ -10124,25 +9443,9 @@
         "features": []
       },
       "lazy_static-1.5.1": {
-        "runtime_dependencies": [
-          {
-            "name": "spin",
-            "package_key": "spin-0.9.9",
-            "kind": "normal",
-            "features": [
-              "once"
-            ],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          }
-        ],
+        "runtime_dependencies": [],
         "build_dependencies": [],
-        "features": [
-          "spin",
-          "spin_no_std"
-        ]
+        "features": []
       },
       "libc-0.2.191": {
         "runtime_dependencies": [],
@@ -10510,47 +9813,10 @@
           "hashbrown"
         ]
       },
-      "lru-slab-0.1.3": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
-      },
       "mac-0.1.1": {
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": []
-      },
-      "mac_address-1.2.1": {
-        "runtime_dependencies": [
-          {
-            "name": "nix",
-            "package_key": "nix-0.31.3",
-            "kind": "normal",
-            "features": [
-              "net"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": "cfg(any(target_os = \"linux\", target_os = \"macos\", target_os = \"freebsd\", target_os = \"netbsd\", target_os = \"openbsd\", target_os = \"android\", target_os = \"illumos\"))",
-            "tree": "target"
-          },
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.229",
-            "kind": "normal",
-            "features": [
-              "derive"
-            ],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "serde"
-        ]
       },
       "maplit-1.0.2": {
         "runtime_dependencies": [],
@@ -10674,32 +9940,6 @@
               "syntax"
             ],
             "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
-      "md-5-0.10.6": {
-        "runtime_dependencies": [
-          {
-            "name": "cfg_if",
-            "package_key": "cfg-if-1.0.5",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "digest",
-            "package_key": "digest-0.10.7",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
             "optional": false,
             "target": null,
             "tree": "target"
@@ -11122,8 +10362,7 @@
           "hlsl-out",
           "msl-out",
           "spv-out",
-          "wgsl-in",
-          "wgsl-out"
+          "wgsl-in"
         ]
       },
       "new_debug_unreachable-1.0.6": {
@@ -11283,16 +10522,6 @@
             "optional": false,
             "target": null,
             "tree": "target"
-          },
-          {
-            "name": "memoffset",
-            "package_key": "memoffset-0.9.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
           }
         ],
         "build_dependencies": [
@@ -11308,14 +10537,10 @@
           }
         ],
         "features": [
-          "default",
           "fs",
-          "memoffset",
-          "net",
           "poll",
           "process",
-          "signal",
-          "socket"
+          "signal"
         ]
       },
       "notify-types-2.3.1": {
@@ -11371,106 +10596,7 @@
         ],
         "build_dependencies": [],
         "features": [
-          "default",
           "std"
-        ]
-      },
-      "num-bigint-dig-0.8.6": {
-        "runtime_dependencies": [
-          {
-            "name": "lazy_static",
-            "package_key": "lazy_static-1.5.1",
-            "kind": "normal",
-            "features": [
-              "spin_no_std"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "libm",
-            "package_key": "libm-0.2.16",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "num_integer",
-            "package_key": "num-integer-0.1.47",
-            "kind": "normal",
-            "features": [
-              "i128"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "num_iter",
-            "package_key": "num-iter-0.1.46",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "num_traits",
-            "package_key": "num-traits-0.2.19",
-            "kind": "normal",
-            "features": [
-              "i128"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "rand",
-            "package_key": "rand-0.8.8",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "smallvec",
-            "package_key": "smallvec-1.16.5",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "zeroize",
-            "package_key": "zeroize-1.9.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "i128",
-          "prime",
-          "rand",
-          "u64_digit",
-          "zeroize"
         ]
       },
       "num-conv-0.2.2": {
@@ -11498,36 +10624,6 @@
           "i128",
           "std"
         ]
-      },
-      "num-iter-0.1.46": {
-        "runtime_dependencies": [
-          {
-            "name": "num_integer",
-            "package_key": "num-integer-0.1.47",
-            "kind": "normal",
-            "features": [
-              "i128"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "num_traits",
-            "package_key": "num-traits-0.2.19",
-            "kind": "normal",
-            "features": [
-              "i128"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
       },
       "num-traits-0.2.19": {
         "runtime_dependencies": [
@@ -11601,11 +10697,6 @@
           "race",
           "std"
         ]
-      },
-      "oorandom-11.1.5": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
       },
       "openraft-0.9.22": {
         "runtime_dependencies": [
@@ -12402,24 +11493,6 @@
           "std"
         ]
       },
-      "pem-rfc7468-0.7.0": {
-        "runtime_dependencies": [
-          {
-            "name": "base64ct",
-            "package_key": "base64ct-1.8.3",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "alloc"
-        ]
-      },
       "percent-encoding-2.3.2": {
         "runtime_dependencies": [],
         "build_dependencies": [],
@@ -12572,26 +11645,6 @@
         "build_dependencies": [],
         "features": [
           "default"
-        ]
-      },
-      "pgvector-0.4.2": {
-        "runtime_dependencies": [
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.229",
-            "kind": "normal",
-            "features": [
-              "derive"
-            ],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "serde"
         ]
       },
       "phf-0.11.3": {
@@ -12882,82 +11935,6 @@
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": []
-      },
-      "pkcs1-0.7.5": {
-        "runtime_dependencies": [
-          {
-            "name": "der",
-            "package_key": "der-0.7.10",
-            "kind": "normal",
-            "features": [
-              "oid"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "pkcs8",
-            "package_key": "pkcs8-0.10.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "spki",
-            "package_key": "spki-0.7.3",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "alloc",
-          "pem",
-          "pkcs8",
-          "std",
-          "zeroize"
-        ]
-      },
-      "pkcs8-0.10.2": {
-        "runtime_dependencies": [
-          {
-            "name": "der",
-            "package_key": "der-0.7.10",
-            "kind": "normal",
-            "features": [
-              "oid"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "spki",
-            "package_key": "spki-0.7.3",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "alloc",
-          "pem",
-          "std"
-        ]
       },
       "pkg-config-0.3.34": {
         "runtime_dependencies": [],
@@ -13945,145 +12922,6 @@
         "build_dependencies": [],
         "features": []
       },
-      "proptest-1.12.0": {
-        "runtime_dependencies": [
-          {
-            "name": "bit_set",
-            "package_key": "bit-set-0.11.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "bit_vec",
-            "package_key": "bit-vec-0.10.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "bitflags",
-            "package_key": "bitflags-2.13.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "chacha20",
-            "package_key": "chacha20-0.10.2",
-            "kind": "normal",
-            "features": [
-              "rng"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "core_detect",
-            "package_key": "core_detect-1.0.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "num_traits",
-            "package_key": "num-traits-0.2.19",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "rand",
-            "package_key": "rand-0.10.4",
-            "kind": "normal",
-            "features": [
-              "alloc"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "rand_xorshift",
-            "package_key": "rand_xorshift-0.5.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "regex_syntax",
-            "package_key": "regex-syntax-0.8.11",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "rusty_fork",
-            "package_key": "rusty-fork-0.3.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "tempfile",
-            "package_key": "tempfile-3.27.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "unarray",
-            "package_key": "unarray-0.1.4",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "bit-set",
-          "default",
-          "fork",
-          "regex-syntax",
-          "rusty-fork",
-          "std",
-          "tempfile",
-          "timeout"
-        ]
-      },
       "psl-types-2.0.11": {
         "runtime_dependencies": [],
         "build_dependencies": [],
@@ -14274,11 +13112,6 @@
           "rand_xoshiro"
         ]
       },
-      "quick-error-1.2.3": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
-      },
       "quick-error-2.0.1": {
         "runtime_dependencies": [],
         "build_dependencies": [],
@@ -14299,325 +13132,6 @@
         ],
         "build_dependencies": [],
         "features": []
-      },
-      "quinn-0.11.12": {
-        "runtime_dependencies": [
-          {
-            "name": "bytes",
-            "package_key": "bytes-1.12.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "pin_project_lite",
-            "package_key": "pin-project-lite-0.2.17",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "proto",
-            "package_key": "quinn-proto-0.11.19",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "udp",
-            "package_key": "quinn-udp-0.5.16",
-            "kind": "normal",
-            "features": [
-              "tracing"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "rustc_hash",
-            "package_key": "rustc-hash-2.1.3",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "rustls",
-            "package_key": "rustls-0.23.46",
-            "kind": "normal",
-            "features": [
-              "std"
-            ],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "socket2",
-            "package_key": "socket2-0.6.5",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": "cfg(not(all(target_family = \"wasm\", target_os = \"unknown\")))",
-            "tree": "target"
-          },
-          {
-            "name": "thiserror",
-            "package_key": "thiserror-2.0.21",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "tokio",
-            "package_key": "tokio-1.54.1",
-            "kind": "normal",
-            "features": [
-              "sync"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "tracing",
-            "package_key": "tracing-0.1.44",
-            "kind": "normal",
-            "features": [
-              "std"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [
-          {
-            "name": "cfg_aliases",
-            "package_key": "cfg_aliases-0.2.2",
-            "kind": "build",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "host"
-          }
-        ],
-        "features": [
-          "ring",
-          "runtime-tokio",
-          "rustls",
-          "rustls-ring"
-        ]
-      },
-      "quinn-proto-0.11.19": {
-        "runtime_dependencies": [
-          {
-            "name": "bytes",
-            "package_key": "bytes-1.12.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "lru_slab",
-            "package_key": "lru-slab-0.1.3",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "rand",
-            "package_key": "rand-0.10.4",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "rand_pcg",
-            "package_key": "rand_pcg-0.10.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "ring",
-            "package_key": "ring-0.17.14",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "ring",
-            "package_key": "ring-0.17.14",
-            "kind": "normal",
-            "features": [
-              "wasm32_unknown_unknown_js"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": "cfg(all(target_family = \"wasm\", target_os = \"unknown\"))",
-            "tree": "target"
-          },
-          {
-            "name": "rustc_hash",
-            "package_key": "rustc-hash-2.1.3",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "rustls",
-            "package_key": "rustls-0.23.46",
-            "kind": "normal",
-            "features": [
-              "std"
-            ],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "slab",
-            "package_key": "slab-0.4.12",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "thiserror",
-            "package_key": "thiserror-2.0.21",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "tinyvec",
-            "package_key": "tinyvec-1.13.3",
-            "kind": "normal",
-            "features": [
-              "alloc",
-              "alloc"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "tracing",
-            "package_key": "tracing-0.1.44",
-            "kind": "normal",
-            "features": [
-              "std"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "ring",
-          "rustls-ring"
-        ]
-      },
-      "quinn-udp-0.5.16": {
-        "runtime_dependencies": [
-          {
-            "name": "libc",
-            "package_key": "libc-0.2.191",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "socket2",
-            "package_key": "socket2-0.6.5",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": "cfg(not(all(target_family = \"wasm\", target_os = \"unknown\")))",
-            "tree": "target"
-          },
-          {
-            "name": "tracing",
-            "package_key": "tracing-0.1.44",
-            "kind": "normal",
-            "features": [
-              "std"
-            ],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [
-          {
-            "name": "cfg_aliases",
-            "package_key": "cfg_aliases-0.2.2",
-            "kind": "build",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "host"
-          }
-        ],
-        "features": [
-          "tracing"
-        ]
       },
       "quote-1.0.47": {
         "runtime_dependencies": [
@@ -14646,28 +13160,6 @@
       "rand-0.10.4": {
         "runtime_dependencies": [
           {
-            "name": "chacha20",
-            "package_key": "chacha20-0.10.2",
-            "kind": "normal",
-            "features": [
-              "rng"
-            ],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "getrandom",
-            "package_key": "getrandom-0.4.3",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
             "name": "rand_core",
             "package_key": "rand_core-0.10.1",
             "kind": "normal",
@@ -14680,12 +13172,7 @@
         ],
         "build_dependencies": [],
         "features": [
-          "alloc",
-          "default",
-          "std",
-          "std_rng",
-          "sys_rng",
-          "thread_rng"
+          "alloc"
         ]
       },
       "rand-0.8.8": {
@@ -14870,38 +13357,6 @@
           "os_rng",
           "std"
         ]
-      },
-      "rand_pcg-0.10.2": {
-        "runtime_dependencies": [
-          {
-            "name": "rand_core",
-            "package_key": "rand_core-0.10.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
-      "rand_xorshift-0.5.0": {
-        "runtime_dependencies": [
-          {
-            "name": "rand_core",
-            "package_key": "rand_core-0.10.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
       },
       "rand_xoshiro-0.7.0": {
         "runtime_dependencies": [
@@ -15882,159 +14337,6 @@
         "build_dependencies": [],
         "features": []
       },
-      "rsa-0.9.10": {
-        "runtime_dependencies": [
-          {
-            "name": "const_oid",
-            "package_key": "const-oid-0.9.6",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "digest",
-            "package_key": "digest-0.10.7",
-            "kind": "normal",
-            "features": [
-              "alloc",
-              "oid"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "num_bigint",
-            "package_key": "num-bigint-dig-0.8.6",
-            "kind": "normal",
-            "features": [
-              "i128",
-              "prime",
-              "zeroize"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "num_integer",
-            "package_key": "num-integer-0.1.47",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "num_traits",
-            "package_key": "num-traits-0.2.19",
-            "kind": "normal",
-            "features": [
-              "libm"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "pkcs1",
-            "package_key": "pkcs1-0.7.5",
-            "kind": "normal",
-            "features": [
-              "alloc",
-              "pkcs8"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "pkcs8",
-            "package_key": "pkcs8-0.10.2",
-            "kind": "normal",
-            "features": [
-              "alloc"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "rand_core",
-            "package_key": "rand_core-0.6.4",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "signature",
-            "package_key": "signature-2.2.0",
-            "kind": "normal",
-            "features": [
-              "alloc",
-              "digest",
-              "rand_core"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "spki",
-            "package_key": "spki-0.7.3",
-            "kind": "normal",
-            "features": [
-              "alloc"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "subtle",
-            "package_key": "subtle-2.6.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "zeroize",
-            "package_key": "zeroize-1.9.1",
-            "kind": "normal",
-            "features": [
-              "alloc"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "default",
-          "pem",
-          "std",
-          "u64_digit"
-        ]
-      },
       "rusqlite-0.32.1": {
         "runtime_dependencies": [
           {
@@ -16141,7 +14443,6 @@
         ],
         "build_dependencies": [],
         "features": [
-          "maths",
           "serde",
           "std"
         ]
@@ -16284,9 +14585,7 @@
         "features": [
           "alloc",
           "default",
-          "std",
-          "web",
-          "web-time"
+          "std"
         ]
       },
       "rustls-webpki-0.103.17": {
@@ -16333,55 +14632,6 @@
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": []
-      },
-      "rusty-fork-0.3.1": {
-        "runtime_dependencies": [
-          {
-            "name": "fnv",
-            "package_key": "fnv-1.0.7",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "quick_error",
-            "package_key": "quick-error-1.2.3",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "tempfile",
-            "package_key": "tempfile-3.27.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "wait_timeout",
-            "package_key": "wait-timeout-0.2.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "timeout",
-          "wait-timeout"
-        ]
       },
       "rustybuzz-0.14.1": {
         "runtime_dependencies": [
@@ -18795,33 +17045,10 @@
         "features": []
       },
       "signature-2.2.0": {
-        "runtime_dependencies": [
-          {
-            "name": "digest",
-            "package_key": "digest-0.10.7",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "rand_core",
-            "package_key": "rand_core-0.6.4",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          }
-        ],
+        "runtime_dependencies": [],
         "build_dependencies": [],
         "features": [
           "alloc",
-          "digest",
-          "rand_core",
           "std"
         ]
       },
@@ -18907,23 +17134,11 @@
         ]
       },
       "smallvec-1.16.5": {
-        "runtime_dependencies": [
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.229",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          }
-        ],
+        "runtime_dependencies": [],
         "build_dependencies": [],
         "features": [
           "const_generics",
           "const_new",
-          "serde",
           "union"
         ]
       },
@@ -18994,28 +17209,6 @@
         ],
         "build_dependencies": [],
         "features": []
-      },
-      "spki-0.7.3": {
-        "runtime_dependencies": [
-          {
-            "name": "der",
-            "package_key": "der-0.7.10",
-            "kind": "normal",
-            "features": [
-              "oid"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "alloc",
-          "pem",
-          "std"
-        ]
       },
       "sqlx-0.8.6": {
         "runtime_dependencies": [
@@ -19432,7 +17625,6 @@
           "_rt-tokio",
           "_tls-rustls",
           "_tls-rustls-ring-webpki",
-          "any",
           "bigdecimal",
           "chrono",
           "crc",
@@ -19450,1095 +17642,6 @@
           "tokio-stream",
           "uuid",
           "webpki-roots"
-        ]
-      },
-      "sqlx-macros-0.8.6": {
-        "runtime_dependencies": [
-          {
-            "name": "proc_macro2",
-            "package_key": "proc-macro2-1.0.107",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "quote",
-            "package_key": "quote-1.0.47",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "sqlx_core",
-            "package_key": "sqlx-core-0.8.6",
-            "kind": "normal",
-            "features": [
-              "any"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "sqlx_macros_core",
-            "package_key": "sqlx-macros-core-0.8.6",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "syn",
-            "package_key": "syn-2.0.119",
-            "kind": "normal",
-            "features": [
-              "parsing",
-              "proc-macro"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "_rt-tokio",
-          "_tls-rustls-ring-webpki",
-          "bigdecimal",
-          "chrono",
-          "default",
-          "json",
-          "rust_decimal",
-          "sqlite",
-          "time",
-          "uuid"
-        ]
-      },
-      "sqlx-macros-core-0.8.6": {
-        "runtime_dependencies": [
-          {
-            "name": "dotenvy",
-            "package_key": "dotenvy-0.15.7",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "either",
-            "package_key": "either-1.19.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "heck",
-            "package_key": "heck-0.5.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "hex",
-            "package_key": "hex-0.4.3",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "once_cell",
-            "package_key": "once_cell-1.21.4",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "proc_macro2",
-            "package_key": "proc-macro2-1.0.107",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "quote",
-            "package_key": "quote-1.0.47",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.229",
-            "kind": "normal",
-            "features": [
-              "derive"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde_json",
-            "package_key": "serde_json-1.0.154",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "sha2",
-            "package_key": "sha2-0.10.9",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "sqlx_core",
-            "package_key": "sqlx-core-0.8.6",
-            "kind": "normal",
-            "features": [
-              "offline"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "sqlx_sqlite",
-            "package_key": "sqlx-sqlite-0.8.6",
-            "kind": "normal",
-            "features": [
-              "migrate",
-              "offline"
-            ],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "syn",
-            "package_key": "syn-2.0.119",
-            "kind": "normal",
-            "features": [
-              "clone-impls",
-              "derive",
-              "full",
-              "parsing",
-              "printing"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "tokio",
-            "package_key": "tokio-1.54.1",
-            "kind": "normal",
-            "features": [
-              "fs",
-              "io-util",
-              "net",
-              "rt",
-              "sync",
-              "time"
-            ],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "url",
-            "package_key": "url-2.5.8",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "_rt-tokio",
-          "_sqlite",
-          "_tls-rustls-ring-webpki",
-          "bigdecimal",
-          "chrono",
-          "default",
-          "json",
-          "rust_decimal",
-          "sqlite",
-          "sqlx-sqlite",
-          "time",
-          "tokio",
-          "uuid"
-        ]
-      },
-      "sqlx-mysql-0.8.6": {
-        "runtime_dependencies": [
-          {
-            "name": "atoi",
-            "package_key": "atoi-2.0.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "base64",
-            "package_key": "base64-0.22.1",
-            "kind": "normal",
-            "features": [
-              "std"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "bigdecimal",
-            "package_key": "bigdecimal-0.4.11",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "bitflags",
-            "package_key": "bitflags-2.13.2",
-            "kind": "normal",
-            "features": [
-              "serde"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "byteorder",
-            "package_key": "byteorder-1.5.0",
-            "kind": "normal",
-            "features": [
-              "std"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "bytes",
-            "package_key": "bytes-1.12.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "chrono",
-            "package_key": "chrono-0.4.45",
-            "kind": "normal",
-            "features": [
-              "clock",
-              "std"
-            ],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "crc",
-            "package_key": "crc-3.4.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "digest",
-            "package_key": "digest-0.10.7",
-            "kind": "normal",
-            "features": [
-              "std"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "dotenvy",
-            "package_key": "dotenvy-0.15.7",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "either",
-            "package_key": "either-1.19.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "futures_channel",
-            "package_key": "futures-channel-0.3.34",
-            "kind": "normal",
-            "features": [
-              "alloc",
-              "sink",
-              "std"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "futures_core",
-            "package_key": "futures-core-0.3.34",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "futures_io",
-            "package_key": "futures-io-0.3.34",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "futures_util",
-            "package_key": "futures-util-0.3.34",
-            "kind": "normal",
-            "features": [
-              "alloc",
-              "io",
-              "sink"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "generic_array",
-            "package_key": "generic-array-0.14.7",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "hex",
-            "package_key": "hex-0.4.3",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "hkdf",
-            "package_key": "hkdf-0.12.4",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "hmac",
-            "package_key": "hmac-0.12.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "itoa",
-            "package_key": "itoa-1.0.19",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "log",
-            "package_key": "log-0.4.35",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "md5",
-            "package_key": "md-5-0.10.6",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "memchr",
-            "package_key": "memchr-2.8.3",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "once_cell",
-            "package_key": "once_cell-1.21.4",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "percent_encoding",
-            "package_key": "percent-encoding-2.3.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "rand",
-            "package_key": "rand-0.8.8",
-            "kind": "normal",
-            "features": [
-              "std",
-              "std_rng"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "rsa",
-            "package_key": "rsa-0.9.10",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "rust_decimal",
-            "package_key": "rust_decimal-1.43.0",
-            "kind": "normal",
-            "features": [
-              "std"
-            ],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.229",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "sha1",
-            "package_key": "sha1-0.10.7",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "sha2",
-            "package_key": "sha2-0.10.9",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "smallvec",
-            "package_key": "smallvec-1.16.5",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "sqlx_core",
-            "package_key": "sqlx-core-0.8.6",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "stringprep",
-            "package_key": "stringprep-0.1.5",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "thiserror",
-            "package_key": "thiserror-2.0.21",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "time",
-            "package_key": "time-0.3.55",
-            "kind": "normal",
-            "features": [
-              "formatting",
-              "macros",
-              "parsing"
-            ],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "tracing",
-            "package_key": "tracing-0.1.44",
-            "kind": "normal",
-            "features": [
-              "log"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "uuid",
-            "package_key": "uuid-1.29.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "whoami",
-            "package_key": "whoami-1.6.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "bigdecimal",
-          "chrono",
-          "json",
-          "migrate",
-          "offline",
-          "rust_decimal",
-          "serde",
-          "time",
-          "uuid"
-        ]
-      },
-      "sqlx-postgres-0.8.6": {
-        "runtime_dependencies": [
-          {
-            "name": "atoi",
-            "package_key": "atoi-2.0.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "base64",
-            "package_key": "base64-0.22.1",
-            "kind": "normal",
-            "features": [
-              "std"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "bigdecimal",
-            "package_key": "bigdecimal-0.4.11",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "bitflags",
-            "package_key": "bitflags-2.13.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "byteorder",
-            "package_key": "byteorder-1.5.0",
-            "kind": "normal",
-            "features": [
-              "std"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "chrono",
-            "package_key": "chrono-0.4.45",
-            "kind": "normal",
-            "features": [
-              "clock",
-              "std"
-            ],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "crc",
-            "package_key": "crc-3.4.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "dotenvy",
-            "package_key": "dotenvy-0.15.7",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "futures_channel",
-            "package_key": "futures-channel-0.3.34",
-            "kind": "normal",
-            "features": [
-              "alloc",
-              "sink",
-              "std"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "futures_core",
-            "package_key": "futures-core-0.3.34",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "futures_util",
-            "package_key": "futures-util-0.3.34",
-            "kind": "normal",
-            "features": [
-              "alloc",
-              "io",
-              "sink"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "hex",
-            "package_key": "hex-0.4.3",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "hkdf",
-            "package_key": "hkdf-0.12.4",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "hmac",
-            "package_key": "hmac-0.12.1",
-            "kind": "normal",
-            "features": [
-              "reset"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "home",
-            "package_key": "home-0.5.12",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "itoa",
-            "package_key": "itoa-1.0.19",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "log",
-            "package_key": "log-0.4.35",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "md5",
-            "package_key": "md-5-0.10.6",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "memchr",
-            "package_key": "memchr-2.8.3",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "num_bigint",
-            "package_key": "num-bigint-0.4.8",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "once_cell",
-            "package_key": "once_cell-1.21.4",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "rand",
-            "package_key": "rand-0.8.8",
-            "kind": "normal",
-            "features": [
-              "std",
-              "std_rng"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "rust_decimal",
-            "package_key": "rust_decimal-1.43.0",
-            "kind": "normal",
-            "features": [
-              "std"
-            ],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.229",
-            "kind": "normal",
-            "features": [
-              "derive"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde_json",
-            "package_key": "serde_json-1.0.154",
-            "kind": "normal",
-            "features": [
-              "raw_value"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "sha2",
-            "package_key": "sha2-0.10.9",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "smallvec",
-            "package_key": "smallvec-1.16.5",
-            "kind": "normal",
-            "features": [
-              "serde"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "sqlx_core",
-            "package_key": "sqlx-core-0.8.6",
-            "kind": "normal",
-            "features": [
-              "json"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "stringprep",
-            "package_key": "stringprep-0.1.5",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "thiserror",
-            "package_key": "thiserror-2.0.21",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "time",
-            "package_key": "time-0.3.55",
-            "kind": "normal",
-            "features": [
-              "formatting",
-              "macros",
-              "parsing"
-            ],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "tracing",
-            "package_key": "tracing-0.1.44",
-            "kind": "normal",
-            "features": [
-              "log"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "uuid",
-            "package_key": "uuid-1.29.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "whoami",
-            "package_key": "whoami-1.6.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "bigdecimal",
-          "chrono",
-          "json",
-          "migrate",
-          "offline",
-          "rust_decimal",
-          "time",
-          "uuid"
         ]
       },
       "sqlx-sqlite-0.8.6": {
@@ -20763,8 +17866,6 @@
           "bundled",
           "chrono",
           "json",
-          "migrate",
-          "offline",
           "serde",
           "time",
           "uuid"
@@ -20922,42 +18023,6 @@
           {
             "name": "quote",
             "package_key": "quote-1.0.47",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
-      "stringprep-0.1.5": {
-        "runtime_dependencies": [
-          {
-            "name": "unicode_bidi",
-            "package_key": "unicode-bidi-0.3.18",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "unicode_normalization",
-            "package_key": "unicode-normalization-0.1.26",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "unicode_properties",
-            "package_key": "unicode-properties-0.1.5",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -22804,195 +19869,6 @@
           "engate"
         ]
       },
-      "tear-daemon-0.1.54": {
-        "runtime_dependencies": [
-          {
-            "name": "anyhow",
-            "package_key": "anyhow-1.0.104",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "blake3",
-            "package_key": "blake3-1.8.7",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "kanshou",
-            "package_key": "kanshou-0.1.11",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "nix",
-            "package_key": "nix-0.30.1",
-            "kind": "normal",
-            "features": [
-              "socket",
-              "term"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "notify",
-            "package_key": "notify-8.2.2",
-            "kind": "normal",
-            "features": [
-              "macos_fsevent"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "okiba",
-            "package_key": "okiba-0.2.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "praca",
-            "package_key": "praca-0.1.54",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.229",
-            "kind": "normal",
-            "features": [
-              "derive"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde_json",
-            "package_key": "serde_json-1.0.154",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde_norway",
-            "package_key": "serde_norway-0.9.42",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "tear_config",
-            "package_key": "tear-config-0.1.54",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "tear_core",
-            "package_key": "tear-core-0.1.54",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "makimono",
-            "package_key": "tear-makimono-0.1.54",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "tamotsu",
-            "package_key": "tear-tamotsu-0.1.54",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "tear_types",
-            "package_key": "tear-types-0.1.54",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "tokio",
-            "package_key": "tokio-1.54.1",
-            "kind": "normal",
-            "features": [
-              "macros",
-              "rt",
-              "time"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "tracing",
-            "package_key": "tracing-0.1.44",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "default"
-        ]
-      },
       "tear-makimono-0.1.54": {
         "runtime_dependencies": [
           {
@@ -23123,8 +19999,7 @@
         "build_dependencies": [],
         "features": [
           "default",
-          "schema",
-          "testing"
+          "schema"
         ]
       },
       "tear-tamotsu-0.1.54": {
@@ -23774,32 +20649,6 @@
           "zerovec"
         ]
       },
-      "tinytemplate-1.2.1": {
-        "runtime_dependencies": [
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.229",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde_json",
-            "package_key": "serde_json-1.0.154",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
       "tinyvec-1.13.3": {
         "runtime_dependencies": [],
         "build_dependencies": [],
@@ -24048,7 +20897,6 @@
           "signal-hook-registry",
           "socket2",
           "sync",
-          "test-util",
           "time",
           "tokio-macros",
           "windows-sys"
@@ -25283,11 +22131,6 @@
           "std"
         ]
       },
-      "unarray-0.1.4": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
-      },
       "uncased-0.9.10": {
         "runtime_dependencies": [],
         "build_dependencies": [
@@ -25311,7 +22154,6 @@
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": [
-          "default",
           "hardcoded-data",
           "std"
         ]
@@ -25336,33 +22178,10 @@
         "build_dependencies": [],
         "features": []
       },
-      "unicode-normalization-0.1.26": {
-        "runtime_dependencies": [
-          {
-            "name": "tinyvec",
-            "package_key": "tinyvec-1.13.3",
-            "kind": "normal",
-            "features": [
-              "alloc"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "default",
-          "std"
-        ]
-      },
       "unicode-properties-0.1.5": {
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": [
-          "default",
-          "emoji",
           "general-category"
         ]
       },
@@ -26448,22 +23267,6 @@
         "build_dependencies": [],
         "features": []
       },
-      "wait-timeout-0.2.1": {
-        "runtime_dependencies": [
-          {
-            "name": "libc",
-            "package_key": "libc-0.2.191",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": "cfg(unix)",
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
       "walkdir-2.5.0": {
         "runtime_dependencies": [
           {
@@ -26801,11 +23604,6 @@
           "std",
           "thiserror"
         ]
-      },
-      "whoami-1.6.1": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
       },
       "wide-0.7.33": {
         "runtime_dependencies": [
@@ -27252,14 +24050,6 @@
         ],
         "build_dependencies": [],
         "features": []
-      },
-      "zlib-rs-0.6.8": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": [
-          "rust-allocator",
-          "std"
-        ]
       },
       "zmij-1.0.23": {
         "runtime_dependencies": [],
@@ -27862,34 +24652,6 @@
             ],
             "build_dependencies": [],
             "features": []
-          },
-          "chacha20-0.10.2": {
-            "runtime_dependencies": [
-              {
-                "name": "cfg_if",
-                "package_key": "cfg-if-1.0.5",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "rand_core",
-                "package_key": "rand_core-0.10.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "rng"
-            ]
           },
           "core-foundation-0.10.1": {
             "runtime_dependencies": [
@@ -28829,6 +25591,18 @@
                   "derive"
                 ],
                 "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "chrono",
+                "package_key": "chrono-0.4.45",
+                "kind": "normal",
+                "features": [
+                  "std"
+                ],
+                "uses_default_features": false,
                 "optional": false,
                 "target": null,
                 "tree": "target"
@@ -30636,46 +27410,6 @@
               "bitflags"
             ]
           },
-          "objc2-core-data-0.2.2": {
-            "runtime_dependencies": [
-              {
-                "name": "bitflags",
-                "package_key": "bitflags-2.13.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "objc2",
-                "package_key": "objc2-0.5.3",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "objc2_foundation",
-                "package_key": "objc2-foundation-0.2.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "alloc",
-              "bitflags",
-              "std"
-            ]
-          },
           "objc2-core-data-0.3.2": {
             "runtime_dependencies": [
               {
@@ -30991,38 +27725,6 @@
               "std"
             ]
           },
-          "objc2-core-image-0.2.2": {
-            "runtime_dependencies": [
-              {
-                "name": "objc2",
-                "package_key": "objc2-0.5.3",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "objc2_foundation",
-                "package_key": "objc2-foundation-0.2.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "CIColor",
-              "CIContext",
-              "CIImage",
-              "alloc",
-              "std"
-            ]
-          },
           "objc2-core-image-0.3.2": {
             "runtime_dependencies": [
               {
@@ -31285,7 +27987,6 @@
               "NSKeyValueObserving",
               "NSLocale",
               "NSNotification",
-              "NSNull",
               "NSObjCRuntime",
               "NSObject",
               "NSOperation",
@@ -31571,84 +28272,6 @@
               "std"
             ]
           },
-          "objc2-io-surface-0.3.2": {
-            "runtime_dependencies": [
-              {
-                "name": "bitflags",
-                "package_key": "bitflags-2.13.2",
-                "kind": "normal",
-                "features": [
-                  "std"
-                ],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "objc2",
-                "package_key": "objc2-0.6.5",
-                "kind": "normal",
-                "features": [
-                  "std"
-                ],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "IOSurfaceRef",
-              "bitflags",
-              "objc2"
-            ]
-          },
-          "objc2-metal-0.2.2": {
-            "runtime_dependencies": [
-              {
-                "name": "bitflags",
-                "package_key": "bitflags-2.13.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "objc2",
-                "package_key": "objc2-0.5.3",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "objc2_foundation",
-                "package_key": "objc2-foundation-0.2.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "MTLCommandQueue",
-              "MTLDevice",
-              "MTLResource",
-              "MTLTexture",
-              "alloc",
-              "bitflags",
-              "std"
-            ]
-          },
           "objc2-metal-0.3.2": {
             "runtime_dependencies": [
               {
@@ -31695,49 +28318,6 @@
               "MTLLibrary",
               "MTLResource",
               "bitflags"
-            ]
-          },
-          "objc2-quartz-core-0.2.2": {
-            "runtime_dependencies": [
-              {
-                "name": "bitflags",
-                "package_key": "bitflags-2.13.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "objc2",
-                "package_key": "objc2-0.5.3",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "objc2_foundation",
-                "package_key": "objc2-foundation-0.2.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "CADisplayLink",
-              "CALayer",
-              "CATransform3D",
-              "alloc",
-              "bitflags",
-              "std"
             ]
           },
           "objc2-quartz-core-0.3.2": {
@@ -32088,8 +28668,7 @@
             "features": [
               "alloc",
               "default",
-              "dev_urandom_fallback",
-              "wasm32_unknown_unknown_js"
+              "dev_urandom_fallback"
             ]
           },
           "rustix-1.1.6": {
@@ -33955,34 +30534,6 @@
             "build_dependencies": [],
             "features": []
           },
-          "chacha20-0.10.2": {
-            "runtime_dependencies": [
-              {
-                "name": "cfg_if",
-                "package_key": "cfg-if-1.0.5",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "rand_core",
-                "package_key": "rand_core-0.10.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "rng"
-            ]
-          },
           "cpufeatures-0.2.17": {
             "runtime_dependencies": [
               {
@@ -34702,6 +31253,18 @@
                   "derive"
                 ],
                 "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "chrono",
+                "package_key": "chrono-0.4.45",
+                "kind": "normal",
+                "features": [
+                  "std"
+                ],
+                "uses_default_features": false,
                 "optional": false,
                 "target": null,
                 "tree": "target"
@@ -35945,8 +32508,7 @@
             "features": [
               "alloc",
               "default",
-              "dev_urandom_fallback",
-              "wasm32_unknown_unknown_js"
+              "dev_urandom_fallback"
             ]
           },
           "roxmltree-0.20.0": {
@@ -38830,34 +35392,6 @@
             "build_dependencies": [],
             "features": []
           },
-          "chacha20-0.10.2": {
-            "runtime_dependencies": [
-              {
-                "name": "cfg_if",
-                "package_key": "cfg-if-1.0.5",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "rand_core",
-                "package_key": "rand_core-0.10.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "rng"
-            ]
-          },
           "cpufeatures-0.2.17": {
             "runtime_dependencies": [
               {
@@ -39577,6 +36111,18 @@
                   "derive"
                 ],
                 "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "chrono",
+                "package_key": "chrono-0.4.45",
+                "kind": "normal",
+                "features": [
+                  "std"
+                ],
+                "uses_default_features": false,
                 "optional": false,
                 "target": null,
                 "tree": "target"
@@ -40699,8 +37245,7 @@
             "features": [
               "alloc",
               "default",
-              "dev_urandom_fallback",
-              "wasm32_unknown_unknown_js"
+              "dev_urandom_fallback"
             ]
           },
           "roxmltree-0.20.0": {
@@ -43464,44 +40009,6 @@
             "build_dependencies": [],
             "features": []
           },
-          "chacha20-0.10.2": {
-            "runtime_dependencies": [
-              {
-                "name": "cfg_if",
-                "package_key": "cfg-if-1.0.5",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "cpufeatures",
-                "package_key": "cpufeatures-0.3.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(any(target_arch = \"x86_64\", target_arch = \"x86\"))",
-                "tree": "target"
-              },
-              {
-                "name": "rand_core",
-                "package_key": "rand_core-0.10.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "rng"
-            ]
-          },
           "core-foundation-0.10.1": {
             "runtime_dependencies": [
               {
@@ -44472,6 +40979,18 @@
                   "derive"
                 ],
                 "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "chrono",
+                "package_key": "chrono-0.4.45",
+                "kind": "normal",
+                "features": [
+                  "std"
+                ],
+                "uses_default_features": false,
                 "optional": false,
                 "target": null,
                 "tree": "target"
@@ -46279,46 +42798,6 @@
               "bitflags"
             ]
           },
-          "objc2-core-data-0.2.2": {
-            "runtime_dependencies": [
-              {
-                "name": "bitflags",
-                "package_key": "bitflags-2.13.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "objc2",
-                "package_key": "objc2-0.5.3",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "objc2_foundation",
-                "package_key": "objc2-foundation-0.2.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "alloc",
-              "bitflags",
-              "std"
-            ]
-          },
           "objc2-core-data-0.3.2": {
             "runtime_dependencies": [
               {
@@ -46634,38 +43113,6 @@
               "std"
             ]
           },
-          "objc2-core-image-0.2.2": {
-            "runtime_dependencies": [
-              {
-                "name": "objc2",
-                "package_key": "objc2-0.5.3",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "objc2_foundation",
-                "package_key": "objc2-foundation-0.2.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "CIColor",
-              "CIContext",
-              "CIImage",
-              "alloc",
-              "std"
-            ]
-          },
           "objc2-core-image-0.3.2": {
             "runtime_dependencies": [
               {
@@ -46928,7 +43375,6 @@
               "NSKeyValueObserving",
               "NSLocale",
               "NSNotification",
-              "NSNull",
               "NSObjCRuntime",
               "NSObject",
               "NSOperation",
@@ -47214,84 +43660,6 @@
               "std"
             ]
           },
-          "objc2-io-surface-0.3.2": {
-            "runtime_dependencies": [
-              {
-                "name": "bitflags",
-                "package_key": "bitflags-2.13.2",
-                "kind": "normal",
-                "features": [
-                  "std"
-                ],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "objc2",
-                "package_key": "objc2-0.6.5",
-                "kind": "normal",
-                "features": [
-                  "std"
-                ],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "IOSurfaceRef",
-              "bitflags",
-              "objc2"
-            ]
-          },
-          "objc2-metal-0.2.2": {
-            "runtime_dependencies": [
-              {
-                "name": "bitflags",
-                "package_key": "bitflags-2.13.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "objc2",
-                "package_key": "objc2-0.5.3",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "objc2_foundation",
-                "package_key": "objc2-foundation-0.2.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "MTLCommandQueue",
-              "MTLDevice",
-              "MTLResource",
-              "MTLTexture",
-              "alloc",
-              "bitflags",
-              "std"
-            ]
-          },
           "objc2-metal-0.3.2": {
             "runtime_dependencies": [
               {
@@ -47338,49 +43706,6 @@
               "MTLLibrary",
               "MTLResource",
               "bitflags"
-            ]
-          },
-          "objc2-quartz-core-0.2.2": {
-            "runtime_dependencies": [
-              {
-                "name": "bitflags",
-                "package_key": "bitflags-2.13.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "objc2",
-                "package_key": "objc2-0.5.3",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "objc2_foundation",
-                "package_key": "objc2-foundation-0.2.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "CADisplayLink",
-              "CALayer",
-              "CATransform3D",
-              "alloc",
-              "bitflags",
-              "std"
             ]
           },
           "objc2-quartz-core-0.3.2": {
@@ -47711,8 +44036,7 @@
             "features": [
               "alloc",
               "default",
-              "dev_urandom_fallback",
-              "wasm32_unknown_unknown_js"
+              "dev_urandom_fallback"
             ]
           },
           "rustix-1.1.6": {
@@ -49631,44 +45955,6 @@
             "build_dependencies": [],
             "features": []
           },
-          "chacha20-0.10.2": {
-            "runtime_dependencies": [
-              {
-                "name": "cfg_if",
-                "package_key": "cfg-if-1.0.5",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "cpufeatures",
-                "package_key": "cpufeatures-0.3.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(any(target_arch = \"x86_64\", target_arch = \"x86\"))",
-                "tree": "target"
-              },
-              {
-                "name": "rand_core",
-                "package_key": "rand_core-0.10.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "rng"
-            ]
-          },
           "cpufeatures-0.2.17": {
             "runtime_dependencies": [],
             "build_dependencies": [],
@@ -50420,6 +46706,18 @@
                   "derive"
                 ],
                 "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "chrono",
+                "package_key": "chrono-0.4.45",
+                "kind": "normal",
+                "features": [
+                  "std"
+                ],
+                "uses_default_features": false,
                 "optional": false,
                 "target": null,
                 "tree": "target"
@@ -51643,8 +47941,7 @@
             "features": [
               "alloc",
               "default",
-              "dev_urandom_fallback",
-              "wasm32_unknown_unknown_js"
+              "dev_urandom_fallback"
             ]
           },
           "roxmltree-0.20.0": {
@@ -54581,44 +50878,6 @@
             "build_dependencies": [],
             "features": []
           },
-          "chacha20-0.10.2": {
-            "runtime_dependencies": [
-              {
-                "name": "cfg_if",
-                "package_key": "cfg-if-1.0.5",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "cpufeatures",
-                "package_key": "cpufeatures-0.3.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(any(target_arch = \"x86_64\", target_arch = \"x86\"))",
-                "tree": "target"
-              },
-              {
-                "name": "rand_core",
-                "package_key": "rand_core-0.10.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "rng"
-            ]
-          },
           "cpufeatures-0.2.17": {
             "runtime_dependencies": [],
             "build_dependencies": [],
@@ -55370,6 +51629,18 @@
                   "derive"
                 ],
                 "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "chrono",
+                "package_key": "chrono-0.4.45",
+                "kind": "normal",
+                "features": [
+                  "std"
+                ],
+                "uses_default_features": false,
                 "optional": false,
                 "target": null,
                 "tree": "target"
@@ -56472,8 +52743,7 @@
             "features": [
               "alloc",
               "default",
-              "dev_urandom_fallback",
-              "wasm32_unknown_unknown_js"
+              "dev_urandom_fallback"
             ]
           },
           "roxmltree-0.20.0": {
@@ -58746,9 +55016,6 @@
     "allocator-api2-0.2.21": {
       "edition": "2018"
     },
-    "anes-0.1.6": {
-      "edition": "2018"
-    },
     "anstream-1.0.0": {
       "edition": "2021"
     },
@@ -58831,9 +55098,6 @@
     "base64-0.23.1": {
       "edition": "2021"
     },
-    "base64ct-1.8.3": {
-      "edition": "2024"
-    },
     "bigdecimal-0.4.11": {
       "edition": "2015",
       "build_script": "build.rs"
@@ -58841,14 +55105,8 @@
     "bincode-1.3.3": {
       "edition": "2015"
     },
-    "bit-set-0.11.1": {
-      "edition": "2021"
-    },
     "bit-set-0.8.0": {
       "edition": "2015"
-    },
-    "bit-vec-0.10.2": {
-      "edition": "2021"
     },
     "bit-vec-0.8.0": {
       "edition": "2015"
@@ -58948,20 +55206,6 @@
     "blue-lang-waku-0.0.169": {
       "edition": "2021"
     },
-    "borsh-1.8.1": {
-      "edition": "2018",
-      "build_script": "build.rs",
-      "binaries": [
-        {
-          "name": "generate_schema_schema",
-          "path": "src/generate_schema_schema.rs"
-        }
-      ]
-    },
-    "borsh-derive-1.8.1": {
-      "edition": "2018",
-      "proc_macro": true
-    },
     "brotli-9.1.3": {
       "edition": "2015",
       "binaries": [
@@ -59000,9 +55244,6 @@
       "edition": "2018",
       "proc_macro": true
     },
-    "byteorder-1.5.0": {
-      "edition": "2021"
-    },
     "byteorder-lite-0.1.0": {
       "edition": "2021"
     },
@@ -59015,9 +55256,6 @@
     "calloop-wayland-source-0.3.0": {
       "edition": "2021"
     },
-    "cast-0.3.0": {
-      "edition": "2018"
-    },
     "cc-1.11.2": {
       "edition": "2021"
     },
@@ -59029,9 +55267,6 @@
     },
     "cfg_aliases-0.2.2": {
       "edition": "2018"
-    },
-    "chacha20-0.10.2": {
-      "edition": "2024"
     },
     "chrono-0.4.45": {
       "edition": "2021"
@@ -59075,9 +55310,6 @@
     },
     "compression-core-0.4.34": {
       "edition": "2018"
-    },
-    "const-oid-0.9.6": {
-      "edition": "2021"
     },
     "const-str-1.1.0": {
       "edition": "2021"
@@ -59134,12 +55366,6 @@
     "crc32fast-1.5.5": {
       "edition": "2021",
       "build_script": "build.rs"
-    },
-    "criterion-0.5.1": {
-      "edition": "2018"
-    },
-    "criterion-plot-0.5.0": {
-      "edition": "2018"
     },
     "crossbeam-queue-0.3.14": {
       "edition": "2021"
@@ -59205,9 +55431,6 @@
     },
     "data-encoding-2.11.1": {
       "edition": "2018"
-    },
-    "der-0.7.10": {
-      "edition": "2021"
     },
     "deranged-0.5.9": {
       "edition": "2024"
@@ -59538,12 +55761,6 @@
     "hayai-0.1.4": {
       "edition": "2024"
     },
-    "headers-0.4.2": {
-      "edition": "2018"
-    },
-    "headers-core-0.3.0": {
-      "edition": "2015"
-    },
     "heck-0.4.1": {
       "edition": "2018"
     },
@@ -59554,9 +55771,6 @@
       "edition": "2018"
     },
     "hexf-parse-0.2.1": {
-      "edition": "2018"
-    },
-    "hkdf-0.12.4": {
       "edition": "2018"
     },
     "hmac-0.12.1": {
@@ -59584,16 +55798,10 @@
       "edition": "2018",
       "build_script": "build.rs"
     },
-    "httpdate-1.0.3": {
-      "edition": "2021"
-    },
     "humantime-2.4.0": {
       "edition": "2021"
     },
     "hyper-1.12.0": {
-      "edition": "2021"
-    },
-    "hyper-http-proxy-1.2.0": {
       "edition": "2021"
     },
     "hyper-rustls-0.27.10": {
@@ -59683,9 +55891,6 @@
     },
     "is-docker-0.2.0": {
       "edition": "2015"
-    },
-    "is-terminal-0.4.17": {
-      "edition": "2018"
     },
     "is-wsl-0.4.0": {
       "edition": "2015"
@@ -59828,14 +56033,8 @@
     "lru-0.12.5": {
       "edition": "2015"
     },
-    "lru-slab-0.1.3": {
-      "edition": "2021"
-    },
     "mac-0.1.1": {
       "edition": "2015"
-    },
-    "mac_address-1.2.1": {
-      "edition": "2018"
     },
     "mado-0.1.226": {
       "edition": "2024",
@@ -59873,13 +56072,6 @@
     },
     "matchers-0.2.0": {
       "edition": "2018"
-    },
-    "md-5-0.10.6": {
-      "edition": "2018",
-      "lib_target": {
-        "name": "md5",
-        "path": "src/lib.rs"
-      }
     },
     "mekuri-0.1.2": {
       "edition": "2024"
@@ -59960,17 +56152,10 @@
     "num-bigint-0.4.8": {
       "edition": "2021"
     },
-    "num-bigint-dig-0.8.6": {
-      "edition": "2021",
-      "build_script": "build.rs"
-    },
     "num-conv-0.2.2": {
       "edition": "2021"
     },
     "num-integer-0.1.47": {
-      "edition": "2018"
-    },
-    "num-iter-0.1.46": {
       "edition": "2018"
     },
     "num-traits-0.2.19": {
@@ -60001,9 +56186,6 @@
     "objc2-cloud-kit-0.3.2": {
       "edition": "2021"
     },
-    "objc2-core-data-0.2.2": {
-      "edition": "2021"
-    },
     "objc2-core-data-0.3.2": {
       "edition": "2021"
     },
@@ -60011,9 +56193,6 @@
       "edition": "2021"
     },
     "objc2-core-graphics-0.3.2": {
-      "edition": "2021"
-    },
-    "objc2-core-image-0.2.2": {
       "edition": "2021"
     },
     "objc2-core-image-0.3.2": {
@@ -60040,16 +56219,7 @@
     "objc2-foundation-0.3.2": {
       "edition": "2021"
     },
-    "objc2-io-surface-0.3.2": {
-      "edition": "2021"
-    },
-    "objc2-metal-0.2.2": {
-      "edition": "2021"
-    },
     "objc2-metal-0.3.2": {
-      "edition": "2021"
-    },
-    "objc2-quartz-core-0.2.2": {
       "edition": "2021"
     },
     "objc2-quartz-core-0.3.2": {
@@ -60067,9 +56237,6 @@
     },
     "once_cell-1.21.4": {
       "edition": "2021"
-    },
-    "oorandom-11.1.5": {
-      "edition": "2018"
     },
     "open-5.4.5": {
       "edition": "2018",
@@ -60174,9 +56341,6 @@
     "pem-3.0.6": {
       "edition": "2021"
     },
-    "pem-rfc7468-0.7.0": {
-      "edition": "2021"
-    },
     "percent-encoding-2.3.2": {
       "edition": "2018"
     },
@@ -60196,9 +56360,6 @@
     "pest_stack_guard-1.0.1": {
       "edition": "2021",
       "build_script": "build.rs"
-    },
-    "pgvector-0.4.2": {
-      "edition": "2021"
     },
     "phf-0.11.3": {
       "edition": "2021"
@@ -60246,12 +56407,6 @@
     },
     "pin-project-lite-0.2.17": {
       "edition": "2018"
-    },
-    "pkcs1-0.7.5": {
-      "edition": "2021"
-    },
-    "pkcs8-0.10.2": {
-      "edition": "2021"
     },
     "pkg-config-0.3.34": {
       "edition": "2021"
@@ -60336,9 +56491,6 @@
     "profiling-1.0.18": {
       "edition": "2018"
     },
-    "proptest-1.12.0": {
-      "edition": "2021"
-    },
     "psl-types-2.0.11": {
       "edition": "2018"
     },
@@ -60355,9 +56507,6 @@
     "quantette-0.6.0": {
       "edition": "2024"
     },
-    "quick-error-1.2.3": {
-      "edition": "2015"
-    },
     "quick-error-2.0.1": {
       "edition": "2018"
     },
@@ -60366,17 +56515,6 @@
     },
     "quick-xml-0.41.0": {
       "edition": "2021"
-    },
-    "quinn-0.11.12": {
-      "edition": "2021",
-      "build_script": "build.rs"
-    },
-    "quinn-proto-0.11.19": {
-      "edition": "2021"
-    },
-    "quinn-udp-0.5.16": {
-      "edition": "2021",
-      "build_script": "build.rs"
     },
     "quote-1.0.47": {
       "edition": "2021",
@@ -60409,12 +56547,6 @@
     },
     "rand_core-0.9.5": {
       "edition": "2021"
-    },
-    "rand_pcg-0.10.2": {
-      "edition": "2024"
-    },
-    "rand_xorshift-0.5.0": {
-      "edition": "2024"
     },
     "rand_xoshiro-0.7.0": {
       "edition": "2021"
@@ -60476,9 +56608,6 @@
     "roxmltree-0.20.0": {
       "edition": "2021"
     },
-    "rsa-0.9.10": {
-      "edition": "2021"
-    },
     "rusqlite-0.32.1": {
       "edition": "2021"
     },
@@ -60524,9 +56653,6 @@
       "edition": "2018",
       "proc_macro": true,
       "build_script": "build/build.rs"
-    },
-    "rusty-fork-0.3.1": {
-      "edition": "2018"
     },
     "rustybuzz-0.14.1": {
       "edition": "2021"
@@ -60755,26 +56881,10 @@
         "path": "lib.rs"
       }
     },
-    "spki-0.7.3": {
-      "edition": "2021"
-    },
     "sqlx-0.8.6": {
       "edition": "2021"
     },
     "sqlx-core-0.8.6": {
-      "edition": "2021"
-    },
-    "sqlx-macros-0.8.6": {
-      "edition": "2021",
-      "proc_macro": true
-    },
-    "sqlx-macros-core-0.8.6": {
-      "edition": "2021"
-    },
-    "sqlx-mysql-0.8.6": {
-      "edition": "2021"
-    },
-    "sqlx-postgres-0.8.6": {
       "edition": "2021"
     },
     "sqlx-sqlite-0.8.6": {
@@ -60802,9 +56912,6 @@
         "name": "string_cache_codegen",
         "path": "lib.rs"
       }
-    },
-    "stringprep-0.1.5": {
-      "edition": "2015"
     },
     "strsim-0.11.1": {
       "edition": "2015"
@@ -60921,9 +57028,6 @@
     "tear-core-0.1.54": {
       "edition": "2024"
     },
-    "tear-daemon-0.1.54": {
-      "edition": "2024"
-    },
     "tear-makimono-0.1.54": {
       "edition": "2024",
       "lib_target": {
@@ -61002,9 +57106,6 @@
     },
     "tinystr-0.8.5": {
       "edition": "2021"
-    },
-    "tinytemplate-1.2.1": {
-      "edition": "2015"
     },
     "tinyvec-1.13.3": {
       "edition": "2018"
@@ -61117,9 +57218,6 @@
     "ucd-trie-0.1.7": {
       "edition": "2021"
     },
-    "unarray-0.1.4": {
-      "edition": "2018"
-    },
     "uncased-0.9.10": {
       "edition": "2018",
       "build_script": "build.rs"
@@ -61138,9 +57236,6 @@
     },
     "unicode-linebreak-0.1.5": {
       "edition": "2021"
-    },
-    "unicode-normalization-0.1.26": {
-      "edition": "2018"
     },
     "unicode-properties-0.1.5": {
       "edition": "2021"
@@ -61250,23 +57345,6 @@
     },
     "wadachi-spec-0.1.7": {
       "edition": "2024"
-    },
-    "wait-timeout-0.2.1": {
-      "edition": "2015",
-      "binaries": [
-        {
-          "name": "exit",
-          "path": "src/bin/exit.rs"
-        },
-        {
-          "name": "reader",
-          "path": "src/bin/reader.rs"
-        },
-        {
-          "name": "sleep",
-          "path": "src/bin/sleep.rs"
-        }
-      ]
     },
     "walkdir-2.5.0": {
       "edition": "2018"
@@ -61381,9 +57459,6 @@
         }
       ]
     },
-    "whoami-1.6.1": {
-      "edition": "2018"
-    },
     "wide-0.7.33": {
       "edition": "2018"
     },
@@ -61468,9 +57543,6 @@
     "zerovec-derive-0.11.7": {
       "edition": "2021",
       "proc_macro": true
-    },
-    "zlib-rs-0.6.8": {
-      "edition": "2021"
     },
     "zmij-1.0.23": {
       "edition": "2021",
