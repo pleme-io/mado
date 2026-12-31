@@ -47,7 +47,7 @@ panels:
 | `max_rows` | `8` | Lines drawn, 1 to 60. The rest become one `+N` line. |
 | `font_scale` | `0.85` | Factor of the terminal font, 0.5 to 2.0. |
 | `margin` | `10` | Logical pixels to the window edge, 0 to 400. |
-| `opacity` | `0.94` | Opacity of the card. The text stays at full strength. |
+| `opacity` | `0.94` | Opacity of the card, as the eye sees it: at 0.94 the text behind is all but gone. The panel's own text stays at full strength. |
 | `show` | `content` | `content` hides a panel with no title and no lines. `always` draws it, with `no data yet` before the first document. |
 | `dodge` | `slide` | With the terminal caret under it: `slide` to the other side, `fade`, or `none`. |
 | `open` | `click` | How a line's link opens: `click`, `modifier_click` (`links.modifier`), or `none`. |

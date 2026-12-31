@@ -1,4 +1,5 @@
 use egaku::Rect;
+use ishou_tokens::space::srgb_channel_to_linear;
 
 use super::config::OpenOn;
 use super::document::Tone;
@@ -11,6 +12,10 @@ use crate::terminal::Color;
 const STALE_INK: f32 = 0.5;
 const IDLE_RULE: f32 = 0.35;
 const BORDER_INK: f32 = 0.7;
+
+fn cover(opacity: f32) -> f32 {
+    1.0 - srgb_channel_to_linear(1.0 - opacity)
+}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Palette {
@@ -138,7 +143,7 @@ impl Scene {
             Tone::Plain => palette.border,
             tone => palette.tone(tone),
         };
-        let solid = view.item.opacity * placed.alpha;
+        let solid = cover(view.item.opacity) * placed.alpha;
         self.fills.push(Fill {
             rect: r,
             color: palette.card,
@@ -335,6 +340,22 @@ mod tests {
         assert_eq!(mark.color, palette().warn);
         assert!((mark.alpha - 1.0).abs() < f32::EPSILON);
         assert_eq!(mark.y, ink(&s, "builds").y);
+    }
+
+    #[test]
+    fn the_eye_sees_no_more_of_what_is_behind_a_card_than_its_opacity_says() {
+        let lin = srgb_channel_to_linear;
+        let (card, bright) = (59.0 / 255.0, 236.0 / 255.0);
+        for step in 0..=20 {
+            let opacity = step as f32 / 20.0;
+            let solid = cover(opacity);
+            let seen = lin(card) * solid + lin(bright) * (1.0 - solid);
+            let most = card + (bright - card) * (1.0 - opacity);
+            assert!(seen <= lin(most) + 1e-4, "{opacity}: {seen}");
+        }
+        assert_eq!((cover(0.0), cover(1.0)), (0.0, 1.0));
+        let s = drawn(PanelItem::default(), T0, None, None);
+        assert_eq!(s.fills[0].alpha, cover(PanelItem::default().opacity));
     }
 
     #[test]
