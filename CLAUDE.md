@@ -1,25 +1,7 @@
 # Mado (窓) — GPU-Rendered Terminal Emulator
 
+> **Moving the tear or izumi pin?** Read [`docs/SIBLING-PINS.md`](./docs/SIBLING-PINS.md) first.
 
-> **Both sibling pins are current as of 2026-07-31** — `tear@1c1007d` and
-> `izumi@c2b48c0`. For one session each pin lagged its own absorbed source
-> on purpose, because committing a lock that names an unfetchable rev is
-> worse than one naming a stale rev; verification ran under a `--config
-> patch` override until the siblings were pushed.
->
-> Two things learned there, kept because they will recur:
->
-> **A `--config patch` override is not sticky.** Any plain `cargo`
-> invocation interleaved with the patched ones re-resolves against the
-> pinned rev and silently rewrites `Cargo.lock` back. It surfaces as a
-> genuine `no method named …` against the old crate, NOT as
-> `Patch … was not used` — so the obvious check does not catch it.
->
-> **Absorbing a signature ahead of its pin makes the tree red in exactly one
-> direction.** Bumping izumi alone still failed with `this method takes 4
-> arguments but 5 arguments were supplied`, because the tear pin had not
-> moved yet. Both halves have to land together; the compiler is what
-> enforces it, not the note.
 A GPU-accelerated terminal emulator built in pure Rust. Follows Ghostty's philosophy
 of speed + features + native UI without compromise, plus an embedded MCP server,
 an embedded vigy reconciler, and deep Nix integration that no competitor offers.
@@ -162,7 +144,7 @@ Config <-- shikumi (hot-reload, ArcSwap) <-- ~/.config/mado/mado.yaml
 | `url.rs` | ~530 | Per-row URL detection for the always-on link tint | `DetectedUrl`, `detect_urls_in_row` |
 | `links.rs` | ~1200 | Clickable links: URLs, `file://`, absolute / `~/` / cwd-relative paths that exist, `path:line[:col]` and `path(line,col)`, quoted paths with spaces, OSC 8 spans, all across soft-wrapped rows; and the typed open plan (OS opener or editor) | `LogicalLine`, `Link`, `LinkTarget`, `HoverLink`, `open_plan` |
 | `panels/` | ~2,900 | Declared text panels: document, staleness, corners, click zones, file watcher | `PanelStore`, `PanelItem`, `Document`, `Feed`, `Scene` |
-| `inside.rs` | ~500 | `mado inside`: this build drawn in a pane of an older window through madori's `Host` seam; its own sessions, config scope and kanshou name; `--still` writes a picture with no terminal ([`docs/INSIDE.md`](./docs/INSIDE.md)) | `InsideArgs`, `Still`, `window_name()` |
+| `inside.rs` | ~500 | `mado inside`: this build in a pane of an older window, through madori's `Host` seam | `InsideArgs`, `Still`, `window_name()` |
 | `platform.rs` | ~1,720 | Platform-native integration | objc2 bindings (macOS styling, dark mode, dock badge, menus); 3 `unsafe` sites |
 | `module/default.nix` | | Home-manager module | `blackmatter.components.mado.*` |
 
@@ -480,10 +462,8 @@ Panels (`docs/PANELS.md`): `panels.items` declares small text windows in the cor
 A file, a vigy (`mado_panel`) or an MCP tool (`panel_set`) writes the JSON document. A
 stale document stays, dimmed, and says for how long. No item means no work.
 
-Try a new build without closing the window (`docs/INSIDE.md`): run `mado inside` in a
-pane. `Ctrl-] q` leaves. An agent uses `mado inside --still FILE.png`, or
-`MADO_WINDOW=mado-inside mado mcp` to steer a running one; `tear_*` tools are refused
-there, because the daemon holds the outer window's sessions.
+Try a new build without closing the window: `mado inside` in a pane (`Ctrl-] q`
+leaves; `--still FILE.png` for an agent). [`docs/INSIDE.md`](./docs/INSIDE.md).
 
 Link knobs (under `links`): `enabled`, `highlight` (always-on tint and
 underline for URLs and OSC 8 cells), `open_on_click` (a plain click opens;
