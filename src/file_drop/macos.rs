@@ -278,6 +278,22 @@ mod seam {
     }
 
     #[cfg(test)]
+    pub(super) fn scratch_pasteboard() -> Option<Retained<NSPasteboard>> {
+        let made: Option<Retained<NSPasteboard>> =
+            unsafe { objc2::msg_send![NSPasteboard::class(), pasteboardWithUniqueName] };
+        if let Some(pb) = &made {
+            pb.clearContents();
+        } else {
+            assert!(
+                std::env::var_os("NIX_BUILD_TOP").is_some(),
+                "macOS gave no pasteboard"
+            );
+            eprintln!("skipped: pasteboard server (a nix build has none)");
+        }
+        made
+    }
+
+    #[cfg(test)]
     mod tests {
         use super::*;
         use objc2::msg_send;
@@ -354,8 +370,9 @@ mod seam {
         #[test]
         fn the_taken_over_delegate_accepts_and_lands_a_png_only_drag() {
             let delegate = stand_in_delegate();
-            let pb = NSPasteboard::pasteboardWithUniqueName();
-            pb.clearContents();
+            let Some(pb) = super::scratch_pasteboard() else {
+                return;
+            };
             let png = NSString::from_str(crate::file_drop::ImageKind::Png.uti());
             assert!(pb.setData_forType(Some(&NSData::with_bytes(b"\x89PNG-probe")), &png));
             let info = dragging_info(pb);
@@ -390,8 +407,9 @@ mod seam {
         #[test]
         fn the_taken_over_delegate_refuses_plain_text() {
             let delegate = stand_in_delegate();
-            let pb = NSPasteboard::pasteboardWithUniqueName();
-            pb.clearContents();
+            let Some(pb) = super::scratch_pasteboard() else {
+                return;
+            };
             assert!(pb.setString_forType(
                 &NSString::from_str("hi"),
                 &NSString::from_str("public.utf8-plain-text")
@@ -410,15 +428,11 @@ mod tests {
     use crate::file_drop::ImageKind;
     use objc2_foundation::NSData;
 
-    fn private_pasteboard() -> Retained<NSPasteboard> {
-        let pb = NSPasteboard::pasteboardWithUniqueName();
-        pb.clearContents();
-        pb
-    }
-
     #[test]
     fn a_pasteboard_holding_only_png_data_is_received_as_an_image() {
-        let pb = private_pasteboard();
+        let Some(pb) = super::seam::scratch_pasteboard() else {
+            return;
+        };
         let png = NSString::from_str(ImageKind::Png.uti());
         assert!(pb.setData_forType(Some(&NSData::with_bytes(b"\x89PNG")), &png));
         match receive(&pb) {
@@ -432,7 +446,9 @@ mod tests {
 
     #[test]
     fn a_pasteboard_of_file_urls_is_received_as_every_path() {
-        let pb = private_pasteboard();
+        let Some(pb) = super::seam::scratch_pasteboard() else {
+            return;
+        };
         let dir = std::env::temp_dir();
         let a = dir.join(super::super::DROP_TEMP.name(" a b.png"));
         let b = dir.join(super::super::DROP_TEMP.name("-画像.png"));
@@ -467,7 +483,9 @@ mod tests {
 
     #[test]
     fn the_legacy_filenames_type_alone_still_reaches_the_paths() {
-        let pb = private_pasteboard();
+        let Some(pb) = super::seam::scratch_pasteboard() else {
+            return;
+        };
         assert!(seam::write_legacy_filenames(
             &pb,
             &["/tmp/x y.png", "/tmp/z.png"]
@@ -484,7 +502,9 @@ mod tests {
 
     #[test]
     fn a_finder_copy_reads_as_files_even_beside_its_filename_text() {
-        let pb = private_pasteboard();
+        let Some(pb) = super::seam::scratch_pasteboard() else {
+            return;
+        };
         let url = NSURL::fileURLWithPath(&NSString::from_str("/tmp/copied shot.png"));
         let objects: Vec<&ProtocolObject<dyn objc2_app_kit::NSPasteboardWriting>> =
             vec![ProtocolObject::from_ref(&*url)];
@@ -502,7 +522,9 @@ mod tests {
 
     #[test]
     fn a_screenshot_on_the_clipboard_reads_as_its_image_bytes() {
-        let pb = private_pasteboard();
+        let Some(pb) = super::seam::scratch_pasteboard() else {
+            return;
+        };
         let tiff = NSString::from_str(ImageKind::Tiff.uti());
         assert!(pb.setData_forType(Some(&NSData::with_bytes(b"II*\0")), &tiff));
         assert_eq!(
@@ -514,7 +536,9 @@ mod tests {
 
     #[test]
     fn a_text_only_clipboard_has_no_attachment_payload() {
-        let pb = private_pasteboard();
+        let Some(pb) = super::seam::scratch_pasteboard() else {
+            return;
+        };
         assert!(pb.setString_forType(
             &NSString::from_str("words"),
             &NSString::from_str("public.utf8-plain-text")
@@ -525,7 +549,9 @@ mod tests {
 
     #[test]
     fn plain_text_is_not_a_drop() {
-        let pb = private_pasteboard();
+        let Some(pb) = super::seam::scratch_pasteboard() else {
+            return;
+        };
         assert!(pb.setString_forType(
             &NSString::from_str("hello"),
             &NSString::from_str("public.utf8-plain-text")

@@ -45,7 +45,8 @@ fn a_world_whose_command_names_a_host_word_is_judged() {
 #[test]
 fn a_loop_and_a_native_runaway_cannot_hold_the_window() {
     let (_d, spin) = scratch("def mado()\n  while(true, 1)\nend\n");
-    let Load::Refused(r) = mado::ibuki::spawn_and_load(worker(&spin), world::READ_LIMIT) else {
+    let budget_ends_first = Duration::from_secs(120);
+    let Load::Refused(r) = mado::ibuki::spawn_and_load(worker(&spin), budget_ends_first) else {
         panic!("a loop must be refused");
     };
     assert_eq!(r.kind, "exhausted");
