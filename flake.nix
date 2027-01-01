@@ -382,6 +382,19 @@
                         };
                       };
                       corner = opt (enum [ "top_left" "top_right" "bottom_left" "bottom_right" ]) "The window corner.";
+                      at = lib.mkOption {
+                        type = lib.types.nullOr (submodule {
+                          options = {
+                            x = lib.mkOption { type = lib.types.numbers.between 0 1; description = "0 is the left edge, 1 the right one."; };
+                            y = lib.mkOption { type = lib.types.numbers.between 0 1; description = "0 is the top edge, 1 the bottom one."; };
+                          };
+                        });
+                        default = null;
+                        description = "A start that is no corner, as shares of the free room. Only with text = behind.";
+                      };
+                      text = opt (enum [ "behind" "around" ]) "The panel floats over the terminal text, or the terminal gives it room of its own.";
+                      drag = opt (enum [ "card" "title" "none" ]) "What a person drags the panel by.";
+                      remember = opt bool "Keep the place it was dragged to for the next window.";
                       cols = opt (between 8 240) "Width in cells of the panel font.";
                       max_rows = opt (between 1 60) "Lines drawn before one '+N' line.";
                       font_scale = opt number "Factor of the terminal font, 0.5 to 2.0.";

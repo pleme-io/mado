@@ -1,10 +1,10 @@
 use egaku::Rect;
 use ishou_tokens::space::srgb_channel_to_linear;
 
-use super::config::OpenOn;
+use super::config::{Drag, OpenOn};
 use super::document::Tone;
-use super::layout::{Need, Placed, place};
-use super::store::Zone;
+use super::layout::{Need, Placed, Type, place};
+use super::store::{Card, Zone};
 use super::view::{PanelView, Part, Row};
 use crate::picker::pointer::Band;
 use crate::terminal::Color;
@@ -48,10 +48,7 @@ impl Palette {
 pub struct Stage {
     pub area: Rect,
     pub caret: Option<Rect>,
-    pub scale: f32,
-    pub cell_w: f32,
-    pub font_px: f32,
-    pub line_height: f32,
+    pub set: Type,
     pub window_radius: f32,
 }
 
@@ -96,23 +93,14 @@ pub struct Scene {
     pub fills: Vec<Fill>,
     pub inks: Vec<Ink>,
     pub zones: Vec<Zone>,
+    pub cards: Vec<Card>,
 }
 
 #[must_use]
 pub fn scene(views: &[PanelView], stage: &Stage, palette: &Palette) -> Scene {
     let needs: Vec<Need> = views
         .iter()
-        .map(|v| Need {
-            corner: v.item.corner,
-            dodge: v.item.dodge,
-            margin: v.item.margin * stage.scale,
-            cols: usize::from(v.item.cols),
-            rows: v.wanted_rows(),
-            cell_w: stage.cell_w * v.item.font_scale,
-            line_h: (stage.font_px * v.item.font_scale * stage.line_height)
-                .round()
-                .max(1.0),
-        })
+        .map(|v| Need::of(&v.item, v.place, v.wanted_rows(), &stage.set))
         .collect();
     let mut out = Scene::default();
     let placed = place(stage.area, stage.caret, &needs);
@@ -134,7 +122,16 @@ impl Scene {
         palette: &Palette,
     ) {
         let r = placed.rect;
-        let hairline = stage.scale.round().max(1.0);
+        let hairline = stage.set.scale.round().max(1.0);
+        self.cards.push(Card {
+            panel: view.item.name.clone(),
+            rect: r,
+            grip: match view.item.drag {
+                Drag::Card => r.height,
+                Drag::Title => (need.pad_y() + need.line_h).min(r.height),
+                Drag::None => 0.0,
+            },
+        });
         let radius = (stage.window_radius - need.margin)
             .max(need.line_h * 0.4)
             .min(r.width.min(r.height) / 2.0);
@@ -195,7 +192,7 @@ impl Scene {
                     clip: r,
                     color,
                     alpha,
-                    font_px: stage.font_px * view.item.font_scale,
+                    font_px: stage.set.font_px * view.item.font_scale,
                     line_h: need.line_h,
                 });
             }
@@ -281,10 +278,12 @@ mod tests {
         Stage {
             area: Rect::new(0.0, 0.0, 1200.0, 800.0),
             caret,
-            scale: 2.0,
-            cell_w: 10.0,
-            font_px: 16.0,
-            line_height: 1.4,
+            set: Type {
+                scale: 2.0,
+                cell_w: 10.0,
+                font_px: 16.0,
+                line_height: 1.4,
+            },
             window_radius: 0.0,
         }
     }

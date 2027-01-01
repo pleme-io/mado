@@ -10,8 +10,8 @@ flowchart LR
   S -->|"nothing changed"| Z["the loop sleeps"]
 ```
 
-A panel is a few lines of text in a corner of the window. You declare it in the
-config. A program, a vigy or an agent writes its words.
+A panel is a few lines of text in the window. You declare it in the config. A
+program, a vigy or an agent writes its words. You drag it where you want it.
 
 **The rule that matters: a dead writer never looks like "all quiet".** When the
 words are too old, or the file is gone or does not parse, the panel stays. It dims
@@ -43,6 +43,10 @@ panels:
 | `enabled` | `true` | Draw this panel. |
 | `source` | `{ kind: push }` | `{ kind: file, path }`, or `{ kind: push }` for a vigy or an MCP tool only. |
 | `corner` | `top_left` | `top_left`, `top_right`, `bottom_left`, `bottom_right`. |
+| `text` | `behind` | What the terminal text does: `behind` floats the panel over it, `around` gives the panel room of its own. |
+| `drag` | `card` | What you drag it by: `card` (any part), `title` (the first row), `none`. |
+| `at` | none | With `text: behind`, a start that is no corner: `{ x: 0.5, y: 0.0 }` is the middle of the top edge. |
+| `remember` | `true` | Keep the place you dragged it to for the next window. |
 | `cols` | `48` | Width in cells of the panel font, 8 to 240. |
 | `max_rows` | `8` | Lines drawn, 1 to 60. The rest become one `+N` line. |
 | `font_scale` | `0.85` | Factor of the terminal font, 0.5 to 2.0. |
@@ -58,6 +62,35 @@ panels:
 - Panels in one corner stack in list order.
 - A panel that cannot slide clear of the caret fades.
 - From Nix: `blackmatter.components.mado.panels`, with the same keys.
+
+## Float over the text, or move the text
+
+```text
+text: behind                          text: around
+┌──────────────┐ost/build             ┌──────────────┐
+│ on call · 2  │ompiling api          │ on call · 2  │
+│ ● api: red   │est result: ok        │ ● api: red   │
+└──────────────┘                      └──────────────┘
+$ make check                          $ make check
+   Compiling api                         Compiling api
+```
+
+| | `behind` | `around` |
+|---|---|---|
+| Text under the panel | yes; drag the panel away to read it | never |
+| Rows of the shell | all | fewer, by the room of `max_rows` and three more panel rows |
+| Where a drag leaves it | where you drop it | the nearest corner |
+| New words | redraw the panel | redraw the panel; the shell is not resized |
+
+- A terminal is a grid of full rows, so text cannot flow along the side of a panel.
+  The room is a band at the top or the bottom edge.
+- The shell is resized once, when you drop the panel at the other edge, and not
+  while you drag.
+- Hidden panels give their room back. So does a window where the room would take
+  more than half of the height: there the panel floats.
+- The place is a share of the free room, so a panel stays in the window when you
+  resize it. It is kept in `panel-places.json` in mado's state directory. A new
+  `corner` or `at` in the config wins over it.
 
 ## Write the document
 
@@ -100,12 +133,22 @@ UTF-8 JSON, 64 KiB at most. Every field is optional.
 ## Pointer and keys
 
 - A panel never takes the focus and never eats a key.
-- Only a left click on a linked line is mado's. Every other click passes through to
-  the terminal.
+- Press and move to drag a panel. Over it the pointer is an open hand, and a closed
+  hand while you drag.
+- A click without a move on a linked line opens the link. Every other click passes
+  through to the terminal when you release the button.
+- To select text behind a panel, drag the panel away, or hide it.
 - A linked line has a faint underline. Under the pointer it lights up and the
   pointer becomes the hand.
-- The `toggle_panels` action hides and shows all panels. It has no default chord. Bind
-  one in `keybinds.custom` or with `bind(...)` in `mado.b`.
+- Four actions, with no default chord. Bind them in `keybinds.custom` or with
+  `bind(...)` in `mado.b`.
+
+| Action | Does |
+|---|---|
+| `toggle_panels` | hides and shows all panels |
+| `toggle_panels_around` | floats them, or moves the text, until the next config change |
+| `turn_panels` | sends each to the next corner, clockwise |
+| `panels_home` | sends each back to its declared place and forgets where you dragged it |
 
 ## Cost
 
@@ -124,7 +167,8 @@ UTF-8 JSON, 64 KiB at most. Every field is optional.
 | `src/panels/document.rs` | the document, its limits and its cleaning |
 | `src/panels/feed.rs` | fresh, stale and why |
 | `src/panels/view.rs` | what one panel says now, as rows |
-| `src/panels/layout.rs` | corners, stacking, the dodge |
+| `src/panels/layout.rs` | corners, stacking, the dodge, the room for `around` |
+| `src/panels/place.rs` | where a panel was dropped, and the file that keeps it |
 | `src/panels/paint.rs` | cards, inks and click zones |
 | `src/panels/watch.rs` | the file watcher |
 | `src/panels/store.rs` | the live state every surface reads |

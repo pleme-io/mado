@@ -1744,6 +1744,7 @@ pub struct TerminalRenderer {
     pill_painted: bool,
     panels: Arc<crate::panels::PanelStore>,
     panels_drawn: crate::panels::Drawn,
+    panel_room_drawn: crate::panels::layout::Bands,
     panel_rects: Option<wgpu::Buffer>,
     panel_shapes: HashMap<PanelShapeKey, (glyphon::Buffer, f32)>,
     /// The shared themed panel texture, created lazily on the first float draw.
@@ -2680,6 +2681,7 @@ impl TerminalRenderer {
             pill_painted: false,
             panels: Arc::default(),
             panels_drawn: crate::panels::Drawn::default(),
+            panel_room_drawn: crate::panels::layout::Bands::default(),
             panel_rects: None,
             panel_shapes: HashMap::new(),
             float_panel_tex: std::cell::RefCell::new(None),
@@ -3113,12 +3115,30 @@ impl TerminalRenderer {
     }
 
     fn grid_top_px(&self) -> f32 {
-        self.padding_px() + self.chrome_band_px()
+        self.padding_px() + self.grid_inset_top()
     }
 
     #[must_use]
     pub fn grid_inset_top(&self) -> f32 {
-        self.chrome_band_px()
+        self.chrome_band_px() + self.panel_room(self.last_surface_h).top
+    }
+
+    fn panel_room(&self, height_phys: u32) -> crate::panels::layout::Bands {
+        let inside = height_phys as f32 - self.chrome_band_px() - 2.0 * self.padding_px();
+        let room = self.panels.room(inside, &self.panel_type());
+        crate::panels::layout::Bands {
+            top: snap_origin_px(room.top, self.panel_ratio),
+            bottom: room.bottom,
+        }
+    }
+
+    fn panel_type(&self) -> crate::panels::layout::Type {
+        crate::panels::layout::Type {
+            scale: self.scale_factor,
+            cell_w: self.cell_width,
+            font_px: self.font_size_px(),
+            line_height: self.line_height,
+        }
     }
 
     #[must_use]
@@ -3290,11 +3310,13 @@ impl TerminalRenderer {
     #[must_use]
     pub fn grid_for_window_phys(&self, width_phys: u32, height_phys: u32) -> madori::grid::Grid {
         let pad = self.padding_px();
+        let room = self.panel_room(height_phys);
         madori::grid::Grid::fit(
             madori::grid::SurfaceSize::physical(width_phys, height_phys),
             madori::grid::CellMetrics::new(self.cell_width, self.cell_height),
             madori::grid::Insets {
-                top: madori::grid::ExtentPx::new(pad + self.chrome_band_px()),
+                top: madori::grid::ExtentPx::new(pad + self.chrome_band_px() + room.top),
+                bottom: madori::grid::ExtentPx::new(pad + room.bottom),
                 ..madori::grid::Insets::uniform(pad)
             },
         )
@@ -3506,17 +3528,15 @@ impl TerminalRenderer {
         }
         self.panels_drawn = self.panels.drawn();
         let top = self.chrome_band_px();
+        let area = egaku::Rect::new(0.0, top, width as f32, (height as f32 - top).max(0.0));
         let style = self.overlay_style;
         let ansi = |i: usize| self.ansi_colors[i];
         let mut scene = scene(
             &self.panels_drawn.views,
             &Stage {
-                area: egaku::Rect::new(0.0, top, width as f32, (height as f32 - top).max(0.0)),
+                area,
                 caret,
-                scale: self.scale_factor,
-                cell_w: self.cell_width,
-                font_px: self.font_size_px(),
-                line_height: self.line_height,
+                set: self.panel_type(),
                 window_radius: self.effective_glass_shape().corner_radius,
             },
             &Palette {
@@ -3532,6 +3552,8 @@ impl TerminalRenderer {
             },
         );
         self.panels.set_zones(std::mem::take(&mut scene.zones));
+        self.panels
+            .set_cards(area, std::mem::take(&mut scene.cards));
         Some(scene)
     }
 
@@ -8190,6 +8212,11 @@ impl RenderCallback for TerminalRenderer {
         // loops' grid-sync latch can reconcile the PTY size.
         self.last_surface_w = ctx.width;
         self.last_surface_h = ctx.height;
+        let room = self.panel_room(ctx.height);
+        if room != self.panel_room_drawn {
+            self.panel_room_drawn = room;
+            self.last_seqno = 0;
+        }
 
         // Multi-pane dispatch removed at Phase 4 — single-pane mado.
 
@@ -9414,6 +9441,45 @@ mod render_invariants {
         assert!(stale.inks.iter().any(|i| i.text.starts_with("stale")));
         let wait = wait_of(r.frame_demand(Q0), Instant::now());
         assert!((59_000..=60_500).contains(&wait.as_millis()), "{wait:?}");
+    }
+
+    #[test]
+    fn text_around_a_panel_keeps_every_row_clear_of_it_at_either_edge() {
+        use crate::panels::config::{Corner, PanelItem, PanelsConfig, TextFlow};
+        for corner in Corner::ALL {
+            let (mut r, _) = harness(80, 24);
+            let time = Arc::new(AtomicU64::new(1_000));
+            let panels = panels_at(&time, &[]);
+            r.set_panels(Arc::clone(&panels));
+            r.set_surface_size_for_test(1200, 800);
+            let plain = r.grid_for_window_phys(1200, 800);
+            panels.configure(&PanelsConfig {
+                items: vec![PanelItem {
+                    name: "board".into(),
+                    corner: *corner,
+                    text: TextFlow::Around,
+                    max_rows: 4,
+                    ..PanelItem::default()
+                }],
+                ..PanelsConfig::prescribed()
+            });
+            let around = r.grid_for_window_phys(1200, 800);
+            assert!(around.rows() < plain.rows(), "{corner:?}");
+            for lines in [1, 3, 9] {
+                let line = r#"{"text":"a"}"#;
+                let lines = vec![line; lines].join(",");
+                let json = [r#"{"title":"t","footer":"f","lines":["#, &lines, "]}"].concat();
+                panels.put("board", &json).unwrap();
+                let card = r.compose_panels(None, 1200, 800).unwrap().fills[0].rect;
+                let first = r.grid_top_px();
+                let last = first + f32::from(around.rows()) * r.cell_height;
+                assert!(
+                    card.y + card.height <= first || card.y >= last,
+                    "{corner:?}: {card:?} over {first}..{last}"
+                );
+                assert_eq!(r.grid_for_window_phys(1200, 800), around, "{corner:?}");
+            }
+        }
     }
 
     #[test]

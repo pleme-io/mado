@@ -8,6 +8,7 @@ pub const MAX_ROWS: std::ops::RangeInclusive<u16> = 1..=60;
 pub const FONT_SCALE: std::ops::RangeInclusive<f32> = 0.5..=2.0;
 pub const MARGIN: std::ops::RangeInclusive<f32> = 0.0..=400.0;
 pub const OPACITY: std::ops::RangeInclusive<f32> = 0.0..=1.0;
+pub const SHARE: std::ops::RangeInclusive<f32> = 0.0..=1.0;
 
 #[derive(Debug, Clone, PartialEq, Serialize, schemars::JsonSchema)]
 #[serde(default, deny_unknown_fields)]
@@ -38,6 +39,16 @@ pub struct PanelItem {
     pub enabled: bool,
     pub source: PanelSource,
     pub corner: Corner,
+    #[schemars(
+        description = "Where the panel starts instead of a corner, as shares of the free room: {x: 0.5, y: 0.0} is the middle of the top edge. Only with text: behind."
+    )]
+    pub at: Option<Spot>,
+    pub text: TextFlow,
+    pub drag: Drag,
+    #[schemars(
+        description = "Keep the place a person dragged the panel to for the next window, until its corner or at is declared anew."
+    )]
+    pub remember: bool,
     #[schemars(description = "Width in cells of the panel font (8 to 240).")]
     pub cols: u16,
     #[schemars(description = "Lines drawn (1 to 60). The rest become one '+N' line.")]
@@ -87,6 +98,16 @@ impl Corner {
     }
 
     #[must_use]
+    pub const fn clockwise(self) -> Self {
+        match self {
+            Self::TopLeft => Self::TopRight,
+            Self::TopRight => Self::BottomRight,
+            Self::BottomRight => Self::BottomLeft,
+            Self::BottomLeft => Self::TopLeft,
+        }
+    }
+
+    #[must_use]
     pub const fn is_left(self) -> bool {
         matches!(self, Self::TopLeft | Self::BottomLeft)
     }
@@ -95,6 +116,45 @@ impl Corner {
     pub const fn is_top(self) -> bool {
         matches!(self, Self::TopLeft | Self::TopRight)
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Spot {
+    #[schemars(description = "0.0 is the left edge, 1.0 the right one.")]
+    pub x: f32,
+    #[schemars(description = "0.0 is the top edge, 1.0 the bottom one.")]
+    pub y: f32,
+}
+
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum TextFlow {
+    #[default]
+    #[schemars(description = "The panel floats over the terminal text.")]
+    Behind,
+    #[schemars(
+        description = "The terminal gives the panel room at its edge, so no text is ever behind it. The room is that of max_rows, so new words never resize the terminal."
+    )]
+    Around,
+}
+
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum Drag {
+    #[default]
+    #[schemars(
+        description = "Drag the panel by any part of it. A click without a move still goes where it went."
+    )]
+    Card,
+    #[schemars(description = "Drag the panel by its first row.")]
+    Title,
+    #[schemars(description = "The pointer never moves the panel.")]
+    None,
 }
 
 #[derive(
@@ -145,6 +205,10 @@ impl Default for PanelItem {
             enabled: true,
             source: PanelSource::Push {},
             corner: Corner::TopLeft,
+            at: None,
+            text: TextFlow::Behind,
+            drag: Drag::Card,
+            remember: true,
             cols: 48,
             max_rows: 8,
             font_scale: 0.85,
@@ -188,6 +252,16 @@ impl PanelItem {
         ] {
             if !range.contains(&value) {
                 return Some(outside(knob, &range));
+            }
+        }
+        if let Some(spot) = self.at {
+            for (knob, value) in [("at.x", spot.x), ("at.y", spot.y)] {
+                if !SHARE.contains(&value) {
+                    return Some(outside(knob, &SHARE));
+                }
+            }
+            if self.text == TextFlow::Around {
+                return Some("at needs text: behind; text: around keeps to a corner".into());
             }
         }
         if matches!(self.source, PanelSource::File { .. }) && self.file().is_none() {
@@ -326,6 +400,10 @@ items:
     enabled: true
     source: { kind: file, path: '~/state/board.json' }
     corner: bottom_right
+    at: { x: 0.5, y: 1.0 }
+    text: behind
+    drag: title
+    remember: false
     cols: 40
     max_rows: 5
     font_scale: 0.9
@@ -346,6 +424,10 @@ items:
                     path: "~/state/board.json".into()
                 },
                 corner: Corner::BottomRight,
+                at: Some(Spot { x: 0.5, y: 1.0 }),
+                text: TextFlow::Behind,
+                drag: Drag::Title,
+                remember: false,
                 cols: 40,
                 max_rows: 5,
                 font_scale: 0.9,
@@ -383,6 +465,13 @@ items:
             ("{ name: a, margin: -1.0 }", "margin must be"),
             ("{ name: a, opacity: 1.5 }", "opacity must be"),
             ("{ name: a, corner: middle }", "unknown variant"),
+            ("{ name: a, text: beside }", "unknown variant"),
+            ("{ name: a, at: { x: 1.5, y: 0.0 } }", "at.x must be"),
+            ("{ name: a, at: { x: 0.0 } }", "missing field"),
+            (
+                "{ name: a, text: around, at: { x: 0.0, y: 0.0 } }",
+                "at needs text: behind",
+            ),
             ("{ name: a, colour: red }", "unknown field"),
             ("{ name: a, source: { kind: socket } }", "unknown variant"),
             ("{ name: a, source: { kind: file } }", "missing field"),

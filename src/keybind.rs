@@ -139,6 +139,12 @@ pub enum Action {
     ToggleMouseReporting,
     #[kind(name = "toggle_panels")]
     TogglePanels,
+    #[kind(name = "turn_panels")]
+    TurnPanels,
+    #[kind(name = "panels_home")]
+    PanelsHome,
+    #[kind(name = "toggle_panels_around")]
+    TogglePanelsAround,
 }
 
 /// A keybinding mapping an awase hotkey to a mado action.
@@ -1520,6 +1526,9 @@ mod tests {
             Action::CopyUrlToClipboard,
             Action::ToggleMouseReporting,
             Action::TogglePanels,
+            Action::TurnPanels,
+            Action::PanelsHome,
+            Action::TogglePanelsAround,
         ];
         for action in actions {
             let name = action.as_str();

@@ -1,6 +1,7 @@
 use egaku::Rect;
 
-use super::config::{Corner, Dodge};
+use super::config::{Corner, Dodge, PanelItem, Spot};
+use super::place::Place;
 
 pub const FADED: f32 = 0.16;
 const MIN_COLS: usize = 8;
@@ -9,6 +10,7 @@ const MIN_SHRUNK_ROWS: f32 = 2.0;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Need {
     pub corner: Corner,
+    pub at: Option<Spot>,
     pub dodge: Dodge,
     pub margin: f32,
     pub cols: usize,
@@ -17,7 +19,47 @@ pub struct Need {
     pub line_h: f32,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Type {
+    pub scale: f32,
+    pub cell_w: f32,
+    pub font_px: f32,
+    pub line_height: f32,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Bands {
+    pub top: f32,
+    pub bottom: f32,
+}
+
 impl Need {
+    #[must_use]
+    pub fn of(item: &PanelItem, place: Place, rows: usize, set: &Type) -> Self {
+        Self {
+            corner: place.corner(),
+            at: place.spot(),
+            dodge: item.dodge,
+            margin: item.margin * set.scale,
+            cols: usize::from(item.cols),
+            rows,
+            cell_w: set.cell_w * item.font_scale,
+            line_h: (set.font_px * item.font_scale * set.line_height)
+                .round()
+                .max(1.0),
+        }
+    }
+
+    #[must_use]
+    pub fn gap(&self) -> f32 {
+        self.line_h * 0.3
+    }
+
+    #[must_use]
+    pub fn height(&self, rows: usize) -> f32 {
+        (rows as f32 * self.line_h + 2.0 * self.pad_y()).floor()
+    }
+
     #[must_use]
     pub fn pad_x(&self) -> f32 {
         self.cell_w
@@ -56,7 +98,7 @@ fn put(area: &Rect, need: &Need, corner: Corner, offset: f32) -> Option<Placed> 
         return None;
     }
     let width = (cols as f32 * need.cell_w + 2.0 * pad_x).floor();
-    let height = (rows as f32 * need.line_h + 2.0 * pad_y).floor();
+    let height = need.height(rows);
     let x = if corner.is_left() {
         area.x + need.margin
     } else {
@@ -77,7 +119,7 @@ fn put(area: &Rect, need: &Need, corner: Corner, offset: f32) -> Option<Placed> 
 }
 
 fn settle(area: &Rect, need: &Need, corner: Corner, others: &[Rect]) -> Option<Placed> {
-    let gap = need.line_h * 0.3;
+    let gap = need.gap();
     let blocker = |p: &Placed| others.iter().find(|o| overlaps(&p.rect, o));
     let mut offset = need.margin;
     for _ in 0..=others.len() {
@@ -106,12 +148,44 @@ fn settle(area: &Rect, need: &Need, corner: Corner, others: &[Rect]) -> Option<P
     None
 }
 
+fn free(area: &Rect, need: &Need, spot: Spot) -> Option<Placed> {
+    let sized = put(area, need, need.corner, need.margin)?;
+    Some(Placed {
+        rect: spot.rect(area, sized.rect.width, sized.rect.height),
+        ..sized
+    })
+}
+
+#[must_use]
+pub fn bands(height: f32, needs: &[Need]) -> Bands {
+    let stack = |corner: Corner| {
+        needs
+            .iter()
+            .filter(|n| n.corner == corner)
+            .fold(0.0, |room: f32, n| {
+                room.max(n.margin) + n.height(n.rows) + n.gap()
+            })
+    };
+    let out = Bands {
+        top: stack(Corner::TopLeft).max(stack(Corner::TopRight)),
+        bottom: stack(Corner::BottomLeft).max(stack(Corner::BottomRight)),
+    };
+    if out.top + out.bottom > height / 2.0 {
+        Bands::default()
+    } else {
+        out
+    }
+}
+
 #[must_use]
 pub fn place(area: Rect, caret: Option<Rect>, needs: &[Need]) -> Vec<Option<Placed>> {
     let mut rects: Vec<Rect> = Vec::with_capacity(needs.len());
     let mut out: Vec<Option<Placed>> = needs
         .iter()
         .map(|need| {
+            if let Some(spot) = need.at {
+                return free(&area, need, spot);
+            }
             let placed = settle(&area, need, need.corner, &rects)?;
             rects.push(placed.rect);
             Some(placed)
@@ -131,6 +205,7 @@ pub fn place(area: Rect, caret: Option<Rect>, needs: &[Need]) -> Vec<Option<Plac
         let others: Vec<Rect> = rects.iter().copied().filter(|r| *r != home.rect).collect();
         *slot = Some(match need.dodge {
             Dodge::None => home,
+            Dodge::Slide if need.at.is_some() => faint,
             Dodge::Fade => faint,
             Dodge::Slide => settle(&area, need, need.corner.mirrored(), &others)
                 .filter(|p| p.rows == home.rows && !overlaps(&p.rect, &caret))
@@ -155,6 +230,7 @@ mod tests {
     fn need(corner: Corner, dodge: Dodge) -> Need {
         Need {
             corner,
+            at: None,
             dodge,
             margin: 10.0,
             cols: 40,
@@ -220,6 +296,48 @@ mod tests {
                 assert_eq!(place(AREA, Some(away), &needs)[0], Some(home));
             }
         }
+    }
+
+    #[test]
+    fn a_dropped_panel_stays_where_it_is_and_pushes_no_other_away() {
+        let dropped = Need {
+            at: Some(Spot { x: 0.5, y: 0.5 }),
+            ..need(Corner::TopLeft, Dodge::Slide)
+        };
+        let home = place(AREA, None, &[need(Corner::TopLeft, Dodge::Slide)])[0];
+        let both = place(AREA, None, &[dropped, need(Corner::TopLeft, Dodge::Slide)]);
+        assert_eq!(both[1], home, "the corner is free again");
+        let p = both[0].unwrap();
+        assert!((p.rect.x + p.rect.width / 2.0 - 600.0).abs() <= 1.0);
+        let under = place(AREA, Some(caret_in(&p.rect)), &[dropped])[0].unwrap();
+        assert_eq!(under.rect, p.rect, "slide would take it from its place");
+        assert!((under.alpha - FADED).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn the_room_for_panels_covers_every_one_of_them_and_never_half_the_window() {
+        for corner in Corner::ALL {
+            let needs = [
+                need(*corner, Dodge::None),
+                need(*corner, Dodge::None),
+                need(corner.mirrored(), Dodge::None),
+            ];
+            let room = bands(AREA.height, &needs);
+            for p in place(AREA, None, &needs).into_iter().flatten() {
+                if corner.is_top() {
+                    assert!(p.rect.y + p.rect.height < AREA.y + room.top, "{corner:?}");
+                    assert_eq!(room.bottom, 0.0);
+                } else {
+                    assert!(p.rect.y > AREA.y + AREA.height - room.bottom, "{corner:?}");
+                    assert_eq!(room.top, 0.0);
+                }
+            }
+        }
+        let one = [need(Corner::TopLeft, Dodge::None)];
+        let room = bands(AREA.height, &one).top;
+        assert!(room > 0.0);
+        assert_eq!(bands(room * 1.9, &one), Bands::default(), "a small window");
+        assert_eq!(bands(AREA.height, &[]), Bands::default());
     }
 
     #[test]

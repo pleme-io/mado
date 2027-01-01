@@ -88,6 +88,17 @@ impl Changes {
     }
 }
 
+#[derive(Debug, Clone, PartialEq)]
+struct PanelPress {
+    zone: Option<crate::panels::Zone>,
+    grip: Option<crate::panels::Grip>,
+    at: (f64, f64),
+    mods: Modifiers,
+    carried: bool,
+}
+
+const PANEL_SLOP_PX: f64 = 6.0;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Creating {
     query: String,
@@ -224,7 +235,7 @@ pub struct InputEngine {
     last_band_press: Option<Instant>,
     link_press: Option<crate::links::LinkTarget>,
     panels: Arc<crate::panels::PanelStore>,
-    panel_press: Option<crate::panels::Zone>,
+    panel_press: Option<PanelPress>,
     link_opener: Box<dyn Fn(&crate::links::OpenPlan) -> std::io::Result<()> + Send + Sync>,
     pointer_shape: crate::pointer_shape::PointerShape,
     cursor_keys_mode: Box<dyn Fn() -> bool + Send + Sync>,
@@ -668,18 +679,55 @@ impl InputEngine {
         x: f64,
         y: f64,
         mods: Modifiers,
+        metrics: &dyn FontZoomTarget,
     ) -> Option<EventOutcome> {
+        #[allow(clippy::cast_possible_truncation)]
+        let (px, py) = (x as f32, y as f32);
         if pressed {
-            self.panel_press = self.panel_zone_at(x, y, mods);
-            return self.panel_press.is_some().then(EventOutcome::consumed);
+            let press = PanelPress {
+                zone: self.panel_zone_at(x, y, mods),
+                grip: self.panels.grip_at(px, py),
+                at: (x, y),
+                mods,
+                carried: false,
+            };
+            let held = press.zone.is_some() || press.grip.is_some();
+            self.panel_press = held.then_some(press);
+            return held.then(EventOutcome::consumed);
         }
         let press = self.panel_press.take()?;
-        #[allow(clippy::cast_possible_truncation)]
-        let under = self.panels.zone_at(x as f32, y as f32);
-        if under.is_some_and(|z| z.panel == press.panel && z.link == press.link) {
-            self.open_link_target(&crate::links::classify_uri(&press.link));
+        if let Some(grip) = press.grip.as_ref().filter(|_| press.carried) {
+            self.panels.let_go(grip);
+            let mut outcome = EventOutcome::consumed();
+            outcome.set_pointer_shape = self.shape(crate::pointer_shape::PointerShape::Grab);
+            return Some(outcome);
+        }
+        let Some(zone) = press.zone else {
+            let (x, y) = press.at;
+            for pressed in [true, false] {
+                self.on_button_under_panels(MouseButton::Left, pressed, x, y, press.mods, metrics);
+            }
+            return Some(EventOutcome::consumed());
+        };
+        let under = self.panels.zone_at(px, py);
+        if under.is_some_and(|z| z.panel == zone.panel && z.link == zone.link) {
+            self.open_link_target(&crate::links::classify_uri(&zone.link));
         }
         Some(EventOutcome::consumed())
+    }
+
+    fn on_panel_motion(&mut self, x: f64, y: f64) -> Option<EventOutcome> {
+        let press = self.panel_press.as_mut()?;
+        let far = (x - press.at.0).hypot(y - press.at.1) > PANEL_SLOP_PX;
+        press.carried |= far && press.grip.is_some();
+        let mut outcome = EventOutcome::consumed();
+        if let Some(grip) = press.grip.clone().filter(|_| press.carried) {
+            self.panels.hover(None);
+            #[allow(clippy::cast_possible_truncation)]
+            self.panels.carry(&grip, x as f32, y as f32);
+            outcome.set_pointer_shape = self.shape(crate::pointer_shape::PointerShape::Grabbing);
+        }
+        Some(outcome)
     }
 
     fn refresh_hover(
@@ -709,11 +757,22 @@ impl InputEngine {
                 *slot = hover;
             }
         }
+        #[allow(clippy::cast_possible_truncation)]
+        let on_grip = || self.panels.grip_at(x as f32, y as f32).is_some();
         let shape = if (link.is_some() || zone.is_some()) && self.links.pointer_cursor {
             crate::pointer_shape::PointerShape::Pointer
+        } else if on_grip() {
+            crate::pointer_shape::PointerShape::Grab
         } else {
             self.terminal.read().pointer_shape()
         };
+        self.shape(shape)
+    }
+
+    fn shape(
+        &mut self,
+        shape: crate::pointer_shape::PointerShape,
+    ) -> Option<crate::pointer_shape::PointerShape> {
         (shape != self.pointer_shape).then(|| {
             self.pointer_shape = shape;
             shape
@@ -1143,6 +1202,18 @@ impl InputEngine {
             }
             Action::TogglePanels => {
                 self.panels.toggle();
+                ActionOutcome::Consumed(EventOutcome::consumed())
+            }
+            Action::TurnPanels => {
+                self.panels.turn();
+                ActionOutcome::Consumed(EventOutcome::consumed())
+            }
+            Action::PanelsHome => {
+                self.panels.send_home();
+                ActionOutcome::Consumed(EventOutcome::consumed())
+            }
+            Action::TogglePanelsAround => {
+                self.panels.toggle_around();
                 ActionOutcome::Consumed(EventOutcome::consumed())
             }
         }
@@ -3064,11 +3135,22 @@ impl InputEngine {
         }
 
         if button == MouseButton::Left {
-            if let Some(outcome) = self.on_panel_button(pressed, x, y, modifiers) {
+            if let Some(outcome) = self.on_panel_button(pressed, x, y, modifiers, metrics) {
                 return outcome;
             }
         }
+        self.on_button_under_panels(button, pressed, x, y, modifiers, metrics)
+    }
 
+    fn on_button_under_panels(
+        &mut self,
+        button: MouseButton,
+        pressed: bool,
+        x: f64,
+        y: f64,
+        modifiers: Modifiers,
+        metrics: &dyn FontZoomTarget,
+    ) -> EventOutcome {
         // ── Floating browser surfaces claim the Left pointer before the grid.
         // Guarded: hit_test on an empty stack is None, so the terminal path is
         // untouched until a surface exists. ──
@@ -3625,6 +3707,10 @@ impl InputEngine {
         if self.picker_owns_pointer() {
             self.picker_hover(x, y);
             return EventOutcome::consumed();
+        }
+
+        if let Some(outcome) = self.on_panel_motion(x, y) {
+            return outcome;
         }
 
         // ── Drag a floating browser surface. Guarded: no active drag ⇒ the
@@ -5224,11 +5310,19 @@ mod tests {
         h: Harness,
         opened: Arc<StdMutex<Vec<crate::links::OpenPlan>>>,
         panels: Arc<crate::panels::PanelStore>,
+        card: egaku::Rect,
         linked: (f64, f64),
         beside: Vec<(f64, f64)>,
     }
 
     fn panel_rig(open: crate::panels::config::OpenOn) -> PanelRig {
+        panel_rig_of(crate::panels::config::PanelItem {
+            open,
+            ..Default::default()
+        })
+    }
+
+    fn panel_rig_of(item: crate::panels::config::PanelItem) -> PanelRig {
         use crate::panels::config::{PanelItem, PanelsConfig};
         let mut h = Harness::new(SinkKind::Closure);
         let opened = recording_opener(&mut h);
@@ -5236,8 +5330,7 @@ mod tests {
         panels.configure(&PanelsConfig {
             items: vec![PanelItem {
                 name: "board".into(),
-                open,
-                ..PanelItem::default()
+                ..item
             }],
             ..PanelsConfig::prescribed()
         });
@@ -5269,6 +5362,7 @@ mod tests {
             h,
             opened,
             panels,
+            card,
             beside,
         }
     }
@@ -5280,6 +5374,22 @@ mod tests {
                     .engine
                     .on_mouse_button(button, pressed, x, y, mods, &self.h.renderer);
             }
+        }
+
+        fn left(&mut self, (x, y): (f64, f64), pressed: bool) {
+            self.h.engine.on_mouse_button(
+                MouseButton::Left,
+                pressed,
+                x,
+                y,
+                no_mods(),
+                &self.h.renderer,
+            );
+        }
+
+        fn composed(&mut self) -> egaku::Rect {
+            let scene = self.h.renderer.compose_panels(None, 1200, 800).unwrap();
+            scene.fills[0].rect
         }
 
         fn sent_and_opened(&mut self) -> (Vec<Vec<u8>>, usize) {
@@ -5369,13 +5479,92 @@ mod tests {
     fn hovering_a_linked_line_shows_the_hand_and_lights_it() {
         let mut rig = panel_rig(crate::panels::config::OpenOn::Click);
         let lit = |rig: &PanelRig| rig.panels.drawn().views[0].hovered;
-        let (on, off) = (rig.linked, rig.beside[1]);
+        let (on, off, out) = (rig.linked, rig.beside[1], rig.beside[4]);
         rig.h.moved_px(on.0, on.1);
         assert_eq!(rig.h.engine.pointer_shape, PointerShape::Pointer);
         assert_eq!(lit(&rig), Some(0));
         rig.h.moved_px(off.0, off.1);
-        assert_eq!(rig.h.engine.pointer_shape, PointerShape::Default);
+        assert_eq!(rig.h.engine.pointer_shape, PointerShape::Grab);
         assert_eq!(lit(&rig), None);
+        rig.h.moved_px(out.0, out.1);
+        assert_eq!(rig.h.engine.pointer_shape, PointerShape::Default);
+    }
+
+    #[test]
+    fn a_dragged_panel_follows_the_pointer_and_neither_the_terminal_nor_its_link_hears_of_it() {
+        for from_link in [false, true] {
+            let mut rig = panel_rig(crate::panels::config::OpenOn::Click);
+            let home = rig.card;
+            let (x, y) = if from_link { rig.linked } else { rig.beside[1] };
+            rig.left((x, y), true);
+            rig.h.moved_px(x + 2.0, y + 2.0);
+            assert_eq!(rig.composed(), home, "a shaking hand moves nothing");
+            for step in [40.0, 250.0] {
+                rig.h.moved_px(x + step, y + step);
+                assert_eq!(rig.h.engine.pointer_shape, PointerShape::Grabbing);
+                let now = rig.composed();
+                assert!((now.x - home.x - step as f32).abs() <= 1.0, "{now:?}");
+                assert!((now.y - home.y - step as f32).abs() <= 1.0, "{now:?}");
+            }
+            let held = rig.composed();
+            rig.left((x + 250.0, y + 250.0), false);
+            assert_eq!(rig.composed(), held, "it stays where it is dropped");
+            assert_eq!(rig.h.engine.pointer_shape, PointerShape::Grab);
+            assert_eq!(rig.sent_and_opened(), (vec![], 0), "link: {from_link}");
+            assert!(rig.h.engine.selection.lock().unwrap().anchors().is_none());
+
+            rig.left((x, y), true);
+            rig.left((x, y), false);
+            assert_eq!(rig.sent_and_opened().0.len(), 2, "its old place is free");
+        }
+    }
+
+    #[test]
+    fn a_panel_that_may_not_be_dragged_leaves_every_press_to_the_terminal() {
+        use crate::panels::config::{Drag, PanelItem};
+        for (drag, on_title, on_line) in [(Drag::None, 1, 1), (Drag::Title, 0, 1)] {
+            let mut rig = panel_rig_of(PanelItem {
+                drag,
+                ..PanelItem::default()
+            });
+            for (at, sent) in [(rig.beside[0], on_title), (rig.beside[1], on_line)] {
+                rig.left(at, true);
+                assert_eq!(rig.sent_and_opened().0.len(), sent, "{drag:?} {at:?}");
+                rig.left(at, false);
+                rig.sent_and_opened();
+            }
+        }
+    }
+
+    #[test]
+    fn text_around_a_panel_gives_the_shell_fewer_rows_and_a_click_still_finds_its_cell() {
+        let mut rig = panel_rig(crate::panels::config::OpenOn::Click);
+        rig.h.renderer.set_surface_size_for_test(1200, 800);
+        let size = |rig: &PanelRig| rig.h.renderer.cells_for_window_phys(1200, 800);
+        let (cols, rows) = size(&rig);
+        let before = rig.h.renderer.grid_inset_top();
+        rig.h.engine.apply_action(
+            crate::keybind::Action::TogglePanelsAround,
+            &mut rig.h.renderer,
+        );
+        let (cols_around, rows_around) = size(&rig);
+        assert_eq!(cols, cols_around);
+        assert!(rows_around < rows, "{rows_around} of {rows}");
+        let inset = rig.h.renderer.grid_inset_top();
+        let card = rig.composed();
+        assert!(
+            card.y + card.height <= inset,
+            "no text behind: {card:?} {inset}"
+        );
+        let first_row = f64::from(inset) + 2.0;
+        let (_, row, _, _) = rig.h.engine.mouse_cell(600.0, first_row, &rig.h.renderer);
+        assert_eq!(row, 0);
+        rig.h.engine.apply_action(
+            crate::keybind::Action::TogglePanelsAround,
+            &mut rig.h.renderer,
+        );
+        assert_eq!(size(&rig), (cols, rows));
+        assert_eq!(rig.h.renderer.grid_inset_top(), before);
     }
 
     #[test]

@@ -1,6 +1,7 @@
 use super::config::{PanelItem, Show};
 use super::document::{Line, Tone};
 use super::feed::{Age, Feed, Health};
+use super::place::Place;
 
 pub const NO_DATA: &str = "no data yet";
 const DETAIL_GAP: usize = 2;
@@ -8,6 +9,7 @@ const DETAIL_GAP: usize = 2;
 #[derive(Debug, Clone, PartialEq)]
 pub struct PanelView {
     pub item: PanelItem,
+    pub place: Place,
     pub title: String,
     pub tone: Tone,
     pub stale: Option<String>,
@@ -53,6 +55,7 @@ pub fn view(
     };
     let drawn = PanelView {
         item: item.clone(),
+        place: Place::declared(item),
         title,
         tone: document.tone,
         stale,
@@ -88,6 +91,11 @@ impl Row {
             right: String::new(),
         }
     }
+}
+
+#[must_use]
+pub fn most_rows(item: &PanelItem) -> usize {
+    usize::from(item.max_rows) + 3
 }
 
 impl PanelView {
