@@ -173,6 +173,8 @@ const fn default_wait_ms() -> u64 {
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Expect {
+    #[serde(default)]
+    pub within_ms: Option<u64>,
     /// Every string in this list must appear in `snapshot.to_text()`.
     #[serde(default)]
     pub text_contains: Vec<String>,
@@ -496,6 +498,14 @@ enum FinalState<'a> {
     _Phantom(std::marker::PhantomData<&'a ()>),
 }
 
+const EXPECT_WITHIN: Duration = Duration::from_secs(10);
+
+impl Expect {
+    fn within(&self) -> Duration {
+        self.within_ms.map_or(EXPECT_WITHIN, Duration::from_millis)
+    }
+}
+
 async fn run_pty(scenario: &Scenario, yaml_path: Option<&Path>) -> Result<()> {
     let registry = Arc::new(SessionRegistry::default());
     let spec = TermSpec {
@@ -530,9 +540,15 @@ async fn run_pty(scenario: &Scenario, yaml_path: Option<&Path>) -> Result<()> {
     // PTY for whatever the last step produced.
     tokio::time::sleep(Duration::from_millis(50)).await;
 
-    let snap = session.snapshot_grid();
-    check_expectations(&scenario.expect, &snap)
-        .with_context(|| format!("scenario {:?} assertions", scenario.name))?;
+    let until = Instant::now() + scenario.expect.within();
+    loop {
+        let seen = check_expectations(&scenario.expect, &session.snapshot_grid());
+        if seen.is_ok() || Instant::now() >= until {
+            seen.with_context(|| format!("scenario {:?} assertions", scenario.name))?;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
     // L3 visual-golden check (no-op without --features gpu_tests).
     check_frame_hash_golden(
         scenario,
@@ -969,6 +985,35 @@ fn render_scenario_yaml(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn slow_shell(within_ms: u64) -> Scenario {
+        serde_yaml_ng::from_str(&format!(
+            r#"
+name: slow
+cols: 60
+rows: 6
+shell: /bin/sh
+steps:
+  - kind: send
+    text: "sleep 1; echo LATE_$((40+2))\n"
+  - kind: wait_for_text
+    text: "LATE_"
+    timeout_ms: 5000
+expect:
+  within_ms: {within_ms}
+  text_contains:
+    - "LATE_42"
+"#
+        ))
+        .unwrap()
+    }
+
+    #[tokio::test]
+    async fn an_answer_that_comes_late_is_waited_for_and_a_missing_one_still_fails() {
+        run_pty(&slow_shell(20_000), None).await.unwrap();
+        let missing = run_pty(&slow_shell(100), None).await.unwrap_err();
+        assert!(format!("{missing:#}").contains("LATE_42"));
+    }
 
     #[test]
     fn scenario_yaml_round_trips() {
