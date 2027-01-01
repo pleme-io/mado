@@ -13,7 +13,7 @@
 >   (`docs/BLUE-WORLD.md`).
 > - ➖ M3, M5, M6: not re-checked item by item.
 >
-> The current plan is [`ROADMAP.md`](./ROADMAP.md).
+> The current plan is [`roadmap/`](../roadmap/README.md).
 
 > Generated 2026-05-31 by a 9-agent design workflow (7 parallel work-stream architects + destination-first master sequencer + adversarial plan reviewer). Companion analysis: [GAP-ANALYSIS.md](./GAP-ANALYSIS.md). Sequenced per CSE Operating Principle #0 — destination first, then the path; Cell/Grid is restructured exactly once.
 
