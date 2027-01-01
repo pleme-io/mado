@@ -88,7 +88,7 @@ impl Changes {
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 struct PanelPress {
     zone: Option<crate::panels::Zone>,
     grip: Option<crate::panels::Grip>,

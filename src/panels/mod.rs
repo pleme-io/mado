@@ -9,4 +9,4 @@ pub mod view;
 mod watch;
 
 pub use document::{Document, Line, Tone};
-pub use store::{Card, Drawn, Grip, PanelStore, PutRefusal, Zone, live};
+pub use store::{Drawn, Grip, PanelStore, PutRefusal, Zone, live};
