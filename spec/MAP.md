@@ -237,7 +237,7 @@ What the code shows, read each time the check runs.
 | 📜 | [docs/MADO-FOR-CLAUDE-CODE.md](../docs/MADO-FOR-CLAUDE-CODE.md) | A design for an agent in the terminal. No part of it is in the code |
 | ⚠️ | [docs/MOTION.md](../docs/MOTION.md) | Motion as data. It says there is no spring; the picker has one |
 | ✅ | [docs/NOTIFICATIONS.md](../docs/NOTIFICATIONS.md) | Who is told what, and when. Some of its switches are unused settings |
-| ✅ | [docs/PANELS.md](../docs/PANELS.md) | The panels: document, staleness, corners |
+| ✅ | [docs/PANELS.md](../docs/PANELS.md) | The panels: document, staleness, where they stand and the room they take |
 | ✅ | [docs/PICKER.md](../docs/PICKER.md) | The Ctrl-S picker: modes, keys, flows |
 | ✅ | [docs/PREWARM.md](../docs/PREWARM.md) | A session that is ready when it opens. The first part is built, the rest is a wish |
 | 📜 | [docs/REMEDIATION-PLAN.md](../docs/REMEDIATION-PLAN.md) | The plan of 2026-05-31 |

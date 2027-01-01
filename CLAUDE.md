@@ -146,7 +146,7 @@ Config <-- shikumi (hot-reload, ArcSwap) <-- ~/.config/mado/mado.yaml
 | `search.rs` | ~1,540 | Scrollback search | `SearchState`, `SearchMatch` |
 | `url.rs` | ~530 | Per-row URL detection for the always-on link tint | `DetectedUrl`, `detect_urls_in_row` |
 | `links.rs` | ~1200 | Clickable links: URLs, `file://`, absolute / `~/` / cwd-relative paths that exist, `path:line[:col]` and `path(line,col)`, quoted paths with spaces, OSC 8 spans, all across soft-wrapped rows; and the typed open plan (OS opener or editor) | `LogicalLine`, `Link`, `LinkTarget`, `HoverLink`, `open_plan` |
-| `panels/` | ~2,900 | Declared text panels: document, staleness, corners, click zones, file watcher | `PanelStore`, `PanelItem`, `Document`, `Feed`, `Scene` |
+| `panels/` | ~3,600 | Declared text panels: document, staleness, corners and dropped places, room in the text, click zones, file watcher | `PanelStore`, `PanelItem`, `Document`, `Feed`, `Scene` |
 | `inside.rs` | ~500 | `mado inside`: this build in a pane of an older window, through madori's `Host` seam | `InsideArgs`, `Still`, `window_name()` |
 | `platform.rs` | ~1,720 | Platform-native integration | objc2 bindings (macOS styling, dark mode, dock badge, menus); 3 `unsafe` sites |
 | `module/default.nix` | | Home-manager module | `blackmatter.components.mado.*` |
@@ -463,7 +463,8 @@ nothing.
 
 Panels (`docs/PANELS.md`): `panels.items` declares small text windows in the corners.
 A file, a vigy (`mado_panel`) or an MCP tool (`panel_set`) writes the JSON document. A
-stale document stays, dimmed, and says for how long. No item means no work.
+stale document stays, dimmed, and says for how long. No item means no work. A person
+drags a panel, or `text: around` gives it room so that no row lies behind it.
 
 Try a new build without closing the window: `mado inside` in a pane (`Ctrl-] q`
 leaves; `--still FILE.png` for an agent). [`docs/INSIDE.md`](./docs/INSIDE.md).

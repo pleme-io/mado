@@ -1022,7 +1022,10 @@ def chapters()
       :current,
       "Who is told what, and when. Some of its switches are unused settings"
     ],
-    "docs/PANELS.md" => [:current, "The panels: document, staleness, corners"],
+    "docs/PANELS.md" => [
+      :current,
+      "The panels: document, staleness, where they stand and the room they take"
+    ],
     "docs/PICKER.md" => [:current, "The Ctrl-S picker: modes, keys, flows"],
     "docs/PREWARM.md" => [
       :current,

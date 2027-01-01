@@ -66,8 +66,9 @@ builds too.
 - Quick terminal, configurable keybindings, font zoom, profiles, themes
   (irodzuki presets, `nord` by default, plus `vellum`).
 - Floating browser panels that render real page pixels (nami-core).
-- Panels: small declared text windows in the corners, written by a file, a
-  vigy or an MCP tool ([`docs/PANELS.md`](./docs/PANELS.md)).
+- Panels: small declared text windows, written by a file, a vigy or an MCP
+  tool. Drag one away, or let the text make room
+  ([`docs/PANELS.md`](./docs/PANELS.md)).
 - `mado inside`: a new build runs in a pane of the window you keep open, with
   its own sessions ([`docs/INSIDE.md`](./docs/INSIDE.md)).
 - The Ctrl-S board also shows a ranked suggestion stream: PRs, tickets,
