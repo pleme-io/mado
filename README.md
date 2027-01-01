@@ -5,7 +5,7 @@ features and a native feel, with no trade between them. It adds three things no
 other terminal has: an embedded MCP server, an embedded blue/vigy runtime, and
 typed configuration that Nix manages.
 
-Version 0.1.220 (2026-11-04). macOS (Apple Silicon) is the main platform. Linux
+Version 0.1.226 (2027-01-01). macOS (Apple Silicon) is the main platform. Linux
 builds too.
 
 ## What mado does
@@ -33,8 +33,8 @@ builds too.
 - Glass: a translucent window with full-strength text, rounded corners, a rim,
   an optional window band that mado draws itself, and optional frost
   ([`docs/GLASS.md`](./docs/GLASS.md)).
-- WGSL post-processing shaders from `~/.config/mado/shaders/`, with built-in
-  colour-vision simulation shaders.
+- Built-in WGSL effects and colour-vision simulation, switched by `effects.*`.
+  Your own shader files are not loaded yet.
 - Calm motion from ishou motion tokens; the OS reduce-motion setting is
   followed ([`docs/MOTION.md`](./docs/MOTION.md)).
 
@@ -64,7 +64,7 @@ builds too.
   pane alerts and command-finished cards.
 - Prompt marks and command blocks from OSC 133, with an exit-status accent.
 - Quick terminal, configurable keybindings, font zoom, profiles, themes
-  (irodzuki presets plus the default `vellum`).
+  (irodzuki presets, `nord` by default, plus `vellum`).
 - Floating browser panels that render real page pixels (nami-core).
 - Panels: small declared text windows in the corners, written by a file, a
   vigy or an MCP tool ([`docs/PANELS.md`](./docs/PANELS.md)).
@@ -145,7 +145,7 @@ for frost and frostmourne prompts.
 **Sessions in the window.** The Ctrl-S picker lists tear's sessions, and a
 switch re-attaches the window to another session. `tear.auto_attach` can
 switch to a project's session when the shell `cd`s into that project
-(default off). A fault in a session or pane opens the recovery overlay.
+(on by default). A fault in a session or pane opens the recovery overlay.
 
 **Automation.** tear's own MCP server is read-only (sessions, panes, screen
 text). Writes (send keys, new session, input policy, recording, config) go
@@ -332,7 +332,7 @@ Nix options; `mado config-schema` generates those options.
 ```yaml
 font_family: "JetBrains Mono"
 font_size: 14.0
-theme: vellum
+theme: nord
 window:
   padding: 8
 appearance:
