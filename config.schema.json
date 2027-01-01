@@ -1509,6 +1509,11 @@
       "description": "",
       "type": "bool"
     },
+    "held": {
+      "default": [],
+      "description": "JSON files of held vigies. Each vigy in them runs in a child process of its own, with the command and environment the file gives it, and only while this window holds its lease.",
+      "type": "array"
+    },
     "tick_ms": {
       "default": 5000,
       "description": "Tick interval of a blue vigy with no `every_ms` in the world.",
