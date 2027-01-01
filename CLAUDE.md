@@ -515,7 +515,7 @@ mado exposes two typed automation primitives — **no third scripting engine**:
   11 `browser_*`, 5 `vigy_*`, 3 `suggest_*`, 3 `panel_*`; see the MCP Server section below)
   for agent / external drive.
 - **embedded vigy reconciler** in-process (see `vigy_host.rs`). Scripting is vigy: user automation is authored in
-  **blue**, lowered to the tatara-lisp AST vigy evaluates (existing `(def…)`
+  **blue**, which vigy runs on blue's own interpreter (existing `(def…)`
   tatara-lisp forms keep working and move to blue on refactor), over mado intrinsics registered through vigy's `register_fn`
   / `ExtInterpreter` (e.g. `(mado-tear-attached?)`). Output-driven triggers
   and a shell-facing `mado` control CLI land as a thin layer over this + the
