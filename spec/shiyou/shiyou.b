@@ -276,7 +276,7 @@ def crossings()
 end
 
 @doc """
-promises: What mado keeps, in the order of `layers`. Each `name` is the name of a test, and `says` is the promise in plain words.
+promises: What mado keeps, in the order of `layers`. Each `name` is the name of a test, `says` is the promise in plain words, and `serves` names the beliefs of `philosophy/` behind it, where one is plain.
 
     promises[0][:says] #=> "what a program prints looks the same however the bytes are cut"
 """
@@ -320,7 +320,8 @@ def promises()
     },
     {
       name: "a kitty image over the limit is refused with an error reply and no placement",
-      says: "an image that is too large is refused alone, and the program is told"
+      says: "an image that is too large is refused alone, and the program is told",
+      serves: ["growing:refused-alone"]
     },
     {
       name: "sixel payload decodes to expected dims and one placement",
@@ -348,7 +349,8 @@ def promises()
     },
     {
       name: "shell seam matrix",
-      says: "the prompt lands where the shell thinks it lands, for each shell that is installed"
+      says: "the prompt lands where the shell thinks it lands, for each shell that is installed",
+      serves: ["knowing:a-prompt-is-agreed"]
     },
     {
       name: "search matches reanchor after grid resize",
@@ -360,23 +362,28 @@ def promises()
     },
     {
       name: "a settled quiet renderer needs no frame",
-      says: "a still screen asks for no frame"
+      says: "a still screen asks for no frame",
+      serves: ["speed:draw-on-demand"]
     },
     {
       name: "with no panel declared nothing is composed and the loop sleeps",
-      says: "a feature that is not declared costs nothing"
+      says: "a feature that is not declared costs nothing",
+      serves: ["speed:draw-on-demand"]
     },
     {
       name: "every painted frame has exactly one reason",
-      says: "each painted frame says why it was painted"
+      says: "each painted frame says why it was painted",
+      serves: ["speed:draw-on-demand"]
     },
     {
       name: "incremental frames match a full repaint oracle across a rotating swapchain",
-      says: "painting only what changed gives the same picture as painting all"
+      says: "painting only what changed gives the same picture as painting all",
+      serves: ["speed:no-repaint-for-safety"]
     },
     {
       name: "the default configuration renders no shadow",
-      says: "the default look is flat"
+      says: "the default look is flat",
+      serves: ["meeting:flat-and-calm"]
     },
     {
       name: "full bg rows tile without horizontal seams",
@@ -396,11 +403,13 @@ def promises()
     },
     {
       name: "the cursor blinks in even halves after two weeks of uptime",
-      says: "time does not wear out the animations"
+      says: "time does not wear out the animations",
+      serves: ["speed:one-law-for-a-deadline"]
     },
     {
       name: "glass text keeps full strength",
-      says: "text on a translucent window is not translucent"
+      says: "text on a translucent window is not translucent",
+      serves: ["meeting:glass"]
     },
     {
       name: "the kitty image pass is clipped to a pane",
@@ -448,7 +457,8 @@ def promises()
     },
     {
       name: "vim every operator works on the name",
-      says: "a session name is edited with the vim keys you know"
+      says: "a session name is edited with the vim keys you know",
+      serves: ["meeting:the-name-is-the-line"]
     },
     {
       name: "precise round trip returns to start no drift",
@@ -456,19 +466,23 @@ def promises()
     },
     {
       name: "a retarget mid flight keeps position and velocity continuous",
-      says: "the picker bar that is sent elsewhere does not jump"
+      says: "the picker bar that is sent elsewhere does not jump",
+      serves: ["meeting:flat-and-calm"]
     },
     {
       name: "only resident sessions outlive windows",
-      says: "you choose whether a session outlives its window, and only one choice says yes"
+      says: "you choose whether a session outlives its window, and only one choice says yes",
+      serves: ["speed:runtime"]
     },
     {
       name: "resident windows adopt the newest detached mado session only",
-      says: "a new window takes back the newest session that a closed one left"
+      says: "a new window takes back the newest session that a closed one left",
+      serves: ["speed:runtime"]
     },
     {
       name: "an idle window reads no pane fate and reads it once when the stream ends",
-      says: "an idle window asks tear nothing"
+      says: "an idle window asks tear nothing",
+      serves: ["speed:idle-costs-nothing"]
     },
     {
       name: "a switch whose attach is refused returns to the previous pane and retry recovers",
@@ -500,11 +514,13 @@ def promises()
     },
     {
       name: "the default config shows nothing and starts no thread",
-      says: "without a declaration there is no panel and no work"
+      says: "without a declaration there is no panel and no work",
+      serves: ["speed:idle-costs-nothing"]
     },
     {
       name: "a document turns stale exactly when its promise runs out",
-      says: "an old panel says that it is old"
+      says: "an old panel says that it is old",
+      serves: ["meeting:a-dead-writer-never-looks-quiet"]
     },
     {
       name: "hostile text loses what could steer the reader",
@@ -520,15 +536,18 @@ def promises()
     },
     {
       name: "a panel stays where it is dropped in this window and in the next",
-      says: "a panel is where the person left it"
+      says: "a panel is where the person left it",
+      serves: ["meeting:place"]
     },
     {
       name: "text around a panel keeps every row clear of it at either edge",
-      says: "with text around, no row of text lies behind a panel"
+      says: "with text around, no row of text lies behind a panel",
+      serves: ["meeting:room-is-a-band"]
     },
     {
       name: "text around reserves room that words and a drag in hand never change",
-      says: "new words in a panel never resize the shell"
+      says: "new words in a panel never resize the shell",
+      serves: ["meeting:room-is-a-band"]
     },
     {
       name: "config has no unaccounted fields",
@@ -548,7 +567,8 @@ def promises()
     },
     {
       name: "every new window default changes nothing",
-      says: "a new window setting changes nothing until you set it"
+      says: "a new window setting changes nothing until you set it",
+      serves: ["meeting:defaults-change-nothing"]
     },
     {
       name: "mcp registry every tool is named described and schemad",
@@ -556,7 +576,8 @@ def promises()
     },
     {
       name: "frame perf with no gui is blind never zeros",
-      says: "a number that could not be read is never shown as zero"
+      says: "a number that could not be read is never shown as zero",
+      serves: ["knowing:blind-is-not-zero"]
     },
     {
       name: "mcp spawn send snapshot end to end",
@@ -580,15 +601,18 @@ def promises()
     },
     {
       name: "a bad field is refused alone and its siblings apply",
-      says: "one mistake in mado.b does not cost the rest of it"
+      says: "one mistake in mado.b does not cost the rest of it",
+      serves: ["growing:refused-alone"]
     },
     {
       name: "a loop and a native runaway cannot hold the window",
-      says: "code in mado.b can never freeze the window"
+      says: "code in mado.b can never freeze the window",
+      serves: ["growing:blue-away-from-the-window"]
     },
     {
       name: "a refused world keeps the yaml and says why",
-      says: "a mado.b that cannot be read leaves your settings and gives the reason"
+      says: "a mado.b that cannot be read leaves your settings and gives the reason",
+      serves: ["growing:blue-for-what-is-new"]
     },
     {
       name: "every window opens through inside run and gives its vigies back",
@@ -600,7 +624,8 @@ def promises()
     },
     {
       name: "the inner mado leaves the machine to the outer window",
-      says: "a build tried inside a pane touches nothing of the outer window"
+      says: "a build tried inside a pane touches nothing of the outer window",
+      serves: ["knowing:tried-inside-first"]
     },
     {
       name: "nothing alerts while the pane is focused",
@@ -654,7 +679,7 @@ def promises()
 end
 
 @doc """
-owed: What is wanted and not built, in building order, one commit each. `name` is the name the test will have, and `after` are the debts it waits for. Why, and what each waits for in other projects, is in `roadmap/`.
+owed: What is wanted and not built, in building order, one commit each. `name` is the name the test will have, `after` are the debts it waits for, and `serves` names the beliefs of `philosophy/` behind it. What each waits for in other projects is in `roadmap/`.
 
     owed[0][:after] #=> []
 """
@@ -663,41 +688,49 @@ def owed()
     {
       name: "a number past its budget is refused",
       says: "one file holds a ceiling for each measured number, and growth past it turns the check red",
+      serves: %w[speed:sensors-first speed:one-budget-file],
       after: []
     },
     {
       name: "every painted frame adds one frame time sample",
       says: "the time of each painted frame is counted, so its p50, p90 and p99 can be read",
+      serves: ["speed:sensors-first"],
       after: ["a number past its budget is refused"]
     },
     {
       name: "a gpu that cannot tell time is blind never zero",
       says: "the time the GPU takes is told where the GPU can tell it",
+      serves: %w[speed:sensors-first knowing:blind-is-not-zero],
       after: ["every painted frame adds one frame time sample"]
     },
     {
       name: "a late present counts as one dropped frame",
       says: "a frame that comes later than one refresh after it was asked for is counted",
+      serves: ["speed:sensors-first"],
       after: ["every painted frame adds one frame time sample"]
     },
     {
       name: "the launch phases are told in order",
       says: "how long each part of the start took can be read",
+      serves: ["speed:sensors-first"],
       after: ["a number past its budget is refused"]
     },
     {
       name: "status tells the footprint the system charges",
       says: "the memory the system counts for mado is on status",
+      serves: ["speed:sensors-first"],
       after: ["a number past its budget is refused"]
     },
     {
       name: "a flood of output leaves a rate",
       says: "a hundred megabytes of output give a speed that can be compared",
+      serves: ["speed:sensors-first"],
       after: ["a number past its budget is refused"]
     },
     {
       name: "no row of the budget is unmeasured",
       says: "every number of the budget has a ceiling",
+      serves: %w[speed:sensors-first speed:one-budget-file],
       after: [
         "a gpu that cannot tell time is blind never zero",
         "a late present counts as one dropped frame",
@@ -709,41 +742,49 @@ def owed()
     {
       name: "sixty idle seconds paint nothing",
       says: "a window that nobody touches paints no frame",
+      serves: ["speed:draw-on-demand"],
       after: []
     },
     {
       name: "at most one paint in a hundred changes nothing",
       says: "mado foresees a frame that would change nothing, and does not paint it",
+      serves: %w[speed:targets-of-october speed:not-painting-is-the-gain],
       after: ["sixty idle seconds paint nothing"]
     },
     {
       name: "a session past its byte budget evicts and does not grow",
       says: "a session has one budget for its history, whichever parser holds it",
+      serves: ["speed:targets-of-october"],
       after: []
     },
     {
       name: "all terminals together stay under one image cap",
       says: "images have one budget for the whole program",
+      serves: ["speed:targets-of-october"],
       after: []
     },
     {
       name: "a key makes no tear call on the ui thread",
       says: "a key is never held up by another process",
+      serves: ["speed:key-waits-for-a-queue"],
       after: []
     },
     {
       name: "the exit code glow starts off",
       says: "nothing glows until you ask for it",
+      serves: ["meeting:glow-waits"],
       after: []
     },
     {
       name: "the fuzz corpus replays without a panic",
       says: "each input that once broke the parser is tried again",
+      serves: ["knowing:fuzzer-needs-a-door"],
       after: []
     },
     {
       name: "unsafe code stands only in the named seams",
       says: "unsafe code does not compile outside the few files that need it",
+      serves: %w[growing:system-through-objc2 knowing:unsafe-grows-unwatched],
       after: []
     },
     {
@@ -774,26 +815,31 @@ def owed()
     {
       name: "a settled surface stands on whole pixels",
       says: "what has come to rest is sharp",
+      serves: ["meeting:flat-and-calm"],
       after: []
     },
     {
       name: "the motion fixtures drop no frame",
       says: "a scroll, a resize and the picker drop no frame",
+      serves: ["meeting:flat-and-calm"],
       after: ["a late present counts as one dropped frame"]
     },
     {
       name: "blue to yaml to blue is the same configuration",
       says: "a configuration written in blue loses nothing on its way",
+      serves: ["growing:blue-for-what-is-new"],
       after: []
     },
     {
       name: "a window starts from blue alone",
       says: "a person who writes blue needs no YAML file",
+      serves: ["growing:blue-for-what-is-new"],
       after: ["blue to yaml to blue is the same configuration"]
     },
     {
       name: "every moving surface names its recipe",
       says: "how a surface moves is declared in blue and not hidden in the code",
+      serves: ["growing:blue-for-what-is-new"],
       after: [
         "the picker moves on the shared spring",
         "every moving surface has a still form"
@@ -802,6 +848,7 @@ def owed()
     {
       name: "an edited recipe moves the open window",
       says: "a changed recipe is seen without a new window",
+      serves: ["growing:blue-for-what-is-new"],
       after: ["every moving surface names its recipe"]
     },
     {

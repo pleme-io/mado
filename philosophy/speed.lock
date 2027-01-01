@@ -1,0 +1,16 @@
+draw-on-demand	1	75f0befae1ed5723
+idle-costs-nothing	1	0bf43edb60bd3cfc
+not-painting-is-the-gain	1	e2c2b79039fc472a
+no-repaint-for-safety	1	8328d7f68ef2a752
+one-law-for-a-deadline	1	f763f34bfcf5fb3c
+embedded-first	1	dc3040b5ce54896a
+rows-not-pages	1	3dbecc012eff7c18
+sensors-first	1	9768f0996499e0c4
+targets-of-october	1	37cb5e680ba833ff
+one-budget-file	1	c2241bf787ccb440
+key-waits-for-a-queue	1	86a68c90fe040d98
+tear-decides-the-order	1	7e545fc7c0b19d4e
+pacing	1	8db6552a8f4bf196
+ring	1	f3d0220158c4d3c3
+runtime	1	9d5e4bd85a43c286
+runtime	2	362fc43adce60534

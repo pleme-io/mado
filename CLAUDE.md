@@ -4,6 +4,7 @@
 
 > **Spec first.** [`spec/`](./spec/README.md) says what mado is, keeps and owes: change it, then the code.
 > [`roadmap/`](./roadmap/README.md) says what comes next: ask it for one step. A target named below is a wish, not a plan.
+> [`philosophy/`](./philosophy/README.md) says why, and in which words; [`cases/`](./cases/README.md) holds what was answered wrongly once.
 
 A GPU-accelerated terminal emulator built in pure Rust. Follows Ghostty's philosophy
 of speed + features + native UI without compromise, plus an embedded MCP server,
@@ -627,44 +628,17 @@ numbers of 2026-10-24 and the old phases. Before you call an item missing, look 
 
 ## Design Decisions
 
-### Why madori (not raw winit)?
-Madori provides the event loop -> GPU init -> render loop -> input dispatch
-scaffold. Every GPU app (mado, hibiki, kagi, etc.) shares this ~200-line
-boilerplate. Madori owns the window; mado implements `RenderCallback` and
-receives `AppEvent`s.
+Each is a record in [`philosophy/`](./philosophy/README.md), with its day, its evidence and what was turned down.
+Change the record first, then the code.
 
-### Why vte (not custom parser)?
-vte is battle-tested (used by Alacritty) and handles the full VT state
-machine including DCS/OSC/APC correctly. Writing a custom parser is a
-multi-month effort with diminishing returns. If we need to extend it,
-vte's `Perform` trait makes it straightforward.
-
-### Why VecDeque grid (not paged memory)?
-VecDeque gives O(1) scroll and is simple to implement correctly. Ghostty's
-paged memory (mmap + CoW + style dedup) is superior for memory efficiency
-at scale (millions of scrollback lines) but adds significant complexity.
-We'll migrate to paged memory in Phase 4 after the emulation layer is
-proven correct.
-
-### Why garasu (not raw wgpu)?
-garasu provides `GpuContext` (device/queue/adapter), `TextRenderer` (glyphon),
-and `ShaderPipeline` (WGSL post-processing) as reusable primitives shared
-across all pleme-io GPU apps. Mado uses garasu's text renderer for glyphon
-integration and will use `ShaderPipeline` for custom shader effects.
-
-### Bold-as-bright
-Traditional terminals brighten ANSI colors 0-7 to 8-15 when bold. We
-implement this at render time via `bold_bright_color()` which compares
-the cell's fg RGB against the ANSI palette. Modern programs using 256/
-truecolor are unaffected since their colors won't match the standard
-palette entries.
-
-### Pure safe Rust for macOS platform integration
-`platform.rs` uses objc2 for all macOS Cocoa API calls: transparent titlebar,
-dark mode detection, dock badge, native menus. It is not zero-unsafe: 3 sites
-remain (the menu item builder and two appearance-name statics), and the crate
-has 43 sites in 10 files (counted 2026-11-04). The goal is one `#[allow]` per
-seam under a crate-level `#![deny(unsafe_code)]` (`docs/ROADMAP.md` P5).
+| Decision | In the code | Record |
+|---|---|---|
+| madori owns the window, not winit alone | mado implements `RenderCallback` and answers `AppEvent`s | [`growing`](./philosophy/growing.md): shared-window-loop |
+| vte, not a parser of our own | extend it through vte's `Perform` trait | `growing`: known-parser |
+| garasu, not wgpu alone | `GpuContext`, `TextRenderer` (glyphon), `ShaderPipeline` (WGSL) | `growing`: shared-gpu-parts |
+| objc2 for macOS | `platform.rs`: titlebar, dark mode, dock badge, menus; 3 `unsafe` sites there | `growing`: system-through-objc2; count: [`knowing`](./philosophy/knowing.md): unsafe-grows-unwatched |
+| a queue of rows, not paged memory | `VecDeque` grid, O(1) scroll | [`speed`](./philosophy/speed.md): rows-not-pages |
+| bold is bright | `bold_bright_color()` compares the fg RGB with the ANSI palette at render time, so 256/truecolor stay as they are | [`meeting`](./philosophy/meeting.md): bold-is-bright |
 
 ---
 

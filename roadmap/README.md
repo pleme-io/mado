@@ -34,4 +34,4 @@ flowchart LR
 - A step is done when its test is on `main`. Move its name from `owed` to `promises` in that commit.
 - 🟡 asks the operator: the answer and its day go into `said`.
 
-`shinchoku` is the program of [`bidama-shinchoku`](https://github.com/pleme-io/bidama-shinchoku). History: [`docs/ROADMAP.md`](../docs/ROADMAP.md).
+`shinchoku` is the program of [`bidama-shinchoku`](https://github.com/pleme-io/bidama-shinchoku). Why: [`../philosophy`](../philosophy/README.md). History: [`docs/ROADMAP.md`](../docs/ROADMAP.md).

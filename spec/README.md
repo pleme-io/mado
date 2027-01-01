@@ -36,7 +36,9 @@ flowchart LR
 | Read | For |
 |---|---|
 | [`MAP.md`](MAP.md) | the whole spec on one page |
-| [`EVIDENCE.md`](EVIDENCE.md) | why it says so, and what is a guess |
+| [`EVIDENCE.md`](EVIDENCE.md) | what was read, and on which day |
+| [`../philosophy/README.md`](../philosophy/README.md) | why it says so, and in which words |
+| [`../cases/README.md`](../cases/README.md) | what was answered wrongly once |
 | [`../roadmap/README.md`](../roadmap/README.md) | what comes next |
 
 Worked example: [engenho/spec](https://github.com/pleme-io/engenho/tree/main/spec)
