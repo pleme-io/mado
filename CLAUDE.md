@@ -2,6 +2,9 @@
 
 > **Moving the tear or izumi pin?** Read [`docs/SIBLING-PINS.md`](./docs/SIBLING-PINS.md) first.
 
+> **Spec first.** [`spec/`](./spec/README.md) says what mado is, keeps and owes: change it, then the code.
+> [`roadmap/`](./roadmap/README.md) says what comes next: ask it for one step. A target named below is a wish, not a plan.
+
 A GPU-accelerated terminal emulator built in pure Rust. Follows Ghostty's philosophy
 of speed + features + native UI without compromise, plus an embedded MCP server,
 an embedded vigy reconciler, and deep Nix integration that no competitor offers.
@@ -139,7 +142,7 @@ Config <-- shikumi (hot-reload, ArcSwap) <-- ~/.config/mado/mado.yaml
 | `selection.rs` | ~630 | Mouse text selection | `Selection`, `CellPos` |
 | `keybind.rs` | ~2,160 | Configurable keybindings | `KeybindManager`, `Action`, `Key` |
 | `pty.rs` | ~480 | PTY allocation + async I/O | `Pty`, `PtyReader`, `PtyWriter` |
-| `theme.rs` | ~650 | Color theme system | `Theme`: the irodzuki presets plus `vellum` (the default; alias `nord-matte`) |
+| `theme.rs` | ~650 | Color theme system | `Theme`: the irodzuki presets (`nord` is the default) plus `vellum` (alias `nord-matte`) |
 | `search.rs` | ~1,540 | Scrollback search | `SearchState`, `SearchMatch` |
 | `url.rs` | ~530 | Per-row URL detection for the always-on link tint | `DetectedUrl`, `detect_urls_in_row` |
 | `links.rs` | ~1200 | Clickable links: URLs, `file://`, absolute / `~/` / cwd-relative paths that exist, `path:line[:col]` and `path(line,col)`, quoted paths with spaces, OSC 8 spans, all across soft-wrapped rows; and the typed open plan (OS opener or editor) | `LogicalLine`, `Link`, `LinkTarget`, `HoverLink`, `open_plan` |
@@ -576,29 +579,18 @@ non-overlapping with the shell.
 
 ## Hotkey System (awase)
 
-Modal vim-style keybindings:
-
-| Mode | Purpose | Enter via |
-|------|---------|-----------|
-| **Normal** | Default mode, terminal passthrough | Automatic |
-| **Command** | `:` prefix commands, command palette | `:` key |
-| **Search** | `/` forward search, `?` backward | `/` or `?` key |
-| **Visual** | Text selection mode | `v` key (when not in PTY) |
-
-Configurable in `~/.config/mado/mado.yaml` under `keybindings:`. Platform-aware:
-Cmd on macOS, Ctrl on Linux.
+A key maps to an action (`src/keybind.rs`), configurable under `keybinds:`. Cmd
+on macOS, Ctrl on Linux. The terminal has no modes of its own; the vim modes
+belong to the Ctrl-S picker ([`docs/PICKER.md`](./docs/PICKER.md)).
 
 ---
 
 ## Shader Plugins
 
-Custom WGSL shaders in `~/.config/mado/shaders/*.wgsl`:
-
-- Input bindings: `input_texture` (binding 0), `input_sampler` (binding 1),
-  `uniforms` (binding 2: time, resolution)
-- Post-processing chain: shaders applied in filename order after main render
-- Built-in accessibility shaders: protanopia, deuteranopia, tritanopia
-  (Machado 2009 color vision simulation matrices)
+Not built: `shaders.*` is parsed and nothing reads it (`DEAD_KNOBS` in
+`src/config.rs`); a shader of the user is a step of `roadmap/reach.b`. What runs
+after the grid today is built in and declared under `effects`, the colour-vision
+matrices (Machado 2009) among them.
 
 ---
 
@@ -625,7 +617,10 @@ through `vt`.
 
 ## Roadmap
 
-Feature phases 1 to 5 (done, in progress, next) and their dated corrections are in [docs/ROADMAP.md](docs/ROADMAP.md#feature-phases-1-to-5-moved-from-claudemd). Read it before you plan feature work or call an item missing.
+The plan is [`roadmap/`](./roadmap/README.md): one road for each wish, each step
+with the test that proves it. [`docs/ROADMAP.md`](./docs/ROADMAP.md) is history: the
+numbers of 2026-10-24 and the old phases. Before you call an item missing, look in
+`src`: many old lists name what has shipped.
 
 ---
 

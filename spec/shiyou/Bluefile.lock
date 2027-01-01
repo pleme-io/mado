@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "bluefile_b3": "b3:885ba427f73cef3e6cfee5a6827c66f763022f46059ac93d2d83bc294ba71dab",
+  "manifest": {
+    "schema": 1,
+    "name": "shiyou",
+    "version": "0.1.0",
+    "needs": {},
+    "when": "anytime",
+    "sources": {},
+    "packages": [],
+    "runs": {},
+    "tools": [],
+    "checks": {},
+    "apps": {},
+    "catalog": null
+  },
+  "sources": {}
+}

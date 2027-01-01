@@ -1,5 +1,8 @@
 # mado roadmap
 
+> **History from 2027-01-01.** The living plan is [`roadmap/`](../roadmap/README.md): one road for
+> each wish, with a proof for each step. This page keeps the numbers of 2026-10-24 and the why.
+
 Measured 2026-10-24 on the live GUI (pid 62512, v0.1.211, 2 h 18 min up, one
 tear session) through `mcp__mado__frame_perf`, `status`, `version`,
 `config_get`, `footprint`, `top`, and the source at `origin/main` 695651e.
