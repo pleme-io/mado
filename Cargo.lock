@@ -25,6 +25,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
+name = "aead"
+version = "0.5.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d122413f284cf2d62fb1b7db97e02edb8cda96d769b16e443a4f6195e35662b0"
+dependencies = [
+ "crypto-common",
+ "generic-array",
+]
+
+[[package]]
 name = "ahash"
 version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -359,6 +369,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "bao"
+version = "0.13.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3f9125f93587b894c196d58b0a752ce2213552d0d483c98ee41530e38202a511"
+dependencies = [
+ "arrayvec",
+ "blake3",
+]
+
+[[package]]
 name = "base64"
 version = "0.22.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -508,15 +528,6 @@ dependencies = [
 
 [[package]]
 name = "blue-lang-bidama"
-version = "0.0.151"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1dadc936c7a8bda31c4e361f71f6fc780f99a618960c7b4e2508731e12ce3b11"
-dependencies = [
- "blue-lang-waku 0.0.151",
-]
-
-[[package]]
-name = "blue-lang-bidama"
 version = "0.0.169"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "30a84ccd9f143b552dc288a35946d28a69915e89cae2b79f20526cdc40f1283a"
@@ -525,13 +536,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "blue-lang-check"
-version = "0.0.151"
+name = "blue-lang-bidama"
+version = "0.0.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f5fce4813019e583045489cbcdd53547da32fb89cae38646cecd98972112b30a"
+checksum = "5d258d1cd19ca2db7320973bf4459f32f8e98476663cf727f89aa695e17a7875"
 dependencies = [
- "blue-lang-syntax 0.0.151",
- "tatara-lisp 0.4.17",
+ "blue-lang-waku 0.0.192",
 ]
 
 [[package]]
@@ -545,14 +555,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "blue-lang-fmt"
-version = "0.0.151"
+name = "blue-lang-check"
+version = "0.0.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9c647197fe302d256cc02658f4c14c93bade61fa61aa7dc272964b27b36ad805"
+checksum = "022322fac3805b712f14f6f8b27707bc5946bc3637fc5ed093c0884c8b547115"
 dependencies = [
- "blue-lang-syntax 0.0.151",
+ "blue-lang-syntax 0.0.192",
  "tatara-lisp 0.4.17",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -567,20 +576,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "blue-lang-host"
-version = "0.0.151"
+name = "blue-lang-fmt"
+version = "0.0.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5ffc49e16698fe1f4fa6ea2164ec8c9ee24a4c8d49eac1686e4cdded34a067f0"
+checksum = "e0ea0ca00637e492403ec1ac5ea610846007d89a923e00679a33ae25ca612570"
 dependencies = [
- "blue-lang-host-macros 0.0.151",
- "blue-lang-pkg 0.0.151",
- "blue-lang-runtime 0.0.151",
- "blue-lang-waku 0.0.151",
- "rustix 1.1.6",
- "serde",
- "serde_json",
+ "blue-lang-syntax 0.0.192",
  "tatara-lisp 0.4.17",
- "tatara-lisp-eval 0.4.17",
  "thiserror 2.0.21",
 ]
 
@@ -603,14 +605,21 @@ dependencies = [
 ]
 
 [[package]]
-name = "blue-lang-host-macros"
-version = "0.0.151"
+name = "blue-lang-host"
+version = "0.0.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7a35a4c6a17e835c2fc5c60307ab9d1dd9747af5efcf598b510adc702014bc4f"
+checksum = "6446821d8ee790bcd9f25b26f81045c0128270ff2d615f3bdbc57edb82c28b66"
 dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
+ "blue-lang-host-macros 0.0.192",
+ "blue-lang-pkg 0.0.192",
+ "blue-lang-runtime 0.0.192",
+ "blue-lang-waku 0.0.192",
+ "rustix 1.1.6",
+ "serde",
+ "serde_json",
+ "tatara-lisp 0.4.17",
+ "tatara-lisp-eval 0.4.17",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -625,19 +634,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "blue-lang-mondou"
-version = "0.0.151"
+name = "blue-lang-host-macros"
+version = "0.0.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9aeda1fc6a7aea52ad913101fa6a4a3d96d860de26416d107a0f8592452f86b7"
+checksum = "d4191900622fabdff39eed9f2d5f2c9b35ca03fb98ce850a8ebbdeed617adf4d"
 dependencies = [
- "blake3",
- "blue-lang-check 0.0.151",
- "blue-lang-fmt 0.0.151",
- "blue-lang-runtime 0.0.151",
- "blue-lang-syntax 0.0.151",
- "blue-lang-waku 0.0.151",
- "serde_json",
- "tatara-lisp-eval 0.4.17",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -657,25 +661,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "blue-lang-pkg"
-version = "0.0.151"
+name = "blue-lang-mondou"
+version = "0.0.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e150a62708cdcb950c2dac72861484eceb3b0bb0e1484d9031d559cfa2373368"
+checksum = "04f3ea10c32a9026bc94163b8cc10186a64c89f9c5c8f37817c2826145165fbd"
 dependencies = [
  "blake3",
- "blue-lang-bidama 0.0.151",
- "blue-lang-check 0.0.151",
- "blue-lang-fmt 0.0.151",
- "blue-lang-mondou 0.0.151",
- "blue-lang-proc 0.0.151",
- "blue-lang-runtime 0.0.151",
- "blue-lang-syntax 0.0.151",
- "blue-lang-waku 0.0.151",
- "serde",
+ "blue-lang-check 0.0.192",
+ "blue-lang-fmt 0.0.192",
+ "blue-lang-runtime 0.0.192",
+ "blue-lang-syntax 0.0.192",
+ "blue-lang-waku 0.0.192",
  "serde_json",
- "tatara-lisp 0.4.17",
  "tatara-lisp-eval 0.4.17",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -701,18 +699,25 @@ dependencies = [
 ]
 
 [[package]]
-name = "blue-lang-proc"
-version = "0.0.151"
+name = "blue-lang-pkg"
+version = "0.0.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9873e201017da11d7a73c0bbd75839c8ea6ac6337960ba9b92736138076315a5"
+checksum = "5dab9906711c789dd637e9e38cd540e28dc137c5871e429d55c7742bc436afb4"
 dependencies = [
  "blake3",
- "blue-lang-waku 0.0.151",
- "libc",
- "rustix 1.1.6",
+ "blue-lang-bidama 0.0.192",
+ "blue-lang-check 0.0.192",
+ "blue-lang-fmt 0.0.192",
+ "blue-lang-mondou 0.0.192",
+ "blue-lang-proc 0.0.192",
+ "blue-lang-runtime 0.0.192",
+ "blue-lang-syntax 0.0.192",
+ "blue-lang-waku 0.0.192",
+ "serde",
  "serde_json",
  "tatara-lisp 0.4.17",
  "tatara-lisp-eval 0.4.17",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -731,28 +736,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "blue-lang-runtime"
-version = "0.0.151"
+name = "blue-lang-proc"
+version = "0.0.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a0091985143fbf7fc96dbf63209903b495f3f4ee7199e71f8c2dfcbd44e64b83"
+checksum = "ce29980ac8c5b66eb2ff6c4b58fa53bf9992b67c501ef60383f3e2dbb06dfbb1"
 dependencies = [
  "blake3",
- "blue-lang-check 0.0.151",
- "blue-lang-fmt 0.0.151",
- "blue-lang-proc 0.0.151",
- "blue-lang-syntax 0.0.151",
- "blue-lang-waku 0.0.151",
- "ed25519-dalek",
- "hmac",
- "quick-xml 0.38.4",
- "rnix",
- "rowan",
+ "blue-lang-waku 0.0.192",
+ "libc",
+ "rustix 1.1.6",
  "serde_json",
- "sha1",
- "sha2",
  "tatara-lisp 0.4.17",
  "tatara-lisp-eval 0.4.17",
- "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -781,12 +776,31 @@ dependencies = [
 ]
 
 [[package]]
-name = "blue-lang-syntax"
-version = "0.0.151"
+name = "blue-lang-runtime"
+version = "0.0.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "77add8e11947ca169daf7ecbd9e93eb2ee51cd720f55d2f1a063a694c3161491"
+checksum = "04b4ecca373b9adf13c1d1a2a116f5d46054e833b7ddc184fcd9ee587b7550a3"
 dependencies = [
+ "bao",
+ "blake3",
+ "blue-lang-check 0.0.192",
+ "blue-lang-fmt 0.0.192",
+ "blue-lang-proc 0.0.192",
+ "blue-lang-syntax 0.0.192",
+ "blue-lang-waku 0.0.192",
+ "chacha20poly1305",
+ "ed25519-dalek",
+ "hmac",
+ "quick-xml 0.38.4",
+ "rnix",
+ "rowan",
+ "serde_json",
+ "sha1",
+ "sha2",
  "tatara-lisp 0.4.17",
+ "tatara-lisp-eval 0.4.17",
+ "thiserror 2.0.21",
+ "x25519-dalek",
 ]
 
 [[package]]
@@ -799,13 +813,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "blue-lang-waku"
-version = "0.0.151"
+name = "blue-lang-syntax"
+version = "0.0.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "56f7a3da54897f5dc5f4c13dca350a844d58509bfc199efb0b2ec2bf0a24de44"
+checksum = "054d2858d035d83db47d20024b3696416a9eebc8d7e8c78a2ec1af50cfc08170"
 dependencies = [
- "blue-lang-syntax 0.0.151",
- "serde",
  "tatara-lisp 0.4.17",
 ]
 
@@ -816,6 +828,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d497bb9a637cc08e0ec77f5154e79e8bb996e94021e16396283f6a60bda096f0"
 dependencies = [
  "blue-lang-syntax 0.0.169",
+ "serde",
+ "tatara-lisp 0.4.17",
+]
+
+[[package]]
+name = "blue-lang-waku"
+version = "0.0.192"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e6c37f54e304155ac93d862f57a306482795470b79288961c30f532e76da5920"
+dependencies = [
+ "blue-lang-syntax 0.0.192",
  "serde",
  "tatara-lisp 0.4.17",
 ]
@@ -991,6 +1014,17 @@ checksum = "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527"
 
 [[package]]
 name = "chacha20"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c3613f74bd2eac03dad61bd53dbe620703d4371614fe0bc3b9f04dd36fe4e818"
+dependencies = [
+ "cfg-if",
+ "cipher",
+ "cpufeatures 0.2.17",
+]
+
+[[package]]
+name = "chacha20"
 version = "0.10.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "65c35e4b699c7e15ccbe7ee35c005e4fc0a278d22238a2857e6ce2dadeda1b06"
@@ -998,6 +1032,19 @@ dependencies = [
  "cfg-if",
  "cpufeatures 0.3.1",
  "rand_core 0.10.1",
+]
+
+[[package]]
+name = "chacha20poly1305"
+version = "0.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "10cd79432192d1c0f4e1a0fef9527696cc039165d729fb41b3f4f4f354c2dc35"
+dependencies = [
+ "aead",
+ "chacha20 0.9.1",
+ "cipher",
+ "poly1305",
+ "zeroize",
 ]
 
 [[package]]
@@ -1039,6 +1086,17 @@ checksum = "57663b653d948a338bfb3eeba9bb2fd5fcfaecb9e199e87e1eda4d9e8b240fd9"
 dependencies = [
  "ciborium-io",
  "half",
+]
+
+[[package]]
+name = "cipher"
+version = "0.4.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "773f3b9af64447d2ce9850330c473515014aa235e6a783b02db81ff39e4a3dad"
+dependencies = [
+ "crypto-common",
+ "inout",
+ "zeroize",
 ]
 
 [[package]]
@@ -3087,6 +3145,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "inout"
+version = "0.1.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "879f10e63c20629ecabbb64a8010319738c66a5cd0c29b02d63d272b03751d01"
+dependencies = [
+ "generic-array",
+]
+
+[[package]]
 name = "inventory"
 version = "0.3.25"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4712,6 +4779,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d6790f58c7ff633d8771f42965289203411a5e5c68388703c06e14f24770b41e"
 
 [[package]]
+name = "opaque-debug"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c08d65885ee38876c4f86fa503fb49d7b507c2b62552df7c70b2fce627e06381"
+
+[[package]]
 name = "open"
 version = "5.4.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5326,6 +5399,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2f3a9f18d041e6d0e102a0a46750538147e5e8992d3b4873aaafee2520b00ce3"
 
 [[package]]
+name = "poly1305"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8159bd90725d2df49889a078b54f4f79e87f1f8a8444194cdca81d38f5393abf"
+dependencies = [
+ "cpufeatures 0.2.17",
+ "opaque-debug",
+ "universal-hash",
+]
+
+[[package]]
 name = "portable-atomic"
 version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5461,7 +5545,7 @@ dependencies = [
  "bit-set 0.11.1",
  "bit-vec 0.10.2",
  "bitflags 2.13.2",
- "chacha20",
+ "chacha20 0.10.2",
  "core_detect",
  "num-traits",
  "rand 0.10.4",
@@ -5662,7 +5746,7 @@ version = "0.10.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8f6fa277c67e6ea590466f04c3fe82cb509f0864fe470643e5570de9514a9b11"
 dependencies = [
- "chacha20",
+ "chacha20 0.10.2",
  "getrandom 0.4.3",
  "rand_core 0.10.1",
 ]
@@ -8352,6 +8436,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ebc1c04c71510c7f702b52b7c350734c9ff1295c464a03335b00bb84fc54f853"
 
 [[package]]
+name = "universal-hash"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fc1de2c688dc15305988b563c3854064043356019f97a4b46276fe734c4f07ea"
+dependencies = [
+ "crypto-common",
+ "subtle",
+]
+
+[[package]]
 name = "unsafe-libyaml"
 version = "0.2.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8482,8 +8576,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 [[package]]
 name = "vigy"
 version = "0.1.13"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a41cd5d244162268d5c854dca040343cb46478277b5d503458241f056e503010"
+source = "git+https://github.com/pleme-io/vigy?rev=f6640f624786780c0ec09ecf9426f97929ac6494#f6640f624786780c0ec09ecf9426f97929ac6494"
 dependencies = [
  "vigy-eval",
  "vigy-mcp",
@@ -8495,12 +8588,11 @@ dependencies = [
 [[package]]
 name = "vigy-eval"
 version = "0.1.13"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "15970dc05ebc8af0976e82974f0bd9d96e619d87c950f1bb6b0205ee9cb4e9a3"
+source = "git+https://github.com/pleme-io/vigy?rev=f6640f624786780c0ec09ecf9426f97929ac6494#f6640f624786780c0ec09ecf9426f97929ac6494"
 dependencies = [
  "anyhow",
  "async-trait",
- "blue-lang-host 0.0.151",
+ "blue-lang-host 0.0.192",
  "serde",
  "serde_json",
  "tatara-lisp 0.4.17",
@@ -8515,8 +8607,7 @@ dependencies = [
 [[package]]
 name = "vigy-mcp"
 version = "0.1.13"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6a794be1f98a14a0eb04cbd4ca5b8a5dbf085953c523249a10dbe9938f5ac76a"
+source = "git+https://github.com/pleme-io/vigy?rev=f6640f624786780c0ec09ecf9426f97929ac6494#f6640f624786780c0ec09ecf9426f97929ac6494"
 dependencies = [
  "anyhow",
  "serde",
@@ -8530,11 +8621,11 @@ dependencies = [
 [[package]]
 name = "vigy-runtime"
 version = "0.1.13"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8954f0ed2d4bc7e185da5cc33d9ad289af20276e799330b83f8b6ea7d28cb39a"
+source = "git+https://github.com/pleme-io/vigy?rev=f6640f624786780c0ec09ecf9426f97929ac6494#f6640f624786780c0ec09ecf9426f97929ac6494"
 dependencies = [
  "anyhow",
  "async-trait",
+ "serde",
  "serde_json",
  "thiserror 2.0.21",
  "time",
@@ -8549,8 +8640,7 @@ dependencies = [
 [[package]]
 name = "vigy-store"
 version = "0.1.13"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d50139a9560e3534c12b082b1e793d617218b4cbd2dc37778ace4590f0154878"
+source = "git+https://github.com/pleme-io/vigy?rev=f6640f624786780c0ec09ecf9426f97929ac6494#f6640f624786780c0ec09ecf9426f97929ac6494"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -8570,8 +8660,7 @@ dependencies = [
 [[package]]
 name = "vigy-types"
 version = "0.1.13"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "16367977a08e947491dd06e890ca81c547479d4ba2af52c817b9f0daf21ebc0f"
+source = "git+https://github.com/pleme-io/vigy?rev=f6640f624786780c0ec09ecf9426f97929ac6494#f6640f624786780c0ec09ecf9426f97929ac6494"
 dependencies = [
  "blake3",
  "serde",
@@ -9545,6 +9634,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ea6fc2961e4ef194dcbfe56bb845534d0dc8098940c7e5c012a258bfec6701bd"
 
 [[package]]
+name = "x25519-dalek"
+version = "2.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c7e468321c81fb07fa7f4c636c3972b9100f0346e5b6a9f2bd0603a52f7ed277"
+dependencies = [
+ "curve25519-dalek",
+ "rand_core 0.6.4",
+ "zeroize",
+]
+
+[[package]]
 name = "xcursor"
 version = "0.3.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -9662,6 +9762,20 @@ name = "zeroize"
 version = "1.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e13084392c5e4bc371903e2935a5eaeed24905a7511356b883835e18a78f6879"
+dependencies = [
+ "zeroize_derive",
+]
+
+[[package]]
+name = "zeroize_derive"
+version = "1.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3c50655cbb0fe3fc43170059e702f1ce5e19b84cec58dc87b037a09935c2f328"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
 
 [[package]]
 name = "zerotrie"

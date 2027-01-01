@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
-  "cargo_lock_sha256": "59dbd6ce783c68805d1084029a840dde0cc6762af0ba319c19b73b3cb35068a1",
+  "cargo_lock_sha256": "b733fd75c130a32553b9456d9c949bf53eb7f765f0e6909be18ac114bf823165",
   "manifest_sha256": {
-    "Cargo.toml": "d9f60fa1526d867484b7fdd21557bdc3f48d0dbeaabb3d1f4b16bdcd6c17e4d0"
+    "Cargo.toml": "d9245fc8328bd10fdafb44afb84fb80e122fbf270ebea2235c8ba179eea7955b"
   },
   "target_resolves": {
     "base": {
@@ -10,6 +10,34 @@
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": []
+      },
+      "aead-0.5.2": {
+        "runtime_dependencies": [
+          {
+            "name": "crypto_common",
+            "package_key": "crypto-common-0.1.7",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "generic_array",
+            "package_key": "generic-array-0.14.7",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": [
+          "alloc"
+        ]
       },
       "ahash-0.8.12": {
         "runtime_dependencies": [
@@ -308,6 +336,7 @@
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": [
+          "default",
           "std"
         ]
       },
@@ -648,6 +677,32 @@
           "tokio-sleep"
         ]
       },
+      "bao-0.13.1": {
+        "runtime_dependencies": [
+          {
+            "name": "arrayvec",
+            "package_key": "arrayvec-0.7.8",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "blake3",
+            "package_key": "blake3-1.8.7",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": []
+      },
       "base64-0.22.1": {
         "runtime_dependencies": [],
         "build_dependencies": [],
@@ -859,22 +914,6 @@
         "build_dependencies": [],
         "features": []
       },
-      "blue-lang-bidama-0.0.151": {
-        "runtime_dependencies": [
-          {
-            "name": "blue_lang_waku",
-            "package_key": "blue-lang-waku-0.0.151",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
       "blue-lang-bidama-0.0.169": {
         "runtime_dependencies": [
           {
@@ -891,21 +930,11 @@
         "build_dependencies": [],
         "features": []
       },
-      "blue-lang-check-0.0.151": {
+      "blue-lang-bidama-0.0.192": {
         "runtime_dependencies": [
           {
-            "name": "blue_lang_syntax",
-            "package_key": "blue-lang-syntax-0.0.151",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "tatara_lisp",
-            "package_key": "tatara-lisp-0.4.17",
+            "name": "blue_lang_waku",
+            "package_key": "blue-lang-waku-0.0.192",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -943,11 +972,11 @@
         "build_dependencies": [],
         "features": []
       },
-      "blue-lang-fmt-0.0.151": {
+      "blue-lang-check-0.0.192": {
         "runtime_dependencies": [
           {
             "name": "blue_lang_syntax",
-            "package_key": "blue-lang-syntax-0.0.151",
+            "package_key": "blue-lang-syntax-0.0.192",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -958,16 +987,6 @@
           {
             "name": "tatara_lisp",
             "package_key": "tatara-lisp-0.4.17",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "thiserror",
-            "package_key": "thiserror-2.0.21",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1015,11 +1034,11 @@
         "build_dependencies": [],
         "features": []
       },
-      "blue-lang-host-macros-0.0.151": {
+      "blue-lang-fmt-0.0.192": {
         "runtime_dependencies": [
           {
-            "name": "proc_macro2",
-            "package_key": "proc-macro2-1.0.107",
+            "name": "blue_lang_syntax",
+            "package_key": "blue-lang-syntax-0.0.192",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1028,8 +1047,8 @@
             "tree": "target"
           },
           {
-            "name": "quote",
-            "package_key": "quote-1.0.47",
+            "name": "tatara_lisp",
+            "package_key": "tatara-lisp-0.4.17",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1038,12 +1057,10 @@
             "tree": "target"
           },
           {
-            "name": "syn",
-            "package_key": "syn-2.0.119",
+            "name": "thiserror",
+            "package_key": "thiserror-2.0.21",
             "kind": "normal",
-            "features": [
-              "full"
-            ],
+            "features": [],
             "uses_default_features": true,
             "optional": false,
             "target": null,
@@ -1091,86 +1108,35 @@
         "build_dependencies": [],
         "features": []
       },
-      "blue-lang-mondou-0.0.151": {
+      "blue-lang-host-macros-0.0.192": {
         "runtime_dependencies": [
           {
-            "name": "blake3",
-            "package_key": "blake3-1.8.7",
+            "name": "proc_macro2",
+            "package_key": "proc-macro2-1.0.107",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "quote",
+            "package_key": "quote-1.0.47",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "syn",
+            "package_key": "syn-2.0.119",
             "kind": "normal",
             "features": [
-              "pure",
-              "std"
+              "full"
             ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "blue_lang_check",
-            "package_key": "blue-lang-check-0.0.151",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "blue_lang_fmt",
-            "package_key": "blue-lang-fmt-0.0.151",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "blue_lang_runtime",
-            "package_key": "blue-lang-runtime-0.0.151",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "blue_lang_syntax",
-            "package_key": "blue-lang-syntax-0.0.151",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "blue_lang_waku",
-            "package_key": "blue-lang-waku-0.0.151",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde_json",
-            "package_key": "serde_json-1.0.154",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "tatara_lisp_eval",
-            "package_key": "tatara-lisp-eval-0.4.17",
-            "kind": "normal",
-            "features": [],
             "uses_default_features": true,
             "optional": false,
             "target": null,
@@ -1269,7 +1235,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "blue-lang-pkg-0.0.151": {
+      "blue-lang-mondou-0.0.192": {
         "runtime_dependencies": [
           {
             "name": "blake3",
@@ -1285,18 +1251,8 @@
             "tree": "target"
           },
           {
-            "name": "blue_lang_bidama",
-            "package_key": "blue-lang-bidama-0.0.151",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
             "name": "blue_lang_check",
-            "package_key": "blue-lang-check-0.0.151",
+            "package_key": "blue-lang-check-0.0.192",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1306,27 +1262,7 @@
           },
           {
             "name": "blue_lang_fmt",
-            "package_key": "blue-lang-fmt-0.0.151",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "blue_lang_mondou",
-            "package_key": "blue-lang-mondou-0.0.151",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "blue_lang_proc",
-            "package_key": "blue-lang-proc-0.0.151",
+            "package_key": "blue-lang-fmt-0.0.192",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1336,7 +1272,7 @@
           },
           {
             "name": "blue_lang_runtime",
-            "package_key": "blue-lang-runtime-0.0.151",
+            "package_key": "blue-lang-runtime-0.0.192",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1346,7 +1282,7 @@
           },
           {
             "name": "blue_lang_syntax",
-            "package_key": "blue-lang-syntax-0.0.151",
+            "package_key": "blue-lang-syntax-0.0.192",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1356,21 +1292,9 @@
           },
           {
             "name": "blue_lang_waku",
-            "package_key": "blue-lang-waku-0.0.151",
+            "package_key": "blue-lang-waku-0.0.192",
             "kind": "normal",
             "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.229",
-            "kind": "normal",
-            "features": [
-              "derive"
-            ],
             "uses_default_features": true,
             "optional": false,
             "target": null,
@@ -1387,28 +1311,8 @@
             "tree": "target"
           },
           {
-            "name": "tatara_lisp",
-            "package_key": "tatara-lisp-0.4.17",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
             "name": "tatara_lisp_eval",
             "package_key": "tatara-lisp-eval-0.4.17",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "thiserror",
-            "package_key": "thiserror-2.0.21",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1418,9 +1322,7 @@
           }
         ],
         "build_dependencies": [],
-        "features": [
-          "embedded"
-        ]
+        "features": []
       },
       "blue-lang-pkg-0.0.169": {
         "runtime_dependencies": [
@@ -1575,7 +1477,7 @@
           "embedded"
         ]
       },
-      "blue-lang-runtime-0.0.151": {
+      "blue-lang-pkg-0.0.192": {
         "runtime_dependencies": [
           {
             "name": "blake3",
@@ -1591,8 +1493,18 @@
             "tree": "target"
           },
           {
+            "name": "blue_lang_bidama",
+            "package_key": "blue-lang-bidama-0.0.192",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
             "name": "blue_lang_check",
-            "package_key": "blue-lang-check-0.0.151",
+            "package_key": "blue-lang-check-0.0.192",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1602,7 +1514,17 @@
           },
           {
             "name": "blue_lang_fmt",
-            "package_key": "blue-lang-fmt-0.0.151",
+            "package_key": "blue-lang-fmt-0.0.192",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "blue_lang_mondou",
+            "package_key": "blue-lang-mondou-0.0.192",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1612,7 +1534,17 @@
           },
           {
             "name": "blue_lang_proc",
-            "package_key": "blue-lang-proc-0.0.151",
+            "package_key": "blue-lang-proc-0.0.192",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "blue_lang_runtime",
+            "package_key": "blue-lang-runtime-0.0.192",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1622,7 +1554,7 @@
           },
           {
             "name": "blue_lang_syntax",
-            "package_key": "blue-lang-syntax-0.0.151",
+            "package_key": "blue-lang-syntax-0.0.192",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1632,7 +1564,7 @@
           },
           {
             "name": "blue_lang_waku",
-            "package_key": "blue-lang-waku-0.0.151",
+            "package_key": "blue-lang-waku-0.0.192",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -1641,54 +1573,12 @@
             "tree": "target"
           },
           {
-            "name": "ed25519_dalek",
-            "package_key": "ed25519-dalek-2.2.0",
+            "name": "serde",
+            "package_key": "serde-1.0.229",
             "kind": "normal",
             "features": [
-              "fast",
-              "std",
-              "zeroize"
+              "derive"
             ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "hmac",
-            "package_key": "hmac-0.12.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "quick_xml",
-            "package_key": "quick-xml-0.38.4",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "rnix",
-            "package_key": "rnix-0.14.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "rowan",
-            "package_key": "rowan-0.16.1",
-            "kind": "normal",
-            "features": [],
             "uses_default_features": true,
             "optional": false,
             "target": null,
@@ -1700,30 +1590,6 @@
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "sha1",
-            "package_key": "sha1-0.10.7",
-            "kind": "normal",
-            "features": [
-              "std"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "sha2",
-            "package_key": "sha2-0.10.9",
-            "kind": "normal",
-            "features": [
-              "std"
-            ],
-            "uses_default_features": false,
             "optional": false,
             "target": null,
             "tree": "target"
@@ -1760,7 +1626,9 @@
           }
         ],
         "build_dependencies": [],
-        "features": []
+        "features": [
+          "embedded"
+        ]
       },
       "blue-lang-runtime-0.0.169": {
         "runtime_dependencies": [
@@ -1949,14 +1817,221 @@
         "build_dependencies": [],
         "features": []
       },
-      "blue-lang-syntax-0.0.151": {
+      "blue-lang-runtime-0.0.192": {
         "runtime_dependencies": [
+          {
+            "name": "bao",
+            "package_key": "bao-0.13.1",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "blake3",
+            "package_key": "blake3-1.8.7",
+            "kind": "normal",
+            "features": [
+              "pure",
+              "std"
+            ],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "blue_lang_check",
+            "package_key": "blue-lang-check-0.0.192",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "blue_lang_fmt",
+            "package_key": "blue-lang-fmt-0.0.192",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "blue_lang_proc",
+            "package_key": "blue-lang-proc-0.0.192",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "blue_lang_syntax",
+            "package_key": "blue-lang-syntax-0.0.192",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "blue_lang_waku",
+            "package_key": "blue-lang-waku-0.0.192",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "chacha20poly1305",
+            "package_key": "chacha20poly1305-0.10.1",
+            "kind": "normal",
+            "features": [
+              "alloc"
+            ],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "ed25519_dalek",
+            "package_key": "ed25519-dalek-2.2.0",
+            "kind": "normal",
+            "features": [
+              "fast",
+              "std",
+              "zeroize"
+            ],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "hmac",
+            "package_key": "hmac-0.12.1",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "quick_xml",
+            "package_key": "quick-xml-0.38.4",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "rnix",
+            "package_key": "rnix-0.14.0",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "rowan",
+            "package_key": "rowan-0.16.1",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "serde_json",
+            "package_key": "serde_json-1.0.154",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "sha1",
+            "package_key": "sha1-0.10.7",
+            "kind": "normal",
+            "features": [
+              "std"
+            ],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "sha2",
+            "package_key": "sha2-0.10.9",
+            "kind": "normal",
+            "features": [
+              "std"
+            ],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
           {
             "name": "tatara_lisp",
             "package_key": "tatara-lisp-0.4.17",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "tatara_lisp_eval",
+            "package_key": "tatara-lisp-eval-0.4.17",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "thiserror",
+            "package_key": "thiserror-2.0.21",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "x25519_dalek",
+            "package_key": "x25519-dalek-2.0.1",
+            "kind": "normal",
+            "features": [
+              "precomputed-tables",
+              "static_secrets",
+              "zeroize"
+            ],
+            "uses_default_features": false,
             "optional": false,
             "target": null,
             "tree": "target"
@@ -1981,11 +2056,27 @@
         "build_dependencies": [],
         "features": []
       },
-      "blue-lang-waku-0.0.151": {
+      "blue-lang-syntax-0.0.192": {
+        "runtime_dependencies": [
+          {
+            "name": "tatara_lisp",
+            "package_key": "tatara-lisp-0.4.17",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": []
+      },
+      "blue-lang-waku-0.0.169": {
         "runtime_dependencies": [
           {
             "name": "blue_lang_syntax",
-            "package_key": "blue-lang-syntax-0.0.151",
+            "package_key": "blue-lang-syntax-0.0.169",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -2019,11 +2110,11 @@
         "build_dependencies": [],
         "features": []
       },
-      "blue-lang-waku-0.0.169": {
+      "blue-lang-waku-0.0.192": {
         "runtime_dependencies": [
           {
             "name": "blue_lang_syntax",
-            "package_key": "blue-lang-syntax-0.0.169",
+            "package_key": "blue-lang-syntax-0.0.192",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -2307,6 +2398,66 @@
         "build_dependencies": [],
         "features": []
       },
+      "chacha20poly1305-0.10.1": {
+        "runtime_dependencies": [
+          {
+            "name": "aead",
+            "package_key": "aead-0.5.2",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "chacha20",
+            "package_key": "chacha20-0.9.1",
+            "kind": "normal",
+            "features": [
+              "zeroize"
+            ],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "cipher",
+            "package_key": "cipher-0.4.4",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "poly1305",
+            "package_key": "poly1305-0.8.0",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "zeroize",
+            "package_key": "zeroize-1.9.1",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": [
+          "alloc"
+        ]
+      },
       "chrono-0.4.45": {
         "runtime_dependencies": [
           {
@@ -2436,6 +2587,44 @@
         ],
         "build_dependencies": [],
         "features": []
+      },
+      "cipher-0.4.4": {
+        "runtime_dependencies": [
+          {
+            "name": "crypto_common",
+            "package_key": "crypto-common-0.1.7",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "inout",
+            "package_key": "inout-0.1.4",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "zeroize",
+            "package_key": "zeroize-1.9.1",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": [
+          "zeroize"
+        ]
       },
       "clap-4.6.7": {
         "runtime_dependencies": [
@@ -7763,6 +7952,22 @@
         "build_dependencies": [],
         "features": []
       },
+      "inout-0.1.4": {
+        "runtime_dependencies": [
+          {
+            "name": "generic_array",
+            "package_key": "generic-array-0.14.7",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": []
+      },
       "inventory-0.3.25": {
         "runtime_dependencies": [],
         "build_dependencies": [],
@@ -10697,6 +10902,11 @@
           "race",
           "std"
         ]
+      },
+      "opaque-debug-0.3.1": {
+        "runtime_dependencies": [],
+        "build_dependencies": [],
+        "features": []
       },
       "openraft-0.9.22": {
         "runtime_dependencies": [
@@ -18285,6 +18495,7 @@
           "parsing",
           "printing",
           "proc-macro",
+          "visit",
           "visit-mut"
         ]
       },
@@ -22240,6 +22451,32 @@
           "default"
         ]
       },
+      "universal-hash-0.5.1": {
+        "runtime_dependencies": [
+          {
+            "name": "crypto_common",
+            "package_key": "crypto-common-0.1.7",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "subtle",
+            "package_key": "subtle-2.6.1",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": []
+      },
       "unsafe-libyaml-0.2.11": {
         "runtime_dependencies": [],
         "build_dependencies": [],
@@ -22544,11 +22781,11 @@
         "build_dependencies": [],
         "features": []
       },
-      "vigy-0.1.13": {
+      "vigy-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
         "runtime_dependencies": [
           {
             "name": "vigy_eval",
-            "package_key": "vigy-eval-0.1.13",
+            "package_key": "vigy-eval-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -22558,7 +22795,7 @@
           },
           {
             "name": "vigy_mcp",
-            "package_key": "vigy-mcp-0.1.13",
+            "package_key": "vigy-mcp-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -22568,7 +22805,7 @@
           },
           {
             "name": "vigy_runtime",
-            "package_key": "vigy-runtime-0.1.13",
+            "package_key": "vigy-runtime-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -22578,7 +22815,7 @@
           },
           {
             "name": "vigy_store",
-            "package_key": "vigy-store-0.1.13",
+            "package_key": "vigy-store-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -22588,7 +22825,7 @@
           },
           {
             "name": "vigy_types",
-            "package_key": "vigy-types-0.1.13",
+            "package_key": "vigy-types-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -22602,7 +22839,7 @@
           "mcp"
         ]
       },
-      "vigy-eval-0.1.13": {
+      "vigy-eval-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
         "runtime_dependencies": [
           {
             "name": "anyhow",
@@ -22626,7 +22863,7 @@
           },
           {
             "name": "blue_lang_host",
-            "package_key": "blue-lang-host-0.0.151",
+            "package_key": "blue-lang-host-0.0.192",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -22710,6 +22947,7 @@
               "io-util",
               "macros",
               "net",
+              "process",
               "rt-multi-thread",
               "signal",
               "sync",
@@ -22732,7 +22970,7 @@
           },
           {
             "name": "vigy_types",
-            "package_key": "vigy-types-0.1.13",
+            "package_key": "vigy-types-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -22744,7 +22982,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "vigy-mcp-0.1.13": {
+      "vigy-mcp-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
         "runtime_dependencies": [
           {
             "name": "anyhow",
@@ -22787,6 +23025,7 @@
               "io-util",
               "macros",
               "net",
+              "process",
               "rt-multi-thread",
               "signal",
               "sync",
@@ -22809,7 +23048,7 @@
           },
           {
             "name": "vigy_runtime",
-            "package_key": "vigy-runtime-0.1.13",
+            "package_key": "vigy-runtime-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -22819,7 +23058,7 @@
           },
           {
             "name": "vigy_types",
-            "package_key": "vigy-types-0.1.13",
+            "package_key": "vigy-types-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -22831,7 +23070,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "vigy-runtime-0.1.13": {
+      "vigy-runtime-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
         "runtime_dependencies": [
           {
             "name": "anyhow",
@@ -22852,6 +23091,18 @@
             "optional": false,
             "target": null,
             "tree": "host"
+          },
+          {
+            "name": "serde",
+            "package_key": "serde-1.0.229",
+            "kind": "normal",
+            "features": [
+              "derive"
+            ],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
           },
           {
             "name": "serde_json",
@@ -22897,6 +23148,7 @@
               "io-util",
               "macros",
               "net",
+              "process",
               "rt-multi-thread",
               "signal",
               "sync",
@@ -22929,7 +23181,7 @@
           },
           {
             "name": "vigy_eval",
-            "package_key": "vigy-eval-0.1.13",
+            "package_key": "vigy-eval-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -22939,7 +23191,7 @@
           },
           {
             "name": "vigy_store",
-            "package_key": "vigy-store-0.1.13",
+            "package_key": "vigy-store-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -22949,7 +23201,7 @@
           },
           {
             "name": "vigy_types",
-            "package_key": "vigy-types-0.1.13",
+            "package_key": "vigy-types-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -22961,7 +23213,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "vigy-store-0.1.13": {
+      "vigy-store-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
         "runtime_dependencies": [
           {
             "name": "anyhow",
@@ -23078,6 +23330,7 @@
               "io-util",
               "macros",
               "net",
+              "process",
               "rt-multi-thread",
               "signal",
               "sync",
@@ -23113,7 +23366,7 @@
           },
           {
             "name": "vigy_types",
-            "package_key": "vigy-types-0.1.13",
+            "package_key": "vigy-types-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -23125,7 +23378,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "vigy-types-0.1.13": {
+      "vigy-types-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
         "runtime_dependencies": [
           {
             "name": "blake3",
@@ -23708,6 +23961,48 @@
         "build_dependencies": [],
         "features": []
       },
+      "x25519-dalek-2.0.1": {
+        "runtime_dependencies": [
+          {
+            "name": "curve25519_dalek",
+            "package_key": "curve25519-dalek-4.1.3",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "rand_core",
+            "package_key": "rand_core-0.6.4",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "zeroize",
+            "package_key": "zeroize-1.9.1",
+            "kind": "normal",
+            "features": [
+              "zeroize_derive"
+            ],
+            "uses_default_features": false,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": [
+          "precomputed-tables",
+          "static_secrets",
+          "zeroize"
+        ]
+      },
       "yansi-1.0.1": {
         "runtime_dependencies": [],
         "build_dependencies": [],
@@ -23956,12 +24251,64 @@
         "features": []
       },
       "zeroize-1.9.1": {
-        "runtime_dependencies": [],
+        "runtime_dependencies": [
+          {
+            "name": "zeroize_derive",
+            "package_key": "zeroize_derive-1.5.0",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": true,
+            "target": null,
+            "tree": "host"
+          }
+        ],
         "build_dependencies": [],
         "features": [
           "alloc",
-          "default"
+          "default",
+          "zeroize_derive"
         ]
+      },
+      "zeroize_derive-1.5.0": {
+        "runtime_dependencies": [
+          {
+            "name": "proc_macro2",
+            "package_key": "proc-macro2-1.0.107",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "quote",
+            "package_key": "quote-1.0.47",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "syn",
+            "package_key": "syn-2.0.119",
+            "kind": "normal",
+            "features": [
+              "extra-traits",
+              "full",
+              "visit"
+            ],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": []
       },
       "zerotrie-0.2.5": {
         "runtime_dependencies": [
@@ -24343,107 +24690,6 @@
               "std"
             ]
           },
-          "blue-lang-host-0.0.151": {
-            "runtime_dependencies": [
-              {
-                "name": "blue_lang_host_macros",
-                "package_key": "blue-lang-host-macros-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "host"
-              },
-              {
-                "name": "blue_lang_pkg",
-                "package_key": "blue-lang-pkg-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "blue_lang_runtime",
-                "package_key": "blue-lang-runtime-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "serde",
-                "package_key": "serde-1.0.229",
-                "kind": "normal",
-                "features": [
-                  "derive"
-                ],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "serde_json",
-                "package_key": "serde_json-1.0.154",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "tatara_lisp",
-                "package_key": "tatara-lisp-0.4.17",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.17",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "thiserror",
-                "package_key": "thiserror-2.0.21",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "default",
-              "packages"
-            ]
-          },
           "blue-lang-host-0.0.169": {
             "runtime_dependencies": [
               {
@@ -24545,24 +24791,41 @@
               "packages"
             ]
           },
-          "blue-lang-proc-0.0.151": {
+          "blue-lang-host-0.0.192": {
             "runtime_dependencies": [
               {
-                "name": "blake3",
-                "package_key": "blake3-1.8.7",
+                "name": "blue_lang_host_macros",
+                "package_key": "blue-lang-host-macros-0.0.192",
                 "kind": "normal",
-                "features": [
-                  "pure",
-                  "std"
-                ],
-                "uses_default_features": false,
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "host"
+              },
+              {
+                "name": "blue_lang_pkg",
+                "package_key": "blue-lang-pkg-0.0.192",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "blue_lang_runtime",
+                "package_key": "blue-lang-runtime-0.0.192",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
                 "optional": false,
                 "target": null,
                 "tree": "target"
               },
               {
                 "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.151",
+                "package_key": "blue-lang-waku-0.0.192",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -24571,13 +24834,15 @@
                 "tree": "target"
               },
               {
-                "name": "libc",
-                "package_key": "libc-0.2.191",
+                "name": "serde",
+                "package_key": "serde-1.0.229",
                 "kind": "normal",
-                "features": [],
+                "features": [
+                  "derive"
+                ],
                 "uses_default_features": true,
                 "optional": false,
-                "target": "cfg(target_vendor = \"apple\")",
+                "target": null,
                 "tree": "target"
               },
               {
@@ -24609,10 +24874,23 @@
                 "optional": false,
                 "target": null,
                 "tree": "target"
+              },
+              {
+                "name": "thiserror",
+                "package_key": "thiserror-2.0.21",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
               }
             ],
             "build_dependencies": [],
-            "features": []
+            "features": [
+              "default",
+              "packages"
+            ]
           },
           "blue-lang-proc-0.0.169": {
             "runtime_dependencies": [
@@ -24682,6 +24960,103 @@
             ],
             "build_dependencies": [],
             "features": []
+          },
+          "blue-lang-proc-0.0.192": {
+            "runtime_dependencies": [
+              {
+                "name": "blake3",
+                "package_key": "blake3-1.8.7",
+                "kind": "normal",
+                "features": [
+                  "pure",
+                  "std"
+                ],
+                "uses_default_features": false,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "blue_lang_waku",
+                "package_key": "blue-lang-waku-0.0.192",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": "cfg(target_vendor = \"apple\")",
+                "tree": "target"
+              },
+              {
+                "name": "serde_json",
+                "package_key": "serde_json-1.0.154",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "tatara_lisp",
+                "package_key": "tatara-lisp-0.4.17",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "tatara_lisp_eval",
+                "package_key": "tatara-lisp-eval-0.4.17",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": []
+          },
+          "chacha20-0.9.1": {
+            "runtime_dependencies": [
+              {
+                "name": "cfg_if",
+                "package_key": "cfg-if-1.0.5",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "cipher",
+                "package_key": "cipher-0.4.4",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": [
+              "zeroize"
+            ]
           },
           "core-foundation-0.10.1": {
             "runtime_dependencies": [
@@ -26400,7 +26775,7 @@
               },
               {
                 "name": "vigy",
-                "package_key": "vigy-0.1.13",
+                "package_key": "vigy-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
                 "kind": "normal",
                 "features": [
                   "mcp"
@@ -28702,6 +29077,32 @@
             "build_dependencies": [],
             "features": []
           },
+          "poly1305-0.8.0": {
+            "runtime_dependencies": [
+              {
+                "name": "opaque_debug",
+                "package_key": "opaque-debug-0.3.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "universal_hash",
+                "package_key": "universal-hash-0.5.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": []
+          },
           "ring-0.17.14": {
             "runtime_dependencies": [
               {
@@ -30145,120 +30546,6 @@
               "std"
             ]
           },
-          "blue-lang-host-0.0.151": {
-            "runtime_dependencies": [
-              {
-                "name": "blue_lang_host_macros",
-                "package_key": "blue-lang-host-macros-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "host"
-              },
-              {
-                "name": "blue_lang_pkg",
-                "package_key": "blue-lang-pkg-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "blue_lang_runtime",
-                "package_key": "blue-lang-runtime-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "rustix",
-                "package_key": "rustix-1.1.6",
-                "kind": "normal",
-                "features": [
-                  "process",
-                  "std"
-                ],
-                "uses_default_features": false,
-                "optional": false,
-                "target": "cfg(target_os = \"linux\")",
-                "tree": "target"
-              },
-              {
-                "name": "serde",
-                "package_key": "serde-1.0.229",
-                "kind": "normal",
-                "features": [
-                  "derive"
-                ],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "serde_json",
-                "package_key": "serde_json-1.0.154",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "tatara_lisp",
-                "package_key": "tatara-lisp-0.4.17",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.17",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "thiserror",
-                "package_key": "thiserror-2.0.21",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "default",
-              "packages"
-            ]
-          },
           "blue-lang-host-0.0.169": {
             "runtime_dependencies": [
               {
@@ -30373,7 +30660,121 @@
               "packages"
             ]
           },
-          "blue-lang-proc-0.0.151": {
+          "blue-lang-host-0.0.192": {
+            "runtime_dependencies": [
+              {
+                "name": "blue_lang_host_macros",
+                "package_key": "blue-lang-host-macros-0.0.192",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "host"
+              },
+              {
+                "name": "blue_lang_pkg",
+                "package_key": "blue-lang-pkg-0.0.192",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "blue_lang_runtime",
+                "package_key": "blue-lang-runtime-0.0.192",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "blue_lang_waku",
+                "package_key": "blue-lang-waku-0.0.192",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "rustix",
+                "package_key": "rustix-1.1.6",
+                "kind": "normal",
+                "features": [
+                  "process",
+                  "std"
+                ],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(target_os = \"linux\")",
+                "tree": "target"
+              },
+              {
+                "name": "serde",
+                "package_key": "serde-1.0.229",
+                "kind": "normal",
+                "features": [
+                  "derive"
+                ],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "serde_json",
+                "package_key": "serde_json-1.0.154",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "tatara_lisp",
+                "package_key": "tatara-lisp-0.4.17",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "tatara_lisp_eval",
+                "package_key": "tatara-lisp-eval-0.4.17",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "thiserror",
+                "package_key": "thiserror-2.0.21",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": [
+              "default",
+              "packages"
+            ]
+          },
+          "blue-lang-proc-0.0.169": {
             "runtime_dependencies": [
               {
                 "name": "blake3",
@@ -30390,7 +30791,7 @@
               },
               {
                 "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.151",
+                "package_key": "blue-lang-waku-0.0.169",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -30446,7 +30847,7 @@
             "build_dependencies": [],
             "features": []
           },
-          "blue-lang-proc-0.0.169": {
+          "blue-lang-proc-0.0.192": {
             "runtime_dependencies": [
               {
                 "name": "blake3",
@@ -30463,7 +30864,7 @@
               },
               {
                 "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.169",
+                "package_key": "blue-lang-waku-0.0.192",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -30476,6 +30877,7 @@
                 "package_key": "rustix-1.1.6",
                 "kind": "normal",
                 "features": [
+                  "event",
                   "process",
                   "std",
                   "thread"
@@ -30637,6 +31039,34 @@
             ],
             "build_dependencies": [],
             "features": []
+          },
+          "chacha20-0.9.1": {
+            "runtime_dependencies": [
+              {
+                "name": "cfg_if",
+                "package_key": "cfg-if-1.0.5",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "cipher",
+                "package_key": "cipher-0.4.4",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": [
+              "zeroize"
+            ]
           },
           "cpufeatures-0.2.17": {
             "runtime_dependencies": [
@@ -32074,7 +32504,7 @@
               },
               {
                 "name": "vigy",
-                "package_key": "vigy-0.1.13",
+                "package_key": "vigy-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
                 "kind": "normal",
                 "features": [
                   "mcp"
@@ -32592,6 +33022,32 @@
                 "uses_default_features": false,
                 "optional": false,
                 "target": "cfg(any(unix, target_os = \"fuchsia\", target_os = \"vxworks\"))",
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": []
+          },
+          "poly1305-0.8.0": {
+            "runtime_dependencies": [
+              {
+                "name": "opaque_debug",
+                "package_key": "opaque-debug-0.3.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "universal_hash",
+                "package_key": "universal-hash-0.5.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": null,
                 "tree": "target"
               }
             ],
@@ -35077,120 +35533,6 @@
               "std"
             ]
           },
-          "blue-lang-host-0.0.151": {
-            "runtime_dependencies": [
-              {
-                "name": "blue_lang_host_macros",
-                "package_key": "blue-lang-host-macros-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "host"
-              },
-              {
-                "name": "blue_lang_pkg",
-                "package_key": "blue-lang-pkg-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "blue_lang_runtime",
-                "package_key": "blue-lang-runtime-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "rustix",
-                "package_key": "rustix-1.1.6",
-                "kind": "normal",
-                "features": [
-                  "process",
-                  "std"
-                ],
-                "uses_default_features": false,
-                "optional": false,
-                "target": "cfg(target_os = \"linux\")",
-                "tree": "target"
-              },
-              {
-                "name": "serde",
-                "package_key": "serde-1.0.229",
-                "kind": "normal",
-                "features": [
-                  "derive"
-                ],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "serde_json",
-                "package_key": "serde_json-1.0.154",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "tatara_lisp",
-                "package_key": "tatara-lisp-0.4.17",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.17",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "thiserror",
-                "package_key": "thiserror-2.0.21",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "default",
-              "packages"
-            ]
-          },
           "blue-lang-host-0.0.169": {
             "runtime_dependencies": [
               {
@@ -35305,7 +35647,121 @@
               "packages"
             ]
           },
-          "blue-lang-proc-0.0.151": {
+          "blue-lang-host-0.0.192": {
+            "runtime_dependencies": [
+              {
+                "name": "blue_lang_host_macros",
+                "package_key": "blue-lang-host-macros-0.0.192",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "host"
+              },
+              {
+                "name": "blue_lang_pkg",
+                "package_key": "blue-lang-pkg-0.0.192",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "blue_lang_runtime",
+                "package_key": "blue-lang-runtime-0.0.192",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "blue_lang_waku",
+                "package_key": "blue-lang-waku-0.0.192",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "rustix",
+                "package_key": "rustix-1.1.6",
+                "kind": "normal",
+                "features": [
+                  "process",
+                  "std"
+                ],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(target_os = \"linux\")",
+                "tree": "target"
+              },
+              {
+                "name": "serde",
+                "package_key": "serde-1.0.229",
+                "kind": "normal",
+                "features": [
+                  "derive"
+                ],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "serde_json",
+                "package_key": "serde_json-1.0.154",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "tatara_lisp",
+                "package_key": "tatara-lisp-0.4.17",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "tatara_lisp_eval",
+                "package_key": "tatara-lisp-eval-0.4.17",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "thiserror",
+                "package_key": "thiserror-2.0.21",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": [
+              "default",
+              "packages"
+            ]
+          },
+          "blue-lang-proc-0.0.169": {
             "runtime_dependencies": [
               {
                 "name": "blake3",
@@ -35322,7 +35778,7 @@
               },
               {
                 "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.151",
+                "package_key": "blue-lang-waku-0.0.169",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -35378,7 +35834,7 @@
             "build_dependencies": [],
             "features": []
           },
-          "blue-lang-proc-0.0.169": {
+          "blue-lang-proc-0.0.192": {
             "runtime_dependencies": [
               {
                 "name": "blake3",
@@ -35395,7 +35851,7 @@
               },
               {
                 "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.169",
+                "package_key": "blue-lang-waku-0.0.192",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -35408,6 +35864,7 @@
                 "package_key": "rustix-1.1.6",
                 "kind": "normal",
                 "features": [
+                  "event",
                   "process",
                   "std",
                   "thread"
@@ -35569,6 +36026,34 @@
             ],
             "build_dependencies": [],
             "features": []
+          },
+          "chacha20-0.9.1": {
+            "runtime_dependencies": [
+              {
+                "name": "cfg_if",
+                "package_key": "cfg-if-1.0.5",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "cipher",
+                "package_key": "cipher-0.4.4",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": [
+              "zeroize"
+            ]
           },
           "cpufeatures-0.2.17": {
             "runtime_dependencies": [
@@ -37006,7 +37491,7 @@
               },
               {
                 "name": "vigy",
-                "package_key": "vigy-0.1.13",
+                "package_key": "vigy-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
                 "kind": "normal",
                 "features": [
                   "mcp"
@@ -37403,6 +37888,32 @@
                 "uses_default_features": false,
                 "optional": false,
                 "target": "cfg(any(unix, target_os = \"fuchsia\", target_os = \"vxworks\"))",
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": []
+          },
+          "poly1305-0.8.0": {
+            "runtime_dependencies": [
+              {
+                "name": "opaque_debug",
+                "package_key": "opaque-debug-0.3.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "universal_hash",
+                "package_key": "universal-hash-0.5.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": null,
                 "tree": "target"
               }
             ],
@@ -39921,107 +40432,6 @@
               "std"
             ]
           },
-          "blue-lang-host-0.0.151": {
-            "runtime_dependencies": [
-              {
-                "name": "blue_lang_host_macros",
-                "package_key": "blue-lang-host-macros-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "host"
-              },
-              {
-                "name": "blue_lang_pkg",
-                "package_key": "blue-lang-pkg-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "blue_lang_runtime",
-                "package_key": "blue-lang-runtime-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "serde",
-                "package_key": "serde-1.0.229",
-                "kind": "normal",
-                "features": [
-                  "derive"
-                ],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "serde_json",
-                "package_key": "serde_json-1.0.154",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "tatara_lisp",
-                "package_key": "tatara-lisp-0.4.17",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.17",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "thiserror",
-                "package_key": "thiserror-2.0.21",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "default",
-              "packages"
-            ]
-          },
           "blue-lang-host-0.0.169": {
             "runtime_dependencies": [
               {
@@ -40123,24 +40533,41 @@
               "packages"
             ]
           },
-          "blue-lang-proc-0.0.151": {
+          "blue-lang-host-0.0.192": {
             "runtime_dependencies": [
               {
-                "name": "blake3",
-                "package_key": "blake3-1.8.7",
+                "name": "blue_lang_host_macros",
+                "package_key": "blue-lang-host-macros-0.0.192",
                 "kind": "normal",
-                "features": [
-                  "pure",
-                  "std"
-                ],
-                "uses_default_features": false,
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "host"
+              },
+              {
+                "name": "blue_lang_pkg",
+                "package_key": "blue-lang-pkg-0.0.192",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "blue_lang_runtime",
+                "package_key": "blue-lang-runtime-0.0.192",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
                 "optional": false,
                 "target": null,
                 "tree": "target"
               },
               {
                 "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.151",
+                "package_key": "blue-lang-waku-0.0.192",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -40149,13 +40576,15 @@
                 "tree": "target"
               },
               {
-                "name": "libc",
-                "package_key": "libc-0.2.191",
+                "name": "serde",
+                "package_key": "serde-1.0.229",
                 "kind": "normal",
-                "features": [],
+                "features": [
+                  "derive"
+                ],
                 "uses_default_features": true,
                 "optional": false,
-                "target": "cfg(target_vendor = \"apple\")",
+                "target": null,
                 "tree": "target"
               },
               {
@@ -40187,10 +40616,23 @@
                 "optional": false,
                 "target": null,
                 "tree": "target"
+              },
+              {
+                "name": "thiserror",
+                "package_key": "thiserror-2.0.21",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
               }
             ],
             "build_dependencies": [],
-            "features": []
+            "features": [
+              "default",
+              "packages"
+            ]
           },
           "blue-lang-proc-0.0.169": {
             "runtime_dependencies": [
@@ -40260,6 +40702,113 @@
             ],
             "build_dependencies": [],
             "features": []
+          },
+          "blue-lang-proc-0.0.192": {
+            "runtime_dependencies": [
+              {
+                "name": "blake3",
+                "package_key": "blake3-1.8.7",
+                "kind": "normal",
+                "features": [
+                  "pure",
+                  "std"
+                ],
+                "uses_default_features": false,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "blue_lang_waku",
+                "package_key": "blue-lang-waku-0.0.192",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": "cfg(target_vendor = \"apple\")",
+                "tree": "target"
+              },
+              {
+                "name": "serde_json",
+                "package_key": "serde_json-1.0.154",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "tatara_lisp",
+                "package_key": "tatara-lisp-0.4.17",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "tatara_lisp_eval",
+                "package_key": "tatara-lisp-eval-0.4.17",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": []
+          },
+          "chacha20-0.9.1": {
+            "runtime_dependencies": [
+              {
+                "name": "cfg_if",
+                "package_key": "cfg-if-1.0.5",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "cipher",
+                "package_key": "cipher-0.4.4",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "cpufeatures",
+                "package_key": "cpufeatures-0.2.17",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": "cfg(any(target_arch = \"x86_64\", target_arch = \"x86\"))",
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": [
+              "zeroize"
+            ]
           },
           "core-foundation-0.10.1": {
             "runtime_dependencies": [
@@ -42010,7 +42559,7 @@
               },
               {
                 "name": "vigy",
-                "package_key": "vigy-0.1.13",
+                "package_key": "vigy-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
                 "kind": "normal",
                 "features": [
                   "mcp"
@@ -44312,6 +44861,42 @@
             "build_dependencies": [],
             "features": []
           },
+          "poly1305-0.8.0": {
+            "runtime_dependencies": [
+              {
+                "name": "cpufeatures",
+                "package_key": "cpufeatures-0.2.17",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": "cfg(any(target_arch = \"x86_64\", target_arch = \"x86\"))",
+                "tree": "target"
+              },
+              {
+                "name": "opaque_debug",
+                "package_key": "opaque-debug-0.3.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "universal_hash",
+                "package_key": "universal-hash-0.5.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": []
+          },
           "ring-0.17.14": {
             "runtime_dependencies": [
               {
@@ -45788,120 +46373,6 @@
               "std"
             ]
           },
-          "blue-lang-host-0.0.151": {
-            "runtime_dependencies": [
-              {
-                "name": "blue_lang_host_macros",
-                "package_key": "blue-lang-host-macros-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "host"
-              },
-              {
-                "name": "blue_lang_pkg",
-                "package_key": "blue-lang-pkg-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "blue_lang_runtime",
-                "package_key": "blue-lang-runtime-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "rustix",
-                "package_key": "rustix-1.1.6",
-                "kind": "normal",
-                "features": [
-                  "process",
-                  "std"
-                ],
-                "uses_default_features": false,
-                "optional": false,
-                "target": "cfg(target_os = \"linux\")",
-                "tree": "target"
-              },
-              {
-                "name": "serde",
-                "package_key": "serde-1.0.229",
-                "kind": "normal",
-                "features": [
-                  "derive"
-                ],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "serde_json",
-                "package_key": "serde_json-1.0.154",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "tatara_lisp",
-                "package_key": "tatara-lisp-0.4.17",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.17",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "thiserror",
-                "package_key": "thiserror-2.0.21",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "default",
-              "packages"
-            ]
-          },
           "blue-lang-host-0.0.169": {
             "runtime_dependencies": [
               {
@@ -46016,7 +46487,121 @@
               "packages"
             ]
           },
-          "blue-lang-proc-0.0.151": {
+          "blue-lang-host-0.0.192": {
+            "runtime_dependencies": [
+              {
+                "name": "blue_lang_host_macros",
+                "package_key": "blue-lang-host-macros-0.0.192",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "host"
+              },
+              {
+                "name": "blue_lang_pkg",
+                "package_key": "blue-lang-pkg-0.0.192",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "blue_lang_runtime",
+                "package_key": "blue-lang-runtime-0.0.192",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "blue_lang_waku",
+                "package_key": "blue-lang-waku-0.0.192",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "rustix",
+                "package_key": "rustix-1.1.6",
+                "kind": "normal",
+                "features": [
+                  "process",
+                  "std"
+                ],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(target_os = \"linux\")",
+                "tree": "target"
+              },
+              {
+                "name": "serde",
+                "package_key": "serde-1.0.229",
+                "kind": "normal",
+                "features": [
+                  "derive"
+                ],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "serde_json",
+                "package_key": "serde_json-1.0.154",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "tatara_lisp",
+                "package_key": "tatara-lisp-0.4.17",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "tatara_lisp_eval",
+                "package_key": "tatara-lisp-eval-0.4.17",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "thiserror",
+                "package_key": "thiserror-2.0.21",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": [
+              "default",
+              "packages"
+            ]
+          },
+          "blue-lang-proc-0.0.169": {
             "runtime_dependencies": [
               {
                 "name": "blake3",
@@ -46033,7 +46618,7 @@
               },
               {
                 "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.151",
+                "package_key": "blue-lang-waku-0.0.169",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -46089,7 +46674,7 @@
             "build_dependencies": [],
             "features": []
           },
-          "blue-lang-proc-0.0.169": {
+          "blue-lang-proc-0.0.192": {
             "runtime_dependencies": [
               {
                 "name": "blake3",
@@ -46106,7 +46691,7 @@
               },
               {
                 "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.169",
+                "package_key": "blue-lang-waku-0.0.192",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -46119,6 +46704,7 @@
                 "package_key": "rustix-1.1.6",
                 "kind": "normal",
                 "features": [
+                  "event",
                   "process",
                   "std",
                   "thread"
@@ -46280,6 +46866,44 @@
             ],
             "build_dependencies": [],
             "features": []
+          },
+          "chacha20-0.9.1": {
+            "runtime_dependencies": [
+              {
+                "name": "cfg_if",
+                "package_key": "cfg-if-1.0.5",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "cipher",
+                "package_key": "cipher-0.4.4",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "cpufeatures",
+                "package_key": "cpufeatures-0.2.17",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": "cfg(any(target_arch = \"x86_64\", target_arch = \"x86\"))",
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": [
+              "zeroize"
+            ]
           },
           "cpufeatures-0.2.17": {
             "runtime_dependencies": [],
@@ -47749,7 +48373,7 @@
               },
               {
                 "name": "vigy",
-                "package_key": "vigy-0.1.13",
+                "package_key": "vigy-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
                 "kind": "normal",
                 "features": [
                   "mcp"
@@ -48267,6 +48891,42 @@
                 "uses_default_features": false,
                 "optional": false,
                 "target": "cfg(any(unix, target_os = \"fuchsia\", target_os = \"vxworks\"))",
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": []
+          },
+          "poly1305-0.8.0": {
+            "runtime_dependencies": [
+              {
+                "name": "cpufeatures",
+                "package_key": "cpufeatures-0.2.17",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": "cfg(any(target_arch = \"x86_64\", target_arch = \"x86\"))",
+                "tree": "target"
+              },
+              {
+                "name": "opaque_debug",
+                "package_key": "opaque-debug-0.3.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "universal_hash",
+                "package_key": "universal-hash-0.5.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": null,
                 "tree": "target"
               }
             ],
@@ -50785,120 +51445,6 @@
               "std"
             ]
           },
-          "blue-lang-host-0.0.151": {
-            "runtime_dependencies": [
-              {
-                "name": "blue_lang_host_macros",
-                "package_key": "blue-lang-host-macros-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "host"
-              },
-              {
-                "name": "blue_lang_pkg",
-                "package_key": "blue-lang-pkg-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "blue_lang_runtime",
-                "package_key": "blue-lang-runtime-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.151",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "rustix",
-                "package_key": "rustix-1.1.6",
-                "kind": "normal",
-                "features": [
-                  "process",
-                  "std"
-                ],
-                "uses_default_features": false,
-                "optional": false,
-                "target": "cfg(target_os = \"linux\")",
-                "tree": "target"
-              },
-              {
-                "name": "serde",
-                "package_key": "serde-1.0.229",
-                "kind": "normal",
-                "features": [
-                  "derive"
-                ],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "serde_json",
-                "package_key": "serde_json-1.0.154",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "tatara_lisp",
-                "package_key": "tatara-lisp-0.4.17",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.17",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "thiserror",
-                "package_key": "thiserror-2.0.21",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "default",
-              "packages"
-            ]
-          },
           "blue-lang-host-0.0.169": {
             "runtime_dependencies": [
               {
@@ -51013,7 +51559,121 @@
               "packages"
             ]
           },
-          "blue-lang-proc-0.0.151": {
+          "blue-lang-host-0.0.192": {
+            "runtime_dependencies": [
+              {
+                "name": "blue_lang_host_macros",
+                "package_key": "blue-lang-host-macros-0.0.192",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "host"
+              },
+              {
+                "name": "blue_lang_pkg",
+                "package_key": "blue-lang-pkg-0.0.192",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "blue_lang_runtime",
+                "package_key": "blue-lang-runtime-0.0.192",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "blue_lang_waku",
+                "package_key": "blue-lang-waku-0.0.192",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "rustix",
+                "package_key": "rustix-1.1.6",
+                "kind": "normal",
+                "features": [
+                  "process",
+                  "std"
+                ],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(target_os = \"linux\")",
+                "tree": "target"
+              },
+              {
+                "name": "serde",
+                "package_key": "serde-1.0.229",
+                "kind": "normal",
+                "features": [
+                  "derive"
+                ],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "serde_json",
+                "package_key": "serde_json-1.0.154",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "tatara_lisp",
+                "package_key": "tatara-lisp-0.4.17",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "tatara_lisp_eval",
+                "package_key": "tatara-lisp-eval-0.4.17",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "thiserror",
+                "package_key": "thiserror-2.0.21",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": [
+              "default",
+              "packages"
+            ]
+          },
+          "blue-lang-proc-0.0.169": {
             "runtime_dependencies": [
               {
                 "name": "blake3",
@@ -51030,7 +51690,7 @@
               },
               {
                 "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.151",
+                "package_key": "blue-lang-waku-0.0.169",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -51086,7 +51746,7 @@
             "build_dependencies": [],
             "features": []
           },
-          "blue-lang-proc-0.0.169": {
+          "blue-lang-proc-0.0.192": {
             "runtime_dependencies": [
               {
                 "name": "blake3",
@@ -51103,7 +51763,7 @@
               },
               {
                 "name": "blue_lang_waku",
-                "package_key": "blue-lang-waku-0.0.169",
+                "package_key": "blue-lang-waku-0.0.192",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -51116,6 +51776,7 @@
                 "package_key": "rustix-1.1.6",
                 "kind": "normal",
                 "features": [
+                  "event",
                   "process",
                   "std",
                   "thread"
@@ -51277,6 +51938,44 @@
             ],
             "build_dependencies": [],
             "features": []
+          },
+          "chacha20-0.9.1": {
+            "runtime_dependencies": [
+              {
+                "name": "cfg_if",
+                "package_key": "cfg-if-1.0.5",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "cipher",
+                "package_key": "cipher-0.4.4",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "cpufeatures",
+                "package_key": "cpufeatures-0.2.17",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": "cfg(any(target_arch = \"x86_64\", target_arch = \"x86\"))",
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": [
+              "zeroize"
+            ]
           },
           "cpufeatures-0.2.17": {
             "runtime_dependencies": [],
@@ -52746,7 +53445,7 @@
               },
               {
                 "name": "vigy",
-                "package_key": "vigy-0.1.13",
+                "package_key": "vigy-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
                 "kind": "normal",
                 "features": [
                   "mcp"
@@ -53143,6 +53842,42 @@
                 "uses_default_features": false,
                 "optional": false,
                 "target": "cfg(any(unix, target_os = \"fuchsia\", target_os = \"vxworks\"))",
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": []
+          },
+          "poly1305-0.8.0": {
+            "runtime_dependencies": [
+              {
+                "name": "cpufeatures",
+                "package_key": "cpufeatures-0.2.17",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": "cfg(any(target_arch = \"x86_64\", target_arch = \"x86\"))",
+                "tree": "target"
+              },
+              {
+                "name": "opaque_debug",
+                "package_key": "opaque-debug-0.3.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "universal_hash",
+                "package_key": "universal-hash-0.5.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": null,
                 "tree": "target"
               }
             ],
@@ -55459,6 +56194,9 @@
     "adler2-2.0.1": {
       "edition": "2021"
     },
+    "aead-0.5.2": {
+      "edition": "2021"
+    },
     "ahash-0.8.12": {
       "edition": "2018",
       "build_script": "build.rs"
@@ -55566,6 +56304,9 @@
     "backon-1.6.0": {
       "edition": "2024"
     },
+    "bao-0.13.1": {
+      "edition": "2021"
+    },
     "base64-0.22.1": {
       "edition": "2018"
     },
@@ -55610,74 +56351,74 @@
     "block2-0.6.2": {
       "edition": "2021"
     },
-    "blue-lang-bidama-0.0.151": {
-      "edition": "2021"
-    },
     "blue-lang-bidama-0.0.169": {
       "edition": "2021"
     },
-    "blue-lang-check-0.0.151": {
+    "blue-lang-bidama-0.0.192": {
       "edition": "2021"
     },
     "blue-lang-check-0.0.169": {
       "edition": "2021"
     },
-    "blue-lang-fmt-0.0.151": {
+    "blue-lang-check-0.0.192": {
       "edition": "2021"
     },
     "blue-lang-fmt-0.0.169": {
       "edition": "2021"
     },
-    "blue-lang-host-0.0.151": {
+    "blue-lang-fmt-0.0.192": {
       "edition": "2021"
     },
     "blue-lang-host-0.0.169": {
       "edition": "2021"
     },
-    "blue-lang-host-macros-0.0.151": {
-      "edition": "2021",
-      "proc_macro": true
+    "blue-lang-host-0.0.192": {
+      "edition": "2021"
     },
     "blue-lang-host-macros-0.0.169": {
       "edition": "2021",
       "proc_macro": true
     },
-    "blue-lang-mondou-0.0.151": {
-      "edition": "2021"
+    "blue-lang-host-macros-0.0.192": {
+      "edition": "2021",
+      "proc_macro": true
     },
     "blue-lang-mondou-0.0.169": {
       "edition": "2021"
     },
-    "blue-lang-pkg-0.0.151": {
-      "edition": "2021",
-      "build_script": "build.rs"
+    "blue-lang-mondou-0.0.192": {
+      "edition": "2021"
     },
     "blue-lang-pkg-0.0.169": {
       "edition": "2021",
       "build_script": "build.rs"
     },
-    "blue-lang-proc-0.0.151": {
-      "edition": "2021"
+    "blue-lang-pkg-0.0.192": {
+      "edition": "2021",
+      "build_script": "build.rs"
     },
     "blue-lang-proc-0.0.169": {
       "edition": "2021"
     },
-    "blue-lang-runtime-0.0.151": {
+    "blue-lang-proc-0.0.192": {
       "edition": "2021"
     },
     "blue-lang-runtime-0.0.169": {
       "edition": "2021"
     },
-    "blue-lang-syntax-0.0.151": {
+    "blue-lang-runtime-0.0.192": {
       "edition": "2021"
     },
     "blue-lang-syntax-0.0.169": {
       "edition": "2021"
     },
-    "blue-lang-waku-0.0.151": {
+    "blue-lang-syntax-0.0.192": {
       "edition": "2021"
     },
     "blue-lang-waku-0.0.169": {
+      "edition": "2021"
+    },
+    "blue-lang-waku-0.0.192": {
       "edition": "2021"
     },
     "brotli-9.1.3": {
@@ -55742,6 +56483,12 @@
     "cfg_aliases-0.2.2": {
       "edition": "2018"
     },
+    "chacha20-0.9.1": {
+      "edition": "2021"
+    },
+    "chacha20poly1305-0.10.1": {
+      "edition": "2021"
+    },
     "chrono-0.4.45": {
       "edition": "2021"
     },
@@ -55752,6 +56499,9 @@
       "edition": "2021"
     },
     "ciborium-ll-0.2.2": {
+      "edition": "2021"
+    },
+    "cipher-0.4.4": {
       "edition": "2021"
     },
     "clap-4.6.7": {
@@ -56351,6 +57101,9 @@
       "edition": "2015",
       "build_script": "build.rs"
     },
+    "inout-0.1.4": {
+      "edition": "2021"
+    },
     "inventory-0.3.25": {
       "edition": "2021"
     },
@@ -56712,6 +57465,9 @@
     "once_cell-1.21.4": {
       "edition": "2021"
     },
+    "opaque-debug-0.3.1": {
+      "edition": "2018"
+    },
     "open-5.4.5": {
       "edition": "2018",
       "binaries": [
@@ -56929,6 +57685,9 @@
     },
     "pollster-0.4.0": {
       "edition": "2018"
+    },
+    "poly1305-0.8.0": {
+      "edition": "2021"
     },
     "portable-pty-0.9.0": {
       "edition": "2018"
@@ -57730,6 +58489,9 @@
     "unicode-xid-0.2.6": {
       "edition": "2015"
     },
+    "universal-hash-0.5.1": {
+      "edition": "2021"
+    },
     "unsafe-libyaml-0.2.11": {
       "edition": "2021",
       "binaries": [
@@ -57800,22 +58562,22 @@
     "version_check-0.9.5": {
       "edition": "2015"
     },
-    "vigy-0.1.13": {
+    "vigy-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
       "edition": "2021"
     },
-    "vigy-eval-0.1.13": {
+    "vigy-eval-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
       "edition": "2021"
     },
-    "vigy-mcp-0.1.13": {
+    "vigy-mcp-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
       "edition": "2021"
     },
-    "vigy-runtime-0.1.13": {
+    "vigy-runtime-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
       "edition": "2021"
     },
-    "vigy-store-0.1.13": {
+    "vigy-store-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
       "edition": "2021"
     },
-    "vigy-types-0.1.13": {
+    "vigy-types-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
       "edition": "2021"
     },
     "vte-0.15.0": {
@@ -57969,6 +58731,9 @@
     "x11rb-protocol-0.13.2": {
       "edition": "2021"
     },
+    "x25519-dalek-2.0.1": {
+      "edition": "2021"
+    },
     "xcursor-0.3.11": {
       "edition": "2018"
     },
@@ -58012,6 +58777,10 @@
     "zeroize-1.9.1": {
       "edition": "2024"
     },
+    "zeroize_derive-1.5.0": {
+      "edition": "2024",
+      "proc_macro": true
+    },
     "zerotrie-0.2.5": {
       "edition": "2021"
     },
@@ -58034,7 +58803,13 @@
     }
   },
   "git_nar_sha256": {
-    "madori-0.1.29-8ee98777a8498d8788000df4e6fc35bf101a3da4": "sha256-BHRoE0aAxC5auakASgFLY2JghovxJ9uVsXojshdV8G0="
+    "madori-0.1.29-8ee98777a8498d8788000df4e6fc35bf101a3da4": "sha256-BHRoE0aAxC5auakASgFLY2JghovxJ9uVsXojshdV8G0=",
+    "vigy-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": "sha256-Qqo/5JPFiwnIvGFqdHFD5EDULZ0XGyHGpgidiOcnKJY=",
+    "vigy-eval-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": "sha256-Qqo/5JPFiwnIvGFqdHFD5EDULZ0XGyHGpgidiOcnKJY=",
+    "vigy-mcp-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": "sha256-Qqo/5JPFiwnIvGFqdHFD5EDULZ0XGyHGpgidiOcnKJY=",
+    "vigy-runtime-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": "sha256-Qqo/5JPFiwnIvGFqdHFD5EDULZ0XGyHGpgidiOcnKJY=",
+    "vigy-store-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": "sha256-Qqo/5JPFiwnIvGFqdHFD5EDULZ0XGyHGpgidiOcnKJY=",
+    "vigy-types-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": "sha256-Qqo/5JPFiwnIvGFqdHFD5EDULZ0XGyHGpgidiOcnKJY="
   },
   "flake_metadata": {}
 }

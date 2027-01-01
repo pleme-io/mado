@@ -267,6 +267,11 @@ pub struct MadoVigyConfig {
     /// Tick interval of a blue vigy with no `every_ms` in the world.
     #[serde(default = "default_vigy_tick_ms")]
     pub tick_ms: u64,
+    #[serde(default)]
+    #[schemars(
+        description = "JSON files of held vigies. Each vigy in them runs in a child process of its own, with the command and environment the file gives it, and only while this window holds its lease."
+    )]
+    pub held: Vec<std::path::PathBuf>,
 }
 
 impl Default for MadoVigyConfig {
@@ -275,6 +280,7 @@ impl Default for MadoVigyConfig {
             enabled: false,
             blue: default_vigy_blue(),
             tick_ms: default_vigy_tick_ms(),
+            held: Vec::new(),
         }
     }
 }
@@ -8857,6 +8863,7 @@ mod coverage {
         "theme",
         "vigy.blue",
         "vigy.enabled",
+        "vigy.held",
         "vigy.tick_ms",
         "window.chrome.button_width",
         "window.chrome.edge_width",

@@ -111,7 +111,31 @@ vigy_noop()
   `mado mcp` vigy tools.
 - `vigy.tick_ms` is the tick with no `every_ms`, 5 s by default.
 - Removing a file removes its vigy from the store.
-- A file saved while no runtime runs waits for the next start.
+- A file saved while no runtime runs waits for the next start. One saved while it runs
+  ticks at once, and goes on ticking.
+
+### Held vigies: with files, network and programs
+
+A blue vigy of the store touches nothing outside mado. A **held** vigy may, because your
+own configuration declares it whole: its program, the command that runs it, and its
+environment. mado gives only the ability.
+
+```yaml
+vigy:
+  held: [/path/to/held.json]
+```
+
+| | |
+|---|---|
+| Where it runs | in a child process, loaded once and asked for each tick; never on the render loop |
+| In how many windows | in one. The others wait, and one takes over when the holder closes: at once after a normal close, within 30 s after a crash |
+| With no window open | in the next host of its `hosts`, for example a service that runs `vigy serve` |
+| A changed file | a saved `mado.yaml` starts the new declaration in the open window |
+| A file that cannot be read | what runs stays, and the log names the file |
+| Agents | `mado mcp` shows it, asks its holder for a tick and switches it, with no `vigy.enabled` |
+
+The form of the file and the line between mado and the child: vigy
+[`docs/held.md`](https://github.com/pleme-io/vigy/blob/main/docs/held.md).
 
 **Every mado intrinsic has a blue name:** `mado_version`, `mado_host`,
 `mado_process_uptime_ms`, `mado_tear_attached?`, `mado_emit_event`, `mado_board`,

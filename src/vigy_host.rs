@@ -9,8 +9,8 @@
 //! Lifecycle:
 //!   1. On mado startup we call [`MadoVigyHost::start`] from within
 //!      the existing tokio runtime context.
-//!   2. The host opens a SQLite DB at `~/.local/share/mado/vigy.db`
-//!      (override with `MADO_VIGY_DB`).
+//!   2. The host opens a SQLite DB at `~/.local/share/vigy/vigy.db`
+//!      (override with `MADO_VIGY_DB` or `VIGY_DB`).
 //!   3. It registers a small "heartbeat" vigy by default so operators
 //!      can confirm the runtime is alive even before they author
 //!      their own reconcilers. The heartbeat is enabled-by-default
@@ -32,12 +32,14 @@ use vigy::eval::{
     ExtArity, ExtEvalError, ExtInterpreter, ExtValue, ExtensionHandle, VigyHost, closure_extension,
     standard_extensions,
 };
-use vigy::runtime::Scope;
+use vigy::runtime::{Held, Scope, held_from};
 use vigy::types::Language;
 use vigy::{RuntimeHandle, TickInterval, Vigy};
 
 /// The name mado schedules under in the shared vigy store.
 pub const VIGY_HOST: &str = "mado";
+const VIGY_WATCHER: &str = "mado-mcp";
+const LEAVE_AT_MOST: std::time::Duration = std::time::Duration::from_secs(2);
 const BLUE_FILE_LABEL: &str = "blue-file";
 
 const DEFAULT_HEARTBEAT_NAME: &str = "mado-heartbeat";
@@ -55,6 +57,7 @@ const DEFAULT_HEARTBEAT_INTERVAL_MS: u64 = 10_000;
 #[derive(Clone)]
 pub struct MadoVigyHost {
     rt: Arc<RuntimeHandle>,
+    home: tokio::runtime::Handle,
 }
 
 impl MadoVigyHost {
@@ -102,11 +105,52 @@ impl MadoVigyHost {
             }
         }
 
-        let host = Self { rt: Arc::new(rt) };
+        let host = Self::living_here(rt);
         if config.blue {
             host.sync_blue_files(config.tick_ms).await;
         }
+        host.hold(&held_in(&config.held).0).await;
         Ok(host)
+    }
+
+    fn living_here(rt: RuntimeHandle) -> Self {
+        Self {
+            rt: Arc::new(rt),
+            home: tokio::runtime::Handle::current(),
+        }
+    }
+
+    fn soon(&self, work: impl Future<Output = ()> + Send + 'static) {
+        self.home.spawn(work);
+    }
+
+    async fn watching() -> anyhow::Result<Self> {
+        let db = db_path()?;
+        let rt = RuntimeHandle::open_with_scope(
+            &db,
+            standard_extensions(),
+            Scope::Host(VIGY_WATCHER.into()),
+        )
+        .await
+        .with_context(|| format!("open vigy runtime at {}", db.display()))?;
+        Ok(Self::living_here(rt))
+    }
+
+    fn leave(&self, at_most: std::time::Duration) -> bool {
+        let (left, gone) = std::sync::mpsc::channel();
+        let rt = self.runtime();
+        self.soon(async move {
+            rt.rest().await;
+            let _ = left.send(());
+        });
+        gone.recv_timeout(at_most).is_ok()
+    }
+
+    async fn hold(&self, declared: &[Held]) {
+        match self.rt.hold(declared.to_vec()).await {
+            Ok(vigies) => tracing::info!(held = vigies.len(), "the vigies this window may hold"),
+            Err(e) => tracing::warn!(err = %e, "the held vigies were refused"),
+        }
     }
 
     /// Make the store hold exactly the `.b` files of the vigies directory: a
@@ -190,6 +234,10 @@ fn db_path() -> anyhow::Result<PathBuf> {
 /// startup without re-plumbing state through every constructor.
 static HOST: OnceCell<MadoVigyHost> = OnceCell::const_new();
 
+pub async fn init_watching() -> anyhow::Result<MadoVigyHost> {
+    HOST.get_or_try_init(MadoVigyHost::watching).await.cloned()
+}
+
 /// Initialise the global vigy host. Idempotent — subsequent calls
 /// return the existing host.
 pub async fn init() -> anyhow::Result<MadoVigyHost> {
@@ -218,16 +266,45 @@ pub fn sync_soon() {
     let (Some(host), Some(tick_ms)) = (get(), TICK_MS.get().copied()) else {
         return;
     };
-    let _ = std::thread::Builder::new()
-        .name("mado-vigy-sync".to_owned())
-        .spawn(move || {
-            if let Ok(rt) = tokio::runtime::Builder::new_current_thread()
-                .enable_all()
-                .build()
-            {
-                rt.block_on(host.sync_blue_files(tick_ms));
+    host.clone()
+        .soon(async move { host.sync_blue_files(tick_ms).await });
+}
+
+pub fn leave() {
+    if let Some(host) = get() {
+        host.leave(LEAVE_AT_MOST);
+    }
+}
+
+pub fn hold_soon(files: &[PathBuf]) {
+    let Some(host) = get() else {
+        return;
+    };
+    let (declared, bad) = held_in(files);
+    if bad > 0 {
+        tracing::warn!(bad, "a held file cannot be read, so what runs now stays");
+        return;
+    }
+    host.clone()
+        .soon(async move { host.hold(&declared).await });
+}
+
+fn held_in(files: &[PathBuf]) -> (Vec<Held>, usize) {
+    let mut declared = Vec::new();
+    let mut bad = 0;
+    for file in files {
+        let read = std::fs::read_to_string(file)
+            .map_err(anyhow::Error::from)
+            .and_then(|text| held_from(&text).map_err(anyhow::Error::from));
+        match read {
+            Ok(held) => declared.extend(held),
+            Err(e) => {
+                bad += 1;
+                tracing::warn!(file = %file.display(), err = %e, "a file of held vigies was refused");
             }
-        });
+        }
+    }
+    (declared, bad)
 }
 
 /// Whether this GUI starts the runtime: asked for by name, or because a blue
@@ -235,6 +312,7 @@ pub fn sync_soon() {
 #[must_use]
 pub fn should_start(config: &crate::config::MadoVigyConfig) -> bool {
     config.enabled
+        || !config.held.is_empty()
         || (config.blue
             && crate::world::vigies_dir().is_some_and(|dir| !blue_files(&dir).is_empty()))
 }
@@ -695,6 +773,100 @@ mod tests {
         );
         assert_eq!(state(1)["state"], "no_data");
         panels.configure(&PanelsConfig::bare());
+    }
+
+    #[test]
+    fn what_a_reload_starts_keeps_ticking_after_the_reload() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .enable_all()
+            .build()
+            .unwrap();
+        let host = home.block_on(async {
+            let rt = RuntimeHandle::open_with_scope(
+                &dir.path().join("vigy.db"),
+                standard_extensions(),
+                Scope::HostAndUnlabelled(VIGY_HOST.into()),
+            )
+            .await
+            .unwrap();
+            MadoVigyHost::living_here(rt)
+        });
+        let every = TickInterval::from_millis(100).unwrap();
+        let vigy =
+            Vigy::in_language("saved", "vigy_noop()\n", Language::Blue, every).unwrap();
+        let id = vigy.id.clone();
+        host.soon({
+            let rt = host.runtime();
+            async move {
+                rt.register_or_update(vigy).await.unwrap();
+            }
+        });
+        let ticked = (0..200).any(|_| {
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            home.block_on(host.rt.recent_runs(&id, 10)).unwrap().len() >= 3
+        });
+        assert!(ticked);
+    }
+
+    #[test]
+    fn a_window_that_closes_gives_its_vigies_back_and_never_waits_long() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .enable_all()
+            .build()
+            .unwrap();
+        let held: Vec<Held> = held_from(
+            r#"[{"name":"a","program":"p","command":["/bin/cat","{program}"],"hosts":["mado"]}]"#,
+        )
+        .unwrap();
+        let (host, id) = home.block_on(async {
+            let rt = RuntimeHandle::open_with_scope(
+                &dir.path().join("vigy.db"),
+                standard_extensions(),
+                Scope::HostAndUnlabelled(VIGY_HOST.into()),
+            )
+            .await
+            .unwrap();
+            let id = rt.hold(held).await.unwrap()[0].id.clone();
+            (MadoVigyHost::living_here(rt), id)
+        });
+        let holder = || home.block_on(host.rt.holder(&id)).unwrap();
+        let taken = (0..200).any(|_| {
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            holder().is_some()
+        });
+        assert!(taken);
+        assert!(host.leave(std::time::Duration::from_secs(10)));
+        assert_eq!(holder(), None);
+        drop(home);
+        let asked = std::time::Instant::now();
+        assert!(!host.leave(std::time::Duration::from_millis(200)));
+        assert!(asked.elapsed() < std::time::Duration::from_secs(5));
+    }
+
+    #[test]
+    fn a_file_of_held_vigies_is_read_whole_or_refused_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let good = dir.path().join("good.json");
+        let bad = dir.path().join("bad.json");
+        std::fs::write(
+            &good,
+            r#"[{"name":"a","program":"p","command":["x","{program}"],"hosts":["mado"]}]"#,
+        )
+        .unwrap();
+        std::fs::write(&bad, "[{\"name\":\"a\"}]").unwrap();
+        let gone = dir.path().join("gone.json");
+        let (held, refused) = held_in(&[bad, good, gone]);
+        assert_eq!((held.len(), refused), (1, 2));
+        assert_eq!(held[0].rank(VIGY_HOST), Some(0));
+        assert!(should_start(&crate::config::MadoVigyConfig {
+            blue: false,
+            held: vec!["a.json".into()],
+            ..Default::default()
+        }));
     }
 
     #[tokio::test]

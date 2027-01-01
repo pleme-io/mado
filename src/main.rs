@@ -510,6 +510,10 @@ fn main() -> anyhow::Result<()> {
                     if let Err(e) = vigy_host::init().await {
                         tracing::warn!(err = %e, "embedded vigy runtime failed to start; continuing without it");
                     }
+                } else if !mcp_config.vigy.held.is_empty() {
+                    if let Err(e) = vigy_host::init_watching().await {
+                        tracing::warn!(err = %e, "the vigy store cannot be opened; continuing without it");
+                    }
                 } else {
                     tracing::debug!("vigy disabled in config (vigy.enabled = false)");
                 }
@@ -813,7 +817,8 @@ fn main() -> anyhow::Result<()> {
     if let Some(file) = world_file {
         world::watch(file, Arc::clone(&config_dirty));
     }
-    let (config, config_store) = config::load_and_watch(&cli.config, move |_new_config| {
+    let (config, config_store) = config::load_and_watch(&cli.config, move |new_config| {
+        vigy_host::hold_soon(&new_config.clone().with_active_profile().vigy.held);
         tracing::info!("config reloaded — typed setter delta applies next frame");
         watcher_dirty.store(true, Ordering::Release);
         crate::ring::WINDOW.ring();
@@ -1459,7 +1464,9 @@ fn main() -> anyhow::Result<()> {
                 _ => EventResponse::ignored(),
             }
         }));
-    inside::run(window, pane).map_err(|e| anyhow::anyhow!("madori error: {e}"))?;
+    let ended = inside::run(window, pane);
+    vigy_host::leave();
+    ended.map_err(|e| anyhow::anyhow!("madori error: {e}"))?;
 
     Ok(())
 }

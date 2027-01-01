@@ -312,6 +312,34 @@
           default = { };
           description = "Blue vigies by name, each written to `~/.config/mado/vigies/<name>.b`.";
         };
+        vigy = lib.mkOption {
+          default = { };
+          description = "The embedded vigy runtime, rendered under `vigy:` in mado.yaml. See docs/BLUE-WORLD.md.";
+          type = lib.types.submodule {
+            options = {
+              enabled = lib.mkOption {
+                type = lib.types.nullOr lib.types.bool;
+                default = null;
+                description = "Start the whole runtime with its heartbeat. null = mado's default.";
+              };
+              blue = lib.mkOption {
+                type = lib.types.nullOr lib.types.bool;
+                default = null;
+                description = "Run the blue vigies on disk. null = mado's default.";
+              };
+              tick_ms = lib.mkOption {
+                type = lib.types.nullOr lib.types.ints.positive;
+                default = null;
+                description = "Tick of a blue vigy that names none. null = mado's default.";
+              };
+              held = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                default = [ ];
+                description = "JSON files of held vigies: each runs in a child process with the command and environment its file gives it, in one host at a time.";
+              };
+            };
+          };
+        };
         panels =
           let
             opt = type: description:
@@ -512,7 +540,13 @@
               items = map (item: setOnly (item // { source = setOnly item.source; })) cfg.panels.items;
             };
           panelsExtras = lib.optionalAttrs (panelsBody != { }) { panels = panelsBody; };
-          extras = fontExtras // suggestionsExtras // panelsExtras // cfg.extraSettings;
+          vigyBody =
+            scalarOpt "enabled" cfg.vigy.enabled
+            // scalarOpt "blue" cfg.vigy.blue
+            // scalarOpt "tick_ms" cfg.vigy.tick_ms
+            // lib.optionalAttrs (cfg.vigy.held != [ ]) { inherit (cfg.vigy) held; };
+          vigyExtras = lib.optionalAttrs (vigyBody != { }) { vigy = vigyBody; };
+          extras = fontExtras // suggestionsExtras // panelsExtras // vigyExtras // cfg.extraSettings;
           fontPackages = lib.filter (p: p != null) [
             fleetFonts.primary.package
             fleetFonts.italic.package
