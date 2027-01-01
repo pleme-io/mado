@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
-  "cargo_lock_sha256": "b733fd75c130a32553b9456d9c949bf53eb7f765f0e6909be18ac114bf823165",
+  "cargo_lock_sha256": "0cdbb23c997e3586ea94440d462c788e7d8a0c2ea8b0f5c2c692f95a17da6584",
   "manifest_sha256": {
-    "Cargo.toml": "d9245fc8328bd10fdafb44afb84fb80e122fbf270ebea2235c8ba179eea7955b"
+    "Cargo.toml": "e2a7432df73f9dfecfb7edc55cf1e81f996c67c89967aa11245910ea1e7cd01d"
   },
   "target_resolves": {
     "base": {
@@ -22781,11 +22781,11 @@
         "build_dependencies": [],
         "features": []
       },
-      "vigy-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
+      "vigy-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13": {
         "runtime_dependencies": [
           {
             "name": "vigy_eval",
-            "package_key": "vigy-eval-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
+            "package_key": "vigy-eval-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -22795,7 +22795,7 @@
           },
           {
             "name": "vigy_mcp",
-            "package_key": "vigy-mcp-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
+            "package_key": "vigy-mcp-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -22805,7 +22805,7 @@
           },
           {
             "name": "vigy_runtime",
-            "package_key": "vigy-runtime-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
+            "package_key": "vigy-runtime-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -22815,7 +22815,7 @@
           },
           {
             "name": "vigy_store",
-            "package_key": "vigy-store-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
+            "package_key": "vigy-store-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -22825,7 +22825,7 @@
           },
           {
             "name": "vigy_types",
-            "package_key": "vigy-types-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
+            "package_key": "vigy-types-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -22839,7 +22839,7 @@
           "mcp"
         ]
       },
-      "vigy-eval-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
+      "vigy-eval-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13": {
         "runtime_dependencies": [
           {
             "name": "anyhow",
@@ -22970,7 +22970,7 @@
           },
           {
             "name": "vigy_types",
-            "package_key": "vigy-types-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
+            "package_key": "vigy-types-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -22982,7 +22982,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "vigy-mcp-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
+      "vigy-mcp-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13": {
         "runtime_dependencies": [
           {
             "name": "anyhow",
@@ -23048,7 +23048,7 @@
           },
           {
             "name": "vigy_runtime",
-            "package_key": "vigy-runtime-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
+            "package_key": "vigy-runtime-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -23058,7 +23058,7 @@
           },
           {
             "name": "vigy_types",
-            "package_key": "vigy-types-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
+            "package_key": "vigy-types-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -23070,7 +23070,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "vigy-runtime-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
+      "vigy-runtime-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13": {
         "runtime_dependencies": [
           {
             "name": "anyhow",
@@ -23181,7 +23181,7 @@
           },
           {
             "name": "vigy_eval",
-            "package_key": "vigy-eval-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
+            "package_key": "vigy-eval-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -23191,7 +23191,7 @@
           },
           {
             "name": "vigy_store",
-            "package_key": "vigy-store-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
+            "package_key": "vigy-store-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -23201,7 +23201,7 @@
           },
           {
             "name": "vigy_types",
-            "package_key": "vigy-types-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
+            "package_key": "vigy-types-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -23213,7 +23213,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "vigy-store-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
+      "vigy-store-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13": {
         "runtime_dependencies": [
           {
             "name": "anyhow",
@@ -23366,7 +23366,7 @@
           },
           {
             "name": "vigy_types",
-            "package_key": "vigy-types-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
+            "package_key": "vigy-types-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -23378,7 +23378,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "vigy-types-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
+      "vigy-types-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13": {
         "runtime_dependencies": [
           {
             "name": "blake3",
@@ -26775,7 +26775,7 @@
               },
               {
                 "name": "vigy",
-                "package_key": "vigy-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
+                "package_key": "vigy-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13",
                 "kind": "normal",
                 "features": [
                   "mcp"
@@ -32504,7 +32504,7 @@
               },
               {
                 "name": "vigy",
-                "package_key": "vigy-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
+                "package_key": "vigy-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13",
                 "kind": "normal",
                 "features": [
                   "mcp"
@@ -37491,7 +37491,7 @@
               },
               {
                 "name": "vigy",
-                "package_key": "vigy-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
+                "package_key": "vigy-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13",
                 "kind": "normal",
                 "features": [
                   "mcp"
@@ -42559,7 +42559,7 @@
               },
               {
                 "name": "vigy",
-                "package_key": "vigy-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
+                "package_key": "vigy-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13",
                 "kind": "normal",
                 "features": [
                   "mcp"
@@ -48373,7 +48373,7 @@
               },
               {
                 "name": "vigy",
-                "package_key": "vigy-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
+                "package_key": "vigy-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13",
                 "kind": "normal",
                 "features": [
                   "mcp"
@@ -53445,7 +53445,7 @@
               },
               {
                 "name": "vigy",
-                "package_key": "vigy-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494",
+                "package_key": "vigy-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13",
                 "kind": "normal",
                 "features": [
                   "mcp"
@@ -58562,22 +58562,22 @@
     "version_check-0.9.5": {
       "edition": "2015"
     },
-    "vigy-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
+    "vigy-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13": {
       "edition": "2021"
     },
-    "vigy-eval-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
+    "vigy-eval-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13": {
       "edition": "2021"
     },
-    "vigy-mcp-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
+    "vigy-mcp-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13": {
       "edition": "2021"
     },
-    "vigy-runtime-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
+    "vigy-runtime-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13": {
       "edition": "2021"
     },
-    "vigy-store-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
+    "vigy-store-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13": {
       "edition": "2021"
     },
-    "vigy-types-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": {
+    "vigy-types-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13": {
       "edition": "2021"
     },
     "vte-0.15.0": {
@@ -58804,12 +58804,12 @@
   },
   "git_nar_sha256": {
     "madori-0.1.29-8ee98777a8498d8788000df4e6fc35bf101a3da4": "sha256-BHRoE0aAxC5auakASgFLY2JghovxJ9uVsXojshdV8G0=",
-    "vigy-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": "sha256-Qqo/5JPFiwnIvGFqdHFD5EDULZ0XGyHGpgidiOcnKJY=",
-    "vigy-eval-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": "sha256-Qqo/5JPFiwnIvGFqdHFD5EDULZ0XGyHGpgidiOcnKJY=",
-    "vigy-mcp-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": "sha256-Qqo/5JPFiwnIvGFqdHFD5EDULZ0XGyHGpgidiOcnKJY=",
-    "vigy-runtime-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": "sha256-Qqo/5JPFiwnIvGFqdHFD5EDULZ0XGyHGpgidiOcnKJY=",
-    "vigy-store-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": "sha256-Qqo/5JPFiwnIvGFqdHFD5EDULZ0XGyHGpgidiOcnKJY=",
-    "vigy-types-0.1.13-f6640f624786780c0ec09ecf9426f97929ac6494": "sha256-Qqo/5JPFiwnIvGFqdHFD5EDULZ0XGyHGpgidiOcnKJY="
+    "vigy-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13": "sha256-4sRR91u0ZofTWunDrGnhG4DWCuDSHYcdwjKf3O7+TTY=",
+    "vigy-eval-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13": "sha256-4sRR91u0ZofTWunDrGnhG4DWCuDSHYcdwjKf3O7+TTY=",
+    "vigy-mcp-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13": "sha256-4sRR91u0ZofTWunDrGnhG4DWCuDSHYcdwjKf3O7+TTY=",
+    "vigy-runtime-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13": "sha256-4sRR91u0ZofTWunDrGnhG4DWCuDSHYcdwjKf3O7+TTY=",
+    "vigy-store-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13": "sha256-4sRR91u0ZofTWunDrGnhG4DWCuDSHYcdwjKf3O7+TTY=",
+    "vigy-types-0.1.13-ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13": "sha256-4sRR91u0ZofTWunDrGnhG4DWCuDSHYcdwjKf3O7+TTY="
   },
   "flake_metadata": {}
 }

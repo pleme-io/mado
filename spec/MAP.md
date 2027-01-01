@@ -55,7 +55,7 @@ flowchart LR
 
 ## What mado keeps
 
-88 promises, each held by the test of that name.
+92 promises, each held by the test of that name.
 
 | ✅ promise | test |
 |---|---|
@@ -117,6 +117,10 @@ flowchart LR
 | an old panel says that it is old | a document turns stale exactly when its promise runs out |
 | a panel cannot be made to lie with hidden characters | hostile text loses what could steer the reader |
 | a panel link opens a page or a file and nothing else | only web and file links survive |
+| a panel is dragged away without a click below it | a dragged panel follows the pointer and neither the terminal nor its link hears of it |
+| a panel is where the person left it | a panel stays where it is dropped in this window and in the next |
+| with text around, no row of text lies behind a panel | text around a panel keeps every row clear of it at either edge |
+| new words in a panel never resize the shell | text around reserves room that words and a drag in hand never change |
 | each setting is either used or listed as unused | config has no unaccounted fields |
 | a setting that does nothing says why | every dead knob carries a real reason |
 | the published schema is the real one | committed config schema matches the live type |

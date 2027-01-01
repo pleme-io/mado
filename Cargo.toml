@@ -285,7 +285,7 @@ tatara-lisp = { version = "=0.3.52" }
 # pieces of mado's state always-converging toward desired. Apps inside
 # panes can register more vigies at runtime via the MCP tools (and via
 # the OSC 1338 extension, future). See pleme-io/vigy for the primitive.
-vigy = { git = "https://github.com/pleme-io/vigy", rev = "f6640f624786780c0ec09ecf9426f97929ac6494", default-features = false, features = ["mcp"] }
+vigy = { git = "https://github.com/pleme-io/vigy", rev = "ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13", default-features = false, features = ["mcp"] }
 blue-lang-host = "0.0.169"
 # The ibuki wire host half (frames, Flash bucket, MTU) — the SAME crate the
 # host above already compiles in, pinned to the same version so the wire

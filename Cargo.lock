@@ -8576,7 +8576,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 [[package]]
 name = "vigy"
 version = "0.1.13"
-source = "git+https://github.com/pleme-io/vigy?rev=f6640f624786780c0ec09ecf9426f97929ac6494#f6640f624786780c0ec09ecf9426f97929ac6494"
+source = "git+https://github.com/pleme-io/vigy?rev=ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13#ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13"
 dependencies = [
  "vigy-eval",
  "vigy-mcp",
@@ -8588,7 +8588,7 @@ dependencies = [
 [[package]]
 name = "vigy-eval"
 version = "0.1.13"
-source = "git+https://github.com/pleme-io/vigy?rev=f6640f624786780c0ec09ecf9426f97929ac6494#f6640f624786780c0ec09ecf9426f97929ac6494"
+source = "git+https://github.com/pleme-io/vigy?rev=ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13#ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -8607,7 +8607,7 @@ dependencies = [
 [[package]]
 name = "vigy-mcp"
 version = "0.1.13"
-source = "git+https://github.com/pleme-io/vigy?rev=f6640f624786780c0ec09ecf9426f97929ac6494#f6640f624786780c0ec09ecf9426f97929ac6494"
+source = "git+https://github.com/pleme-io/vigy?rev=ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13#ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13"
 dependencies = [
  "anyhow",
  "serde",
@@ -8621,7 +8621,7 @@ dependencies = [
 [[package]]
 name = "vigy-runtime"
 version = "0.1.13"
-source = "git+https://github.com/pleme-io/vigy?rev=f6640f624786780c0ec09ecf9426f97929ac6494#f6640f624786780c0ec09ecf9426f97929ac6494"
+source = "git+https://github.com/pleme-io/vigy?rev=ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13#ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -8640,7 +8640,7 @@ dependencies = [
 [[package]]
 name = "vigy-store"
 version = "0.1.13"
-source = "git+https://github.com/pleme-io/vigy?rev=f6640f624786780c0ec09ecf9426f97929ac6494#f6640f624786780c0ec09ecf9426f97929ac6494"
+source = "git+https://github.com/pleme-io/vigy?rev=ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13#ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -8660,7 +8660,7 @@ dependencies = [
 [[package]]
 name = "vigy-types"
 version = "0.1.13"
-source = "git+https://github.com/pleme-io/vigy?rev=f6640f624786780c0ec09ecf9426f97929ac6494#f6640f624786780c0ec09ecf9426f97929ac6494"
+source = "git+https://github.com/pleme-io/vigy?rev=ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13#ea2e46c6a383d8a381cf1ddc59198cf6c4fcbe13"
 dependencies = [
  "blake3",
  "serde",

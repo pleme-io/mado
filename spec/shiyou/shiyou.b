@@ -515,6 +515,22 @@ def promises()
       says: "a panel link opens a page or a file and nothing else"
     },
     {
+      name: "a dragged panel follows the pointer and neither the terminal nor its link hears of it",
+      says: "a panel is dragged away without a click below it"
+    },
+    {
+      name: "a panel stays where it is dropped in this window and in the next",
+      says: "a panel is where the person left it"
+    },
+    {
+      name: "text around a panel keeps every row clear of it at either edge",
+      says: "with text around, no row of text lies behind a panel"
+    },
+    {
+      name: "text around reserves room that words and a drag in hand never change",
+      says: "new words in a panel never resize the shell"
+    },
+    {
       name: "config has no unaccounted fields",
       says: "each setting is either used or listed as unused"
     },
