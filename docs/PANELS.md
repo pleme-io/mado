@@ -140,8 +140,8 @@ UTF-8 JSON, 64 KiB at most. Every field is optional.
 - To select text behind a panel, drag the panel away, or hide it.
 - A linked line has a faint underline. Under the pointer it lights up and the
   pointer becomes the hand.
-- Four actions, with no default chord. Bind them in `keybinds.custom` or with
-  `bind(...)` in `mado.b`.
+- Four actions, with no default chord. Bind them in `keybinds.custom` (from Nix:
+  `blackmatter.components.mado.keybinds.custom`) or with `bind(...)` in `mado.b`.
 
 | Action | Does |
 |---|---|

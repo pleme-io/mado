@@ -409,10 +409,28 @@
               };
             };
           };
+        keybinds.custom = lib.mkOption {
+          default = [ ];
+          description = "Keys of your own, over mado's defaults. Several modules may each add some.";
+          type = lib.types.listOf (lib.types.submodule {
+            options = {
+              trigger = lib.mkOption {
+                type = lib.types.str;
+                example = "cmd+alt+p";
+                description = "The chord.";
+              };
+              action = lib.mkOption {
+                type = lib.types.str;
+                example = "toggle_panels";
+                description = "The action it runs.";
+              };
+            };
+          });
+        };
         extraSettings = lib.mkOption {
           type = lib.types.attrs;
           default = { };
-          description = "Additional raw settings merged on top of the typed YAML. Do NOT set `suggestions` or `panels` here when the typed option is used — extraSettings shallow-merges last and would clobber the typed render wholesale (the cross-module tear.* clobber class, 2026-07-02).";
+          description = "Additional raw settings merged on top of the typed YAML. Do NOT set `suggestions`, `panels` or `keybinds` here when the typed option is used — extraSettings shallow-merges last and would clobber the typed render wholesale (the cross-module tear.* clobber class, 2026-07-02).";
         };
 
         # ── M2 typed surface for the Ctrl-S suggestion stream ──────────
@@ -559,7 +577,10 @@
             // scalarOpt "tick_ms" cfg.vigy.tick_ms
             // lib.optionalAttrs (cfg.vigy.held != [ ]) { inherit (cfg.vigy) held; };
           vigyExtras = lib.optionalAttrs (vigyBody != { }) { vigy = vigyBody; };
-          extras = fontExtras // suggestionsExtras // panelsExtras // vigyExtras // cfg.extraSettings;
+          keybindsExtras = lib.optionalAttrs (cfg.keybinds.custom != [ ]) {
+            keybinds = { inherit (cfg.keybinds) custom; };
+          };
+          extras = fontExtras // suggestionsExtras // panelsExtras // keybindsExtras // vigyExtras // cfg.extraSettings;
           fontPackages = lib.filter (p: p != null) [
             fleetFonts.primary.package
             fleetFonts.italic.package
