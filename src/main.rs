@@ -1464,9 +1464,7 @@ fn main() -> anyhow::Result<()> {
                 _ => EventResponse::ignored(),
             }
         }));
-    let ended = inside::run(window, pane);
-    vigy_host::leave();
-    ended.map_err(|e| anyhow::anyhow!("madori error: {e}"))?;
+    inside::run(window, pane).map_err(|e| anyhow::anyhow!("madori error: {e}"))?;
 
     Ok(())
 }

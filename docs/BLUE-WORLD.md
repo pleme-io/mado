@@ -128,7 +128,7 @@ vigy:
 | | |
 |---|---|
 | Where it runs | in a child process, loaded once and asked for each tick; never on the render loop |
-| In how many windows | in one. The others wait, and one takes over when the holder closes: at once after a normal close, within 30 s after a crash |
+| In how many windows | in one. The others wait, and one takes over when the holder closes: at once after a normal close, within 40 s after a crash or a quit from the macOS menu |
 | With no window open | in the next host of its `hosts`, for example a service that runs `vigy serve` |
 | A changed file | a saved `mado.yaml` starts the new declaration in the open window |
 | A file that cannot be read | what runs stays, and the log names the file |

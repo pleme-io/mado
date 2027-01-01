@@ -188,6 +188,7 @@ pub fn run<R: RenderCallback>(
     window: AppBuilder<R>,
     pane: Option<PaneOptions>,
 ) -> madori::error::Result<()> {
+    let _gives_back = crate::vigy_host::GivesBack;
     let (Some(args), Some(options)) = (INSIDE.get(), pane) else {
         return window.run();
     };

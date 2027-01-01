@@ -270,9 +270,14 @@ pub fn sync_soon() {
         .soon(async move { host.sync_blue_files(tick_ms).await });
 }
 
-pub fn leave() {
-    if let Some(host) = get() {
-        host.leave(LEAVE_AT_MOST);
+#[must_use]
+pub struct GivesBack;
+
+impl Drop for GivesBack {
+    fn drop(&mut self) {
+        if let Some(host) = get() {
+            host.leave(LEAVE_AT_MOST);
+        }
     }
 }
 
