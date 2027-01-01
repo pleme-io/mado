@@ -1,3 +1,10 @@
+---
+kind: reference
+watches: src/world.rs, src/config.rs#MadoVigyConfig
+checked: 2027-01-01
+seal: 099da009a1de
+---
+
 # mado in blue: the world file and blue vigies
 
 New customization of mado is written in blue. YAML keeps working.

@@ -1,3 +1,10 @@
+---
+kind: explanation
+watches: src/suggest/mod.rs
+checked: 2027-01-01
+seal: a6fcf1fbb341
+---
+
 # The Suggestion Stream — continuous task-flow dominance in the Ctrl-S picker
 
 > **Destination first** (Operating Principle #0). Open Ctrl-S any time and the
@@ -17,6 +24,11 @@ rows. The suggestion stream is a typed plane that parallel watchers feed into
 rows the picker already knows how to draw.
 
 ## Architecture (reuse-first, no-overlap layering)
+
+Since 2026-07-05 the engine, its store, its environment and the sources live in
+[izumi](https://github.com/pleme-io/izumi). `src/suggest/mod.rs` gives them the names
+used below, so `suggest::env` is `izumi::env`, and so on. mado itself keeps two sources:
+the recent directories and the marks of a project.
 
 ```
                       ┌─────────────────────────────────────────────┐
@@ -39,7 +51,7 @@ rows the picker already knows how to draw.
 
 | Layer | Type / file | Notes |
 |---|---|---|
-| Data model | `suggest::core` — `Suggestion`, `SourceKind` (27-variant catalog), `SpawnSpec`, `Urgency`, `SuggestionId` | `SpawnSpec::new` rejects empty cwd/name → an un-actionable suggestion is **unrepresentable**. The 27-source catalog is CATALOG REFLECTION (exhaustive `match` per method). |
+| Data model | `suggest::core` — `Suggestion`, `SourceKind` (29 sources), `SpawnSpec`, `Urgency`, `SuggestionId` | `SpawnSpec::new` rejects empty cwd/name → an un-actionable suggestion is **unrepresentable**. The catalog is CATALOG REFLECTION (exhaustive `match` per method). |
 | I/O boundary | `suggest::env` — `SuggestionEnvironment` (`RealEnvironment` / `MockEnvironment`) | The TYPED-SPEC+INTERPRETER triplet's `Environment`. Real = typed `Command` + `curl` HTTP + fs + sops secret (NO shell). Tests = canned fixtures. Every method returns `Option`/empty (graceful, never panics). |
 | Store | `suggest::store` — `SuggestionStore` | Ephemeral ranked + decaying; per-source `ingest` replaces only that source's slice, preserving `first_seen_ms`. JSON snapshot for warm restart. **Never** touches the persisted preset catalog (`PracaSnapshot.definitions`). |
 | Watcher plane | `suggest::source` — `SuggestionSource` trait + `SuggestionEngine` + `refresh_once` | One tokio task per enabled source, each on its own cadence, polling on the blocking pool (subprocess-safe). `refresh_once` is the single tested unit. |
@@ -47,7 +59,7 @@ rows the picker already knows how to draw.
 | View | `session_picker::RowKind::Suggestion` + `PracaPickerBridge` | `list()` appends query-filtered, ranked ○ suggestion rows below sessions/presets (the union-navigator law). `spawn_suggestion` is the accept path. |
 | Config | `config::SuggestionsConfig` (shikumi-tiered) | bare = OFF (stripped); prescribed = ON, gentle cadence, all implemented sources at defaults; per-source overrides by kebab slug. |
 
-## Source catalog (27)
+## Source catalog (29)
 
 Tiered by default urgency / flow value. Each maps to one `SuggestionSource`.
 `needs_auth` sources contribute nothing until their token/param is present

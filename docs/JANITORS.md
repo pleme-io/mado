@@ -1,3 +1,10 @@
+---
+kind: explanation
+watches: src/janitors.rs
+checked: 2027-01-01
+seal: 2f915d3c2a32
+---
+
 # Janitors + Fibers — reactive invariant-holders over a typed in-process bus
 
 > **Destination first** (Operating Principle #0). mado (and, upstream, tear)

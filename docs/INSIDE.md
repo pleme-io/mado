@@ -1,3 +1,10 @@
+---
+kind: howto
+watches: src/inside.rs#InsideArgs
+checked: 2026-12-31
+seal: 86adfaab2ebe
+---
+
 # Inside: a new mado in a pane of the window you keep open
 
 ```mermaid
@@ -105,8 +112,8 @@ The outer terminal keeps each band under one image id, so its memory does not gr
 | Place | Holds |
 |---|---|
 | `src/inside.rs` | the command, the scoped config, the still picture |
-| madori `src/host/` | the seam: an app runs in a window or in any host that shows its frames |
-| madori `src/host/pane/` | the terminal pane: images out, keys and mouse in |
+| [madori `host`](https://github.com/pleme-io/madori/tree/main/src/host) | the seam: an app runs in a window or in any host that shows its frames |
+| [madori `host/pane`](https://github.com/pleme-io/madori/tree/main/src/host/pane) | the terminal pane: images out, keys and mouse in |
 
 Related: [`PANELS.md`](./PANELS.md) (the panels you will want to try in it) ·
 [`INTEGRATION-TESTING.md`](./INTEGRATION-TESTING.md) (the test layers) ·

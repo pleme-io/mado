@@ -1,3 +1,10 @@
+---
+kind: reference
+watches: src/panels/config.rs, src/panels/document.rs
+checked: 2027-01-01
+seal: 1a14718678d0
+---
+
 # Panels: a small window that says what is happening
 
 ```mermaid

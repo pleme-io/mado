@@ -1,3 +1,8 @@
+---
+kind: receipt
+standing: historical
+---
+
 # mado — Terminal Capability Gap Analysis
 
 > **Status 2026-11-04: historical.** This audit is a 2026-05-31 snapshot. Its

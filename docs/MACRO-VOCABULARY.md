@@ -1,3 +1,8 @@
+---
+kind: explanation
+checked: 2026-07-09
+---
+
 # Mado Macro Vocabulary — the generate-don't-author destination
 
 > **★★ EMITTER SUBSTRATE + Pillar 12 (generation over composition), applied to

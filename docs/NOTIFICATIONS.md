@@ -1,3 +1,10 @@
+---
+kind: explanation
+watches: src/config.rs#NotificationsConfig
+checked: 2026-10-21
+seal: 44fb7bedcd6f
+---
+
 # mado notifications — the dream system
 
 > Destination-first (Operating Principle #0). This document names the
@@ -83,11 +90,11 @@ about the platform rather than a gap in this design.
 | Layer | What | Where |
 |---|---|---|
 | **L0** | `tsuuchi` vocabulary: `NotificationSound`, `NotificationAction`/`ActionKind`, `NotificationAttachment`, `category`/`id`/`timeout`/`icon` fields, `Capabilities`, `Urgency::interruption_level()` | `tsuuchi/src/notification.rs`, `backend.rs` |
-| **L1** | native `UNUserNotificationCenter` backend + bundle detection + graceful fallback (dock/log); osascript opt-in | `mado/src/notify_mac.rs`, `platform.rs::notification_dispatcher()` |
+| **L1** | native `UNUserNotificationCenter` backend + bundle detection + graceful fallback (dock/log); osascript opt-in | `src/platform.rs` (`notification_dispatcher()`) |
 | **L1′** | **shirase (fleet plane), preferred by `Auto` when its socket is live** | `tsuuchi::ShiraseBackend`, `platform.rs::notification_dispatcher()` |
 | **L2** | terminal protocols (already parsed; extended for OSC 99 richness) | `mado/src/terminal.rs` OSC dispatch |
 | **L3** | mado-native sources: command-completion (OSC 133), attention, session-exit | `mado/src/terminal.rs`, `ux/side_effects.rs` |
-| **L4** | orchestrator: focus-gating, coalesce, rate-limit, DND/mute, history, routing | `mado/src/notify/center.rs` |
+| **L4** | orchestrator: focus-gating, coalesce, rate-limit, DND/mute, history, routing | `src/notify_center.rs` |
 | **L5** | shikumi `NotificationsConfig` (+ nix module surface) | `mado/src/config.rs`, `blackmatter-mado` |
 | **L6** | MCP `notify_send` / `notifications_list` / mute + a live `notify-test` | `mado/src/mcp.rs`, `main.rs` |
 

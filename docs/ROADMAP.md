@@ -1,3 +1,8 @@
+---
+kind: receipt
+standing: historical
+---
+
 # mado roadmap
 
 > **History from 2027-01-01.** The living plan is [`roadmap/`](../roadmap/README.md): one road for

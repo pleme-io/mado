@@ -1,3 +1,8 @@
+---
+kind: explanation
+checked: 2026-07-19
+---
+
 # Responsive-by-default GUI + the unified Rust widget library
 
 > **Direction (operator, 2026-07-09):** mado GUI refreshes — the Ctrl-S board

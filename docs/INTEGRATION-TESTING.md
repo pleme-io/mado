@@ -1,3 +1,10 @@
+---
+kind: explanation
+watches: src/shell_seam.rs#Interaction, src/e2e.rs
+checked: 2027-01-01
+seal: ac02f452fe9e
+---
+
 # Terminal Integration-Test Harness — mado + frostmourne + frost + tear + wadachi
 
 > Destination-led plan (Operating Principle #0). Authored 2026-06-10 from the
@@ -121,8 +128,8 @@ declared minimum.
 Smoke matrix rows: launch → prompt visible (`snapshot_grid`); Enter → fresh
 prompt (the E5 row); `echo MARKER` round-trip; `cd` → **wadachi records
 exactly once** (hermetic DB via env override); Cmd+G → dir-picker overlay
-opens (needs a new `simulate_chord` MCP tool — `send_keys` only reaches the
-PTY). Pre-req: fix kanshou GUI-forwarding (broken as of 2026-06-10).
+opens (through the `simulate_chord` MCP tool; `send_keys` only reaches the
+PTY).
 
 Companion: the **closure-pin eval check** — ✅ SHIPPED (M0, nix
 `parts/checks.nix`): known-fatal frost revs fail `nixos-eval`.

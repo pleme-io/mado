@@ -1,3 +1,8 @@
+---
+kind: receipt
+standing: historical
+---
+
 # mado — Remediation Plan
 
 > **Status 2026-11-04: historical.** This plan is a 2026-05-31 snapshot. Do not

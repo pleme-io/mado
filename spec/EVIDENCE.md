@@ -1,3 +1,7 @@
+---
+kind: receipt
+---
+
 # Why the spec of mado says what it says
 
 What was read, and on which day. The reasons are records in [`philosophy/`](../philosophy/README.md), each with its number, its source and what would end it.

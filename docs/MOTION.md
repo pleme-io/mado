@@ -1,3 +1,10 @@
+---
+kind: explanation
+watches: src/motion/
+checked: 2027-01-01
+seal: e133bb590439
+---
+
 # Mado Motion — the data-first animation algebra (tier-honest)
 
 > **What this is.** mado's animation surfaces re-expressed as **data**: every
@@ -19,6 +26,10 @@
 > Rust **by construction**.
 
 ---
+
+> **Since 2026-09-06 the algebra lives in ishou** (`ishou_tokens::motion`), and its
+> property tests with it. `src/motion/mod.rs` gives the names below to mado and keeps
+> one thing of its own: `FrameClock`, the time of the frame that is drawn.
 
 ## 1. The destination (named first)
 
@@ -182,7 +193,7 @@ a drift-class collapse — real, but modest.
 | `motion::{Curve, Tween, Decay, Oscillator, Advance, frame_decay}` | **shipped** | this session; property-tested |
 | bell-flash → `Tween` port | **shipped** | golden byte-pin @ 60 Hz; 120 Hz = intended delta |
 | `frame_decay` 2-site dedup (snow + glow) | **shipped** | byte-identical |
-| `Cubic::eval` + arms lifted into `ishou_tokens::motion` | **design** | greenfield-code-in-existing-crate; extract at 3rd consumer |
+| `Cubic::eval` + arms lifted into `ishou_tokens::motion` | **shipped** | 2026-09-06, at the second consumer (tobira) |
 | `Seconds`/`Unit` bounds via `Refined<f32>` | **only-mitigated** | runtime **clamp**, not a refusal; `Default` bypasses; f32 const-bounds impossible today (UNREP §III.3). NOT parse-rejected — ishou `Refined` deserialize **clamps** |
 | `Duration` bound → parse-rejected/truly-unrep | **design** | needs a galho-style `validate`-trait `Refined<Duration>` routing deserialize through `try_new` (const-evaluable case only) |
 | dt=0 determinism | **CI-forcing-function** | the `two_identical_renders…` / `thirty_two…` safety net — NOT a compile error |

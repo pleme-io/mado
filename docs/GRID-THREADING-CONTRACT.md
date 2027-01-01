@@ -1,3 +1,8 @@
+---
+kind: decision
+watches: src/grid_damage.rs
+---
+
 # Grid ↔ Threading Contract (M2 Stream G — consumed at M7)
 
 > **Status.** Types shaped in the single M2 grid touch

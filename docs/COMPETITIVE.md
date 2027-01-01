@@ -1,3 +1,7 @@
+---
+kind: receipt
+---
+
 # Competitive Position (2026-06)
 
 > **Status 2026-11-04.** The research below is from 2026-06-11. Changes since

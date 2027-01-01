@@ -1,3 +1,8 @@
+---
+kind: explanation
+checked: 2026-06-30
+---
+
 # mado, made for Claude Code
 
 > **Destination first (Operating Principle #0).** This document names the

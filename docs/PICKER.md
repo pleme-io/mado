@@ -1,3 +1,10 @@
+---
+kind: reference
+watches: src/picker/maps.rs, src/config.rs#PickerConfig
+checked: 2026-12-24
+seal: b433f251d8ef
+---
+
 # The Ctrl-S picker
 
 ```mermaid

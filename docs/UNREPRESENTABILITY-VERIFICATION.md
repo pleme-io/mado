@@ -1,3 +1,10 @@
+---
+kind: reference
+watches: tests/unrep_ledger.rs
+checked: 2027-01-01
+seal: 3e53b615bd1d
+---
+
 # Unrepresentability Verification Ledger
 
 Per the org-level ★★ UNREPRESENTABILITY model: **we do not mitigate bad

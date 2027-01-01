@@ -1,3 +1,10 @@
+---
+kind: reference
+watches: src/config.rs#AppearanceGlassConfig, src/config.rs#GlassFrostConfig, src/config.rs#WindowChromeConfig
+checked: 2026-11-03
+seal: 4c0b92002252
+---
+
 # Glass and window chrome
 
 A translucent window with full-strength text, a rounded shape, a hairline rim,

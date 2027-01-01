@@ -1,3 +1,8 @@
+---
+kind: explanation
+checked: 2026-06-21
+---
+
 # DESIGN.md — The Theory of mado (窓)
 
 > The unifying frame for every system in mado. Read this once; it is the

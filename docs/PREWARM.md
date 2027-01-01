@@ -1,3 +1,10 @@
+---
+kind: explanation
+watches: src/prewarm/
+checked: 2026-07-09
+seal: 18d4df8046ae
+---
+
 # Session pre-warming — the on-call cockpit (vigy-configurable)
 
 > **Direction (operator, 2026-07-09, from an on-call rotation):** a Datadog/OpsGenie/

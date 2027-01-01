@@ -1,3 +1,10 @@
+---
+kind: explanation
+watches: src/safra/
+checked: 2026-08-17
+seal: 329ce41853f5
+---
+
 # Safra — the observability-curation mini-framework
 
 > *safra* (Brazilian-Portuguese: a curated **collection / holdings / archive**).
@@ -88,16 +95,16 @@ in-progress → resolved).
 
 | Need | Already shipped | File |
 |---|---|---|
-| Mockable I/O boundary (HTTP + secrets + subprocess + clock) | `SuggestionEnvironment` trait — **already has `http_get(HttpReq)` + `secret(key)` + `run(Cmd)` + `now_unix`** | `src/suggest/env.rs:134` |
-| SOPS secret hook | `RealEnvironment::secret()` reads `~/.config/<category>/<name>` (sops-nix render path) | `src/suggest/env.rs:260` |
-| Typed HTTP request builder (bearer/basic/headers, curl-as-argv, no shell) | `HttpReq` | `src/suggest/env.rs` |
-| Source contract | `SuggestionSource::poll(env, cfg)` trait | `src/suggest/source.rs:55` |
-| ~10 observability sources | grafana_alerts/incidents/oncall, datadog_monitors, k8s_unhealthy, flux_failing, breathe_conflict, engenho_nodes, opsgenie_alerts, aws_health, cloudflare_deployments | `src/suggest/sources/` |
-| Persisted store (long-term) | the suggestion store persists to `~/.local/share/mado/suggestions.json` | `src/suggest/store.rs` |
+| Mockable I/O boundary (HTTP + secrets + subprocess + clock) | `SuggestionEnvironment` trait — **already has `http_get(HttpReq)` + `secret(key)` + `run(Cmd)` + `now_unix`** | [izumi `env.rs`](https://github.com/pleme-io/izumi/blob/main/izumi/src/env.rs) |
+| SOPS secret hook | `RealEnvironment::secret()` reads `~/.config/<category>/<name>` (sops-nix render path) | [izumi `env.rs`](https://github.com/pleme-io/izumi/blob/main/izumi/src/env.rs) |
+| Typed HTTP request builder (bearer/basic/headers, curl-as-argv, no shell) | `HttpReq` | [izumi `env.rs`](https://github.com/pleme-io/izumi/blob/main/izumi/src/env.rs) |
+| Source contract | `SuggestionSource::poll(env, cfg)` trait | [izumi `source.rs`](https://github.com/pleme-io/izumi/blob/main/izumi/src/source.rs) |
+| ~10 observability sources | grafana_alerts/incidents/oncall, datadog_monitors, k8s_unhealthy, flux_failing, breathe_conflict, engenho_nodes, opsgenie_alerts, aws_health, cloudflare_deployments | izumi `izumi-sources`, and `src/suggest/sources/` for the two that need mado |
+| Persisted store (long-term) | the suggestion store persists to `~/.local/share/mado/suggestions.json` | [izumi `store.rs`](https://github.com/pleme-io/izumi/blob/main/izumi/src/store.rs) |
 | Continuous pooling runtime | the embedded **vigy** reconciler runtime + 1 watcher/source | `src/vigy_host.rs`, `src/suggest/mod.rs` |
 | Recurrence/dedup | the `controller-anomaly-axes` pattern (stable signature + recurrence count) | (skill / to wire) |
 | Tiered config | shikumi `TieredConfig` (bare/prescribed) + per-source overrides | `src/config.rs` |
-| TYPED-SPEC triplet + mock | `MockEnvironment` with `.http()`/`.secret_val()` builders | `src/suggest/env.rs:317` |
+| TYPED-SPEC triplet + mock | `MockEnvironment` with `.http()`/`.secret_val()` builders | [izumi `env.rs`](https://github.com/pleme-io/izumi/blob/main/izumi/src/env.rs) |
 
 **Safra adds exactly five things the substrate lacks:** (1) a *declared typed
 schema* for tracked data + environments; (2) the *long-term curated structure*

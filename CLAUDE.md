@@ -25,9 +25,8 @@ an embedded vigy reconciler, and deep Nix integration that no competitor offers.
 > [`pleme-io/tear`](https://github.com/pleme-io/tear) (the
 > tmux-compatible multiplexer), not here; mado is single-pane
 > (`single_pane.rs`) and attaches to tear. Phase 1
-> (tear-daemon UDS RPC + tear-client) shipped at tear@0d0a240; Phase 2
-> (tear-core gains per-pane vte parsing + cell grids) is the next
-> heavy lift. **Do not re-introduce in-mado multiplexing** — pane/tab/
+> (tear-daemon UDS RPC + tear-client) shipped at tear@0d0a240, and Phase 2
+> with it: tear-core parses each pane and keeps its cells in `PaneGrid`. **Do not re-introduce in-mado multiplexing** — pane/tab/
 > window state belongs in tear-core, never back in mado.
 
 > **★ Capability gap analysis + remediation plan (2026-05-31).** A full
@@ -38,13 +37,9 @@ an embedded vigy reconciler, and deep Nix integration that no competitor offers.
 > prioritized P0–P2 gaps, evidence-cited) and
 > [`docs/REMEDIATION-PLAN.md`](./docs/REMEDIATION-PLAN.md) (8 milestones
 > M0–M7, the one-touch Cell/Grid co-design, substrate-extraction map).
-> **Headline:** the DEFAULT (embedded-tear) render mode currently lacks
-> copy/paste/selection/search/mouse — they exist only in the legacy
-> local-PTY path; M1 unifies both into one `mado::ux::InputEngine` so a
-> capability proven once holds in every mode. M0 quick-wins (capability-
-> honest TERM, shikumi dead-knob invariant, delete the Rhai/soushi stubs,
-> paste-safety) gate nothing and ship from day one. Read these before
-> adding terminal features.
+> Both are of that day. The headline gap is closed: copy, paste, selection, search and
+> the mouse work in every mode through `ux::InputEngine`. What comes next is in
+> [`roadmap/`](./roadmap/README.md).
 
 > **★ Floating browser — "The DOM Way of the Browser" (M0/M1 shipped).** mado
 > hosts N floating, snapping, GPU-composited browser surfaces, drivable
@@ -178,8 +173,8 @@ The suggestion engine's maintenance pass sleeps until a row can expire, a
 janitor is due or a change schedules one. `mado bench rows` prints
 the matrix rows mado owns (exhaustive over `TearRuntime` and madori's
 `FramePacing`); `mado bench present` times paint and GPU per frame for a
-one-row change, a full rebuild and a repeat. Tear-path plan: tear's
-`docs/PERFORMANCE.md`.
+one-row change, a full rebuild and a repeat. Tear-path plan:
+[tear's PERFORMANCE.md](https://github.com/pleme-io/tear/blob/main/docs/PERFORMANCE.md).
 
 Target (Ghostty-inspired four-thread model):
 ```
@@ -196,32 +191,20 @@ write stalls from blocking parse progress.
 
 ### GPU Rendering Pipeline
 
-Current: three sequential passes (back-to-front):
+Eight passes, back to front, numbered in the comments of `render()`:
 
-1. **Clear** -- Full-screen background fill (configurable color + opacity)
-2. **RectPipeline** -- Instanced colored rectangles via custom WGSL shader:
-   - Cell backgrounds (ANSI/256/truecolor)
-   - Cursor (block/bar/underline with optional blink)
-   - Underline and strikethrough decorations
-   - Selection highlight (semi-transparent Nord frost overlay)
-   - Box drawing / powerline sprites (14 box chars + 8 block elements)
-   - Bell flash overlay (4-frame decay)
-   - Search match highlights (current=yellow, others=dim)
-   - URL underline (frost-blue for detected URLs)
-3. **Text** -- Per-row glyphon buffers with per-cell color spans:
-   - Bold-as-bright (ANSI 0-7 to 8-15 when bold)
-   - Font family from config via `glyphon::Family::Name`
-   - Bold weight, italic style per span
+| Pass | Draws |
+|---|---|
+| 1 | the background: colour and opacity |
+| 2 | instanced rectangles: cell backgrounds, cursor, underline and strikethrough, selection, box drawing and powerline, search matches, the bell, link underlines |
+| 2.5 | pictures of the Kitty protocol that lie below the text |
+| 3 | text, one buffer for each row, one colour span for each run; bold also brightens ANSI 0-7 |
+| 3.5 | pictures that lie above the text |
+| 4 | the effect chain over the finished scene (`effects`) |
+| 5 | chrome: what mado draws around the grid |
+| 6 | the picker, the directory list, the search line |
 
-Target (six-pass model):
-```
-1. Background color       -- opaque fill, no blending
-2. Cell backgrounds       -- per-cell RGBA with alpha compositing
-3. Cell text              -- dual atlas (grayscale + color/emoji)
-4. Images                 -- Kitty graphics protocol textured quads
-5. Background images      -- user wallpapers with fit/positioning
-6. Post-processing        -- custom WGSL shader chain
-```
+Not built: the picture of a user as background, a shader of the user.
 
 **Per-layer-isolated text** (`garasu::TextLayerStack`): the terminal grid, the
 picker/overlay, and the search-status each draw on their OWN layer (own glyphon
@@ -322,23 +305,18 @@ and alternate screen buffers. Configurable scrollback (default 10,000 lines).
 
 ### Font System
 
-Current: glyphon (cosmic-text fork) handles font discovery, shaping, and
-rasterization. Font family set per-span via `Attrs::family()`. System font
-matching via cosmic-text's `FontSystem::new()`.
+glyphon (a fork of cosmic-text) finds the font, shapes the text and keeps the glyphs
+in an atlas on the GPU. The family is set for each span.
 
-Target (three-layer architecture):
-```
-1. Discovery     -- platform font enumeration (CoreText/Fontconfig)
-2. Shaping       -- HarfBuzz for ligature support, grapheme clusters
-3. Rasterization -- glyph cache in GPU texture atlas
-```
+| Setting under `font` | Does |
+|---|---|
+| `features` | OpenType features; `-calt` turns contextual forms off |
+| `disable_ligatures` | `never`, `cursor` or `always`: a ligature opens under the cursor |
+| `synthetic_style` | slants the upright face when the family has no italic |
+| `codepoint_map` | one font for a range of characters |
+| `family_bold`, `family_italic`, `family_bold_italic` | a family for each style |
 
-Key font features to implement:
-- **Font fallback chain**: Multiple `font-family` entries with automatic system fallback
-- **Ligatures**: HarfBuzz shaping with `-calt` control. Break ligatures under the cursor
-- **Synthetic styles**: Skew transform for synthetic italic when font lacks italic face
-- **Variable fonts**: Expose variation axes in config
-- **Nerd Font embedding**: Ship bundled Nerd Font symbols for zero-config icons
+Not built: a list of families in order of preference, and the axes of a variable font.
 
 ### Input Handling
 
@@ -445,14 +423,8 @@ answer different questions, and only the second one explains a build failure.
   file watcher (works with nix-darwin managed configs)
 - **HM module**: `blackmatter.components.mado.*` generates YAML from typed Nix options
 
-Config groups (top-level `MadoConfig` fields, 2026-11-04): `font_family`,
-`font_italic`, `font_symbols`, `font_size`, `line_height`, `font`, `window`,
-`shell`, `appearance`, `cursor`, `behavior`, `theme`, `profiles`,
-`active_profile`, `shaders`, `accessibility`, `shell_integration`,
-`performance`, `environment`, `selection`, `search`, `keybinds`,
-`quick_terminal`, `tear`, `effects`, `vigy`, `suggestions`, `safra`,
-`janitors`, `links`, `feedback`, `display`, `notifications`, `motion`,
-`browser`, `panels`, `attachments`, `input`. `mado config-schema` prints the full schema.
+`mado config-schema` prints every setting with its type. A list typed here was out of
+date each time somebody added one.
 
 Glass and window chrome (`docs/GLASS.md`): `appearance.opacity` below 1.0 asks for a
 composited surface at window creation. `window.corner_radius` and `window.rim`
@@ -517,20 +489,14 @@ Embedded MCP server via stdio transport, discoverable at `~/.config/mado/mcp.jso
 > section was titled "MCP Server (kaname)" and kaname has **zero call sites**
 > in `src/` — see the dead-dep row in the shared-library table above.
 
-**Standard tools**: `status`, `config_get`, `config_set`, `version`
+`tools/list` of the server is the list, and `src/mcp.rs` is where a tool is made. They
+come in families: the session and its grid (`send_keys`, `get_output`, `snapshot_grid`),
+the configuration (`config_get`, `config_set`), marks, clipboard, and `tear_*`,
+`browser_*`, `vigy_*`, `suggest_*`, `panel_*`. A font or a theme is changed with
+`config_set`.
 
-**Terminal-specific tools**:
-| Tool | Description |
-|------|-------------|
-| `list_sessions` | List all open terminal sessions (panes/tabs) |
-| `send_keys` | Send keystrokes to a specific session |
-| `get_output` | Get recent terminal output (last N lines) from a session |
-| `create_split` | Create a new split pane (horizontal/vertical) |
-| `run_command` | Run a command in a new or existing session |
-| `get_terminal_state` | Get cursor position, dimensions, title, CWD |
-| `set_font` | Change font family/size at runtime |
-| `set_theme` | Switch color theme at runtime |
-| `simulate_chord` | Resolve a chord (e.g. `cmd+g`) against the LIVE GUI's keybindings via kanshou and inject the bound Action into the GUI event loop (typed `InjectedActions` queue; `send_keys` only reaches the PTY) |
+`send_keys` reaches only the PTY. `simulate_chord` resolves a chord such as `cmd+g`
+against the live window's keys and runs its action there.
 
 The `mado e2e` subcommand (docs/INTEGRATION-TESTING.md §L2) is the
 typed rmcp client for this surface: it spawns `mado mcp` as a stdio

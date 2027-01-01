@@ -1,3 +1,8 @@
+---
+kind: receipt
+standing: historical
+---
+
 # mado — Macro Refactor & Testing Program
 
 > Generated 2026-05-31 by a 4-agent survey workflow (macro-refactor sites · test-macro design · config-permutation+conformance harness → sequenced plan). Companion: [GAP-ANALYSIS.md](./GAP-ANALYSIS.md), [REMEDIATION-PLAN.md](./REMEDIATION-PLAN.md). Realizes the PRIME DIRECTIVE (macros everywhere via the tatara-rust-ast EMITTER SUBSTRATE) + the proven-foundations testing floor.

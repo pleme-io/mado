@@ -1,3 +1,10 @@
+---
+kind: howto
+watches: Cargo.toml#tear-client
+checked: 2026-12-31
+seal: b9b07accbd0e
+---
+
 # Moving a sibling pin (tear, izumi, madori)
 
 Up: [`CLAUDE.md`](../CLAUDE.md)
