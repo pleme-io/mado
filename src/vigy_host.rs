@@ -285,8 +285,7 @@ pub fn hold_soon(files: &[PathBuf]) {
         tracing::warn!(bad, "a held file cannot be read, so what runs now stays");
         return;
     }
-    host.clone()
-        .soon(async move { host.hold(&declared).await });
+    host.clone().soon(async move { host.hold(&declared).await });
 }
 
 fn held_in(files: &[PathBuf]) -> (Vec<Held>, usize) {
@@ -794,8 +793,7 @@ mod tests {
             MadoVigyHost::living_here(rt)
         });
         let every = TickInterval::from_millis(100).unwrap();
-        let vigy =
-            Vigy::in_language("saved", "vigy_noop()\n", Language::Blue, every).unwrap();
+        let vigy = Vigy::in_language("saved", "vigy_noop()\n", Language::Blue, every).unwrap();
         let id = vigy.id.clone();
         host.soon({
             let rt = host.runtime();
