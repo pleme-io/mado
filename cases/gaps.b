@@ -2,6 +2,9 @@
 gaps: what mado has, what it lacks, and how to find out which. Pages: [`CLAUDE.md`](../CLAUDE.md), [`docs/ROADMAP.md`](../docs/ROADMAP.md)
 """
 
+@doc """
+cases: The questions about what mado still lacks, each with its right and its wrong answer.
+"""
 def cases()
   [
     {

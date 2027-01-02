@@ -2,6 +2,9 @@
 contained: Nothing a program prints can stop mado, and what could is in few, named places. Why: docs/ROADMAP.md, phase P5
 """
 
+@doc """
+steps: The steps that keep bad input from doing harm, each with its proof.
+"""
 def steps()
   [
     {

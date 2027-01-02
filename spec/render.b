@@ -9,6 +9,9 @@ use("moji", [:before_first])
 use("retsu", %i[first second size])
 use("shiyou", %i[chapters claims crossings layers owed promises standings])
 
+@doc """
+map_file: Where the page is written.
+"""
 def map_file()
   path_join(getenv("SPEC_ROOT", "."), "spec/MAP.md")
 end
@@ -25,14 +28,23 @@ def table(heads, rows)
   )
 end
 
+@doc """
+code: Words as code.
+"""
 def code(words)
   join(map((w) -> "`#{w}`", words), " ")
 end
 
+@doc """
+ordered: The layers in their order.
+"""
 def ordered()
   join(map((l) -> to_s(l[:name]), layers), " --> ")
 end
 
+@doc """
+against: The uses that go against the order, for each layer.
+"""
 def against()
   map(
     fn(u)
@@ -42,10 +54,16 @@ def against()
   )
 end
 
+@doc """
+mark: The symbol of a belief's standing.
+"""
 def mark(standing)
   before_first(get(standings, standing), " ")
 end
 
+@doc """
+page: The whole spec on one page.
+"""
 def page()
   pages = chapters
   unlines(
@@ -131,6 +149,9 @@ def page()
   )
 end
 
+@doc """
+main: Writes the page from the spec.
+"""
 def main()
   write_file(map_file, page)
 end

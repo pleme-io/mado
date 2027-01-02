@@ -2,6 +2,9 @@
 quiet: Nobody waits for mado and nobody pays for it: no work at idle, a key within one refresh, memory inside a budget. Why: docs/ROADMAP.md, phases P1 to P3
 """
 
+@doc """
+steps: The steps to a window that rests when nothing happens, each with its proof.
+"""
 def steps()
   [
     {

@@ -34,10 +34,16 @@ def root()
   getenv("SPEC_ROOT", ".")
 end
 
+@doc """
+at: A path inside the repository.
+"""
 def at(path)
   path_join(root, path)
 end
 
+@doc """
+files_in: The files in a directory with this ending.
+"""
 def files_in(dir, ending)
   filter((p) -> ends_with?(p, ending), walk_dir(at(dir)))
 end
@@ -69,12 +75,18 @@ def word_at(text)
   join(reduce(step, {on: true, got: []}, chars(text))[:got], "")
 end
 
+@doc """
+opens_tests?: Whether a line begins code that exists only in tests.
+"""
 def opens_tests?(line)
   starts_with?(line, "#[cfg(") and
     contains?(line, "test") and
     not contains?(line, "not(")
 end
 
+@doc """
+names_a_module?: Whether a line names a module of mado.
+"""
 def names_a_module?(line)
   contains?(line, "crate::") or contains?(line, "mado::")
 end
@@ -117,10 +129,16 @@ def named_in(line)
   map(word_at, rest(split(code, "crate::")))
 end
 
+@doc """
+sources: Every Rust source file.
+"""
 def sources()
   files_in("src", ".rs")
 end
 
+@doc """
+modules: Every module of mado.
+"""
 def modules()
   sort(distinct(map(module_of, sources)))
 end
@@ -147,6 +165,9 @@ def uses()
   )
 end
 
+@doc """
+texts_for: The text behind every claim, read once for each file.
+"""
 def texts_for(said)
   reduce(
     (acc, f) -> assoc(acc, f, read_file(at(f))),
@@ -155,6 +176,9 @@ def texts_for(said)
   )
 end
 
+@doc """
+documents: Every document that exists.
+"""
 def documents(written)
   append(
     filter((n) -> not starts_with?(n, "docs/") and path_exists(at(n)), written),
@@ -225,6 +249,9 @@ test "the spec and the code agree"
   assert found == []
 end
 
+@doc """
+main: Compares the code with the spec, prints every difference, and exits by what it found.
+"""
 def main()
   parted = found
   write_stdout(unlines(verdict(parted, owed)))

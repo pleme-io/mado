@@ -2,6 +2,9 @@
 reach: What people expect of a terminal in 2026 and mado does not do yet. Why: docs/GAP-ANALYSIS.md and docs/COMPETITIVE.md, each row read again in the code on 2027-01-01
 """
 
+@doc """
+steps: The steps to what mado promises and does not do yet, each with its proof.
+"""
 def steps()
   [
     {

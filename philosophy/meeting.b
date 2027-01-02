@@ -2,6 +2,9 @@
 meeting: what a person sees and touches, and how it behaves. Long form: [`docs/PANELS.md`](../docs/PANELS.md), [`docs/GLASS.md`](../docs/GLASS.md), [`docs/PICKER.md`](../docs/PICKER.md), [`docs/MOTION.md`](../docs/MOTION.md)
 """
 
+@doc """
+beliefs: What we hold to be true of how a person meets mado, with what would prove it wrong.
+"""
 def beliefs()
   [
     {
@@ -152,6 +155,9 @@ def beliefs()
   ]
 end
 
+@doc """
+words: The words of meeting, and what each one is not.
+"""
 def words()
   [
     {

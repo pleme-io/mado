@@ -2,6 +2,9 @@
 blue: A person who writes blue needs no YAML, and sees in blue how each surface moves. Why: docs/BLUE-WORLD.md and docs/ROADMAP.md, phase P6
 """
 
+@doc """
+steps: The steps that bring blue into mado, each with its proof.
+"""
 def steps()
   [
     {

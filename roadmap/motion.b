@@ -2,6 +2,9 @@
 motion: What moves is calm, can be turned round, and drops no frame. Why: docs/MOTION.md and docs/ROADMAP.md, phase P4
 """
 
+@doc """
+steps: The steps to calm motion, each with its proof.
+"""
 def steps()
   [
     {

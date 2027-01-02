@@ -2,6 +2,9 @@
 prompt: where to look when a prompt or a test of a shell is not where it should be. Pages: [`CLAUDE.md`](../CLAUDE.md), [`docs/INTEGRATION-TESTING.md`](../docs/INTEGRATION-TESTING.md)
 """
 
+@doc """
+cases: The questions about the prompt, each with its right and its wrong answer.
+"""
 def cases()
   [
     {

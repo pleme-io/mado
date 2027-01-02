@@ -2,6 +2,9 @@
 sensors: Every speed, size and smoothness of mado is a number, and a check refuses a worse one. Why: docs/ROADMAP.md, phase P0
 """
 
+@doc """
+steps: The steps to measures that hold, each with its proof.
+"""
 def steps()
   [
     {

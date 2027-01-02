@@ -2,6 +2,9 @@
 knowing: how we find out whether mado does what we say, and where we were wrong. Long form: [`docs/INTEGRATION-TESTING.md`](../docs/INTEGRATION-TESTING.md), [`spec/EVIDENCE.md`](../spec/EVIDENCE.md)
 """
 
+@doc """
+beliefs: What we hold to be true of how mado knows its state, with what would prove it wrong.
+"""
 def beliefs()
   [
     {
@@ -159,6 +162,9 @@ def beliefs()
   ]
 end
 
+@doc """
+words: The words of knowing, and what each one is not.
+"""
 def words()
   [
     {

@@ -2,6 +2,9 @@
 speed: when mado works, when it rests, and which numbers say so. Long form: [`docs/ROADMAP.md`](../docs/ROADMAP.md), [tear's `PERFORMANCE.md`](https://github.com/pleme-io/tear/blob/main/docs/PERFORMANCE.md)
 """
 
+@doc """
+beliefs: What we hold to be true of speed, with what would prove it wrong.
+"""
 def beliefs()
   [
     {
@@ -150,6 +153,9 @@ def beliefs()
   ]
 end
 
+@doc """
+words: The words of speed, and what each one is not.
+"""
 def words()
   [
     {

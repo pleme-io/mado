@@ -2,6 +2,9 @@
 growing: what mado is made of, what it leaves to others, and how something new comes in. Long form: [`CLAUDE.md`](../CLAUDE.md), [`docs/BLUE-WORLD.md`](../docs/BLUE-WORLD.md), [`docs/MACRO-VOCABULARY.md`](../docs/MACRO-VOCABULARY.md)
 """
 
+@doc """
+beliefs: What we hold to be true of how mado grows, with what would prove it wrong.
+"""
 def beliefs()
   [
     {
@@ -141,6 +144,9 @@ def beliefs()
   ]
 end
 
+@doc """
+words: The words of growing, and what each one is not.
+"""
 def words()
   [
     {
